@@ -291,6 +291,36 @@ if (root) {
     noTap.add('scorch');
   }
 
+  // Reveal (generic): buttons that reveal an answer. data-reveal="any" finishes on the first choice, "all" when every button is opened.
+  $$('[data-ia][data-reveal]').forEach((box) => {
+    const name = box.dataset.ia!; const mode = box.dataset.reveal; const btns = [...box.querySelectorAll<HTMLButtonElement>('[data-rv]')]; const rd = box.querySelector<HTMLElement>('[data-rv-done]');
+    btns.forEach((b) => b.addEventListener('click', () => {
+      if (mode === 'any' && btns.some((x) => x.getAttribute('aria-pressed') === 'true')) return;
+      b.setAttribute('aria-pressed', 'true'); Snd.fx('drop');
+      const n = btns.filter((x) => x.getAttribute('aria-pressed') === 'true').length;
+      if (rd && rd.hidden && (mode === 'any' || n === btns.length)) { rd.hidden = false; box.classList.add('is-done'); Snd.fx('chime'); }
+    }));
+    enter[name] = () => { btns.forEach((b) => b.setAttribute('aria-pressed', 'false')); if (rd) rd.hidden = true; box.classList.remove('is-done'); };
+  });
+
+  // Gather (generic): a slider that moves map markers from data-a to data-b (for example, homes into villages).
+  $$('[data-ia]').forEach((box) => {
+    const range = box.querySelector<HTMLInputElement>('[data-gather-range]'); if (!range) return;
+    const name = box.dataset.ia!; const items = $$<SVGGElement>('[data-ga]'); const yr = box.querySelector<HTMLElement>('[data-gather-year]'); const gd = box.querySelector<HTMLElement>('[data-gather-done]');
+    const set = (v: number) => {
+      const t = v / 100;
+      items.forEach((el) => {
+        const a = el.dataset.a!.split(' ').map(Number); const b = el.dataset.b!.split(' ').map(Number); const k = Math.min(1, Math.max(0, (t - Number(el.dataset.t || 0)) / 0.35));
+        el.dataset.pin = `${a[0] + (b[0] - a[0]) * k} ${a[1] + (b[1] - a[1]) * k}`; setPin(el); el.classList.toggle('moved', k >= 1);
+      });
+      if (yr) { const labels = ((lang === 'sw' ? yr.dataset.labelsSw : yr.dataset.labels) || '').split('|'); yr.textContent = labels[Math.min(labels.length - 1, Math.floor(t * labels.length))] || ''; }
+      if (gd && v >= 98 && gd.hidden) { gd.hidden = false; Snd.fx('chime'); }
+    };
+    range.addEventListener('input', () => set(+range.value));
+    enter[name] = () => { range.value = '0'; if (gd) gd.hidden = true; set(0); };
+    noTap.add(name);
+  });
+
   // The closing question.
   const qopts = q('.qopts'); const qans = q('[data-qans]');
   if (qopts && qans) {

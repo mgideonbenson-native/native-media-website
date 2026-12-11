@@ -8,7 +8,7 @@ const file = process.argv[2] || 'src/data/learn/kagera-war.ts';
 const s = fs.readFileSync(file, 'utf8');
 const bib = process.argv[3] ? fs.readFileSync(process.argv[3], 'utf8') : s;
 const keys = new Set([...bib.matchAll(/\{ key: '([^']+)'/g)].map((m) => m[1]));
-const cited = [...s.matchAll(/(?:src|namesSrc): '([^']+)'/g)].flatMap((m) => m[1].split(/;\s*/)).map((c) => c.replace(/, pp?\. .*$/, '').trim());
+const cited = [...s.matchAll(/(?:src|namesSrc): '([^']+)'/g)].flatMap((m) => m[1].split(/;\s*/)).map((c) => c.replace(/, (pp?\.|Parts?) .*$/, '').trim());
 const missing = [...new Set(cited.filter((c) => !keys.has(c)))];
 const unused = [...keys].filter((k) => !cited.includes(k));
 console.log(`${cited.length} citations, ${keys.size} works in the bibliography.`);

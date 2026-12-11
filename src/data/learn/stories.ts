@@ -25,6 +25,12 @@ export const stories: Story[] = [
     does: ['Mix the maji', 'Uproot the cotton', 'See what scorched earth did'],
     href: '/learn/maji-maji-war', deeper: '/learn/maji-maji-war/go-deeper',
   },
-  { slug: 'arusha-declaration', status: 'idea', title: 'The Arusha Declaration', titleSw: 'Azimio la Arusha', years: '1967', place: 'Arusha', lat: -3.3869, lon: 36.683, summary: 'Nyerere’s blueprint for Ujamaa and self-reliance.' },
+  {
+    slug: 'arusha-declaration', status: 'live', title: 'The Arusha Declaration', titleSw: 'Azimio la Arusha', years: '1967', place: 'Arusha, northern Tanzania',
+    lat: -3.3869, lon: 36.683, area: 0.7,
+    summary: 'One speech, one big idea: that a poor country could build itself through its people. Ujamaa, self-reliance and what followed.',
+    does: ['Choose: money or people?', 'Test the Leadership Code', 'Move the villages, 1973–1976'],
+    href: '/learn/arusha-declaration', deeper: '/learn/arusha-declaration/go-deeper',
+  },
   { slug: 'union', status: 'idea', title: 'The Union of Tanganyika and Zanzibar', titleSw: 'Muungano wa Tanganyika na Zanzibar', years: '1964', place: 'Zanzibar', lat: -6.1659, lon: 39.2026, summary: 'How two countries became the United Republic of Tanzania.' },
 ];

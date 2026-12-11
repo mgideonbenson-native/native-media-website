@@ -18,6 +18,16 @@ const PRESETS = {
     rivers: ['Rufiji', 'Ruvuma', 'Luwegu', 'Great Ruaha', 'Wami', 'Pangani'],
     exclude: ['RUS', 'ISL', 'NOR', 'SWE', 'FIN', 'FRO', 'SJM'],
   },
+  arusha: {
+    // The Arusha Declaration story: all of Tanzania in detail, Africa for the opening pull-back.
+    out: 'src/data/learn/arusha-map.json',
+    frame: { lon0: 28.8, lon1: 41.2, lat0: -12.2, lat1: -0.6 },
+    near: { lon0: 28, lon1: 42, lat0: -13, lat1: 0.5 },
+    continents: ['Africa'],
+    extra: [],
+    rivers: ['Kagera', 'Rufiji', 'Ruvuma', 'Great Ruaha', 'Pangani'],
+    exclude: [],
+  },
   tanzania: {
     // The story picker on /learn: Tanzania and its neighbours only.
     out: 'src/data/learn/tanzania-map.json',
