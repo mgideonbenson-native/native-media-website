@@ -1,56 +1,113 @@
 ---
 /**
- * African Intelligence: Learn — the landing page for Native Media's interactive history lessons.
+ * African Intelligence: Learn — the landing page. Visitors choose a story on an interactive map of Tanzania.
+ * Stories: src/data/learn/stories.ts. Map: src/data/learn/tanzania-map.json (Natural Earth; scripts/build-story-map.mjs tanzania).
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PageHero from '../../components/PageHero.astro';
-import map from '../../data/learn/kagera-map.json';
+import map from '../../data/learn/tanzania-map.json';
+import { stories } from '../../data/learn/stories';
 
-const { width: W, height: H } = map;
+const { width: W, height: H, bounds: B } = map;
+const px = (lon: number) => (lon - B.lon0) * 100;
+const py = (lat: number) => (B.lat1 - lat) * 100;
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
+const live = stories.filter((s) => s.status === 'live');
+const ideas = stories.filter((s) => s.status === 'idea');
 const principles = [
   { n: '01', t: 'Every point is sourced', x: 'Each fact names the published history it comes from, so students can follow it to the original.' },
   { n: '02', t: 'Disagreements are shown', x: 'Where historians or witnesses disagree, we mark it and show both sides instead of picking one.' },
   { n: '03', t: 'Built to explore', x: 'Short screens, animated maps and hands-on moments, in English and Kiswahili. A “Go deeper” guide is there for teachers.' },
-  { n: '04', t: 'Reviewed by historians', x: 'Every lesson is checked by a historian. Lessons still under review say so clearly.' },
+  { n: '04', t: 'Reviewed by historians', x: 'Every story is checked by a historian. Stories still under review say so clearly.' },
 ];
-const ideas = ['The Maji Maji War, 1905–1907', 'The Battle of Adwa, 1896', 'Dar es Salaam, capital of African liberation', 'The Arusha Declaration, 1967', 'The Union of Tanganyika and Zanzibar, 1964', 'Great Zimbabwe'];
+const beyond = ['Dar es Salaam, capital of African liberation', 'The Battle of Adwa, 1896', 'Great Zimbabwe', 'Mansa Musa and the Mali Empire'];
+const labels = [
+  { t: 'TANZANIA', lon: 34.9, lat: -6.2, c: 'big' },
+  { t: 'KENYA', lon: 38.6, lat: -1.3 }, { t: 'UGANDA', lon: 32.3, lat: -0.85 }, { t: 'RWANDA', lon: 29.9, lat: -1.95 },
+  { t: 'BURUNDI', lon: 29.9, lat: -3.4 }, { t: 'DR CONGO', lon: 29.3, lat: -6.5 }, { t: 'ZAMBIA', lon: 30.5, lat: -10.6 },
+  { t: 'MALAWI', lon: 33.8, lat: -11.4 }, { t: 'MOZAMBIQUE', lon: 38.6, lat: -11.9 },
+  { t: 'Lake Victoria', lon: 33.0, lat: -1.4, c: 'water' }, { t: 'Lake Tanganyika', lon: 29.7, lat: -7.4, c: 'water' },
+  { t: 'Lake Nyasa', lon: 34.6, lat: -10.9, c: 'water' }, { t: 'Indian Ocean', lon: 40.6, lat: -8.6, c: 'water' },
+];
 ---
 <BaseLayout title="African Intelligence: Learn | Interactive African history | Native Media"
-  description="African Intelligence: Learn is Native Media’s home for interactive history lessons for secondary school and university students. Start with the Kagera War, 1978–1979.">
-  <PageHero eyebrow="What we do · African Intelligence" title="African Intelligence: Learn"
-    lede="Short interactive stories from African history, for students and anyone curious. Tap through, explore the map, try things out. Every story is based on published histories."
-    crumbs={[{ label: 'Home', href: '/' }, { label: 'What We Do', href: '/what-we-do' }, { label: 'African Intelligence: Learn' }]}>
-    <a class="btn" href="/learn/kagera-war">Start with the Kagera War <span aria-hidden="true">→</span></a>
-  </PageHero>
+  description="Interactive stories from Tanzanian and African history, for students and anyone curious. Choose a story on the map: the Kagera War, the Maji Maji War and more. In English and Kiswahili.">
+  <section class="lx theme-dark" aria-labelledby="lx-h">
+    <div class="wrap lx__in">
+      <div class="lx__head">
+        <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/what-we-do">What We Do</a></li><li><span aria-current="page">African Intelligence: Learn</span></li></ol></nav>
+        <p class="eyebrow">What we do · African Intelligence</p>
+        <h1 id="lx-h">African Intelligence: Learn</h1>
+        <p class="lede">Short interactive stories from Tanzanian and African history, in English and Kiswahili. Choose a story on the map.</p>
+      </div>
 
-  <section class="section theme-dark lesson-sec" aria-labelledby="l-t">
-    <div class="wrap">
-      <div class="section-head"><p class="eyebrow">Lesson 01 · Now available</p><h2 id="l-t">The Kagera War, 1978–1979.</h2></div>
-      <a class="lesson" href="/learn/kagera-war">
-        <div class="lesson__map" aria-hidden="true">
-          <svg viewBox={`0 0 ${W} ${H}`}>
-            <rect width={W} height={H} fill="#0d0f10"></rect>
-            {map.countries.map((c) => <path d={c.d} class:list={['c', { 'c--key': c.id === 'UGA' || c.id === 'TZA' }]}></path>)}
-            {map.lakes.map((l) => <path d={l.d} class="lk"></path>)}
-            {map.rivers.map((r) => <path d={r.d} class="rv"></path>)}
-            <path d={map.salient} class="sal"></path>
+      <div class="lx__grid" data-lx>
+        <div class="lx__map">
+          <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" class="tzmap">
+            <rect width={W} height={H} class="tz-bg"></rect>
+            {map.countries.map((c) => <path d={c.d} class:list={['tz-c', { 'tz-c--tz': c.id === 'TZA' }]}></path>)}
+            {map.lakes.map((l) => <path d={l.d} class="tz-l"></path>)}
+            {map.rivers.map((r) => <path d={r.d} class="tz-r"></path>)}
+            {live.map((s) => <circle cx={px(s.lon)} cy={py(s.lat)} r={(s.area ?? 1) * 100} class="tz-area" data-area={s.slug}></circle>)}
+            {labels.map((l) => <text x={px(l.lon)} y={py(l.lat)} class:list={['tz-t', l.c && `tz-t--${l.c}`]} text-anchor="middle">{l.t}</text>)}
           </svg>
+          {stories.map((s, i) => (
+            <button type="button" class:list={['pin', `pin--${s.status}`, { 'pin--left': px(s.lon) / W > 0.6 }]} style={`left:${pct(px(s.lon), W)};top:${pct(py(s.lat), H)}`} data-pin-s={s.slug} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="lx-panel">
+              <span class="pin__dot" aria-hidden="true"></span>
+              <span class="pin__l">{s.title}<small>{s.status === 'live' ? s.years : 'Idea'}</small></span>
+            </button>
+          ))}
+          <p class="lx__key"><span><i class="k k--live"></i> Story ready to explore</span><span><i class="k k--idea"></i> Idea we are exploring</span></p>
         </div>
-        <div class="lesson__text">
-          <p class="lesson__k">Uganda–Tanzania · Interactive story · English and Kiswahili</p>
-          <h3 class="lesson__t">How a border invasion led to the fall of Idi Amin.</h3>
-          <p class="muted">Tap through the war on an animated map. Drag the border to the river, tune in to both sides’ radio and move a brigade into place at the Battle of Lukaya.</p>
-          <ul class="lesson__tags"><li>About 6 minutes</li><li>With sound</li><li>Secondary school and university</li><li class="rev">Historian review in progress</li></ul>
-          <span class="arrow-link">Start the story <span aria-hidden="true">→</span></span>
+
+        <div class="lx__panel" id="lx-panel" aria-live="polite">
+          {stories.map((s, i) => (
+            <article class:list={['card', `card--${s.status}`]} data-card={s.slug} hidden={i !== 0}>
+              {s.status === 'live' ? (
+                <>
+                  <p class="card__k">{s.place} · {s.years}</p>
+                  <h2 class="card__t">{s.title}<span lang="sw">{s.titleSw}</span></h2>
+                  <p class="card__s">{s.summary}</p>
+                  {s.does && <ul class="card__do">{s.does.map((d) => <li>{d}</li>)}</ul>}
+                  <ul class="card__tags"><li>About 6 minutes</li><li>English · Kiswahili</li><li>With sound</li><li class="rev">Historian review in progress</li></ul>
+                  <div class="card__a">
+                    <a class="btn" href={s.href}>Start the story <span aria-hidden="true">→</span></a>
+                    <a class="btn btn--ghost" href={s.deeper}>Go deeper (for teachers)</a>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p class="card__k">{s.place} · {s.years}</p>
+                  <h2 class="card__t">{s.title}<span lang="sw">{s.titleSw}</span></h2>
+                  <p class="card__s">{s.summary}</p>
+                  <p class="card__idea">An idea we are exploring, not yet a story. Would your students use it? <a href="/contact/general-inquiries">Tell us</a>.</p>
+                </>
+              )}
+            </article>
+          ))}
+          <p class="lx__hint">Tap a pin on the map to see each story.</p>
         </div>
-      </a>
-      <p class="deeper">Teaching it? <a href="/learn/kagera-war/go-deeper">Go deeper: sources, competing accounts, key people, a quiz and classroom questions</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section theme-dark list-sec" aria-labelledby="all-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">All stories</p><h2 id="all-t">Ready to explore.</h2></div>
+      <ul class="all">
+        {live.map((s, i) => (
+          <li><a class="all__a" href={s.href}>
+            <span class="all__n">{String(i + 1).padStart(2, '0')}</span>
+            <span class="all__b"><b>{s.title}, {s.years}</b><span>{s.summary}</span></span>
+            <span class="all__go" aria-hidden="true">→</span>
+          </a><a class="all__d" href={s.deeper}>Go deeper: sources and classroom questions</a></li>
+        ))}
+      </ul>
     </div>
   </section>
 
   <section class="section theme-light" aria-labelledby="p-t">
     <div class="wrap">
-      <div class="section-head"><p class="eyebrow">How we make lessons</p><h2 id="p-t">History you can check.</h2>
+      <div class="section-head"><p class="eyebrow">How we make stories</p><h2 id="p-t">History you can check.</h2>
         <p class="lede">African Intelligence tells the stories shaping Africa today. Learn adds the stories that shaped it, made for classrooms and for anyone who wants to understand the continent better.</p></div>
       <ol class="pr">{principles.map((p) => <li><span class="pr__n">{p.n}</span><h3>{p.t}</h3><p>{p.x}</p></li>)}</ol>
     </div>
@@ -62,39 +119,114 @@ const ideas = ['The Maji Maji War, 1905–1907', 'The Battle of Adwa, 1896', 'Da
         <p class="eyebrow">What could come next</p>
         <h2 id="n-t">Stories we are exploring.</h2>
         <p class="lede">These are ideas, not promises. Tell us which you would use, or which story your students need.</p>
-        <ul class="ideas">{ideas.map((i) => <li>{i}</li>)}</ul>
+        <ul class="ideas">{[...ideas.map((s) => `${s.title}, ${s.years}`), ...beyond].map((i) => <li>{i}</li>)}</ul>
       </div>
       <div class="next__cta">
         <h3>Teachers, schools and historians</h3>
-        <p class="muted">We would like to hear how you use these lessons, and to work with historians who can review them before they reach classrooms.</p>
+        <p class="muted">We would like to hear how you use these stories, and to work with historians who can review them before they reach classrooms.</p>
         <a class="btn" href="/contact/general-inquiries">Get in touch <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>
 </BaseLayout>
 
+<script>
+  // Choose a story: pins on the map show its card. Works with mouse, touch and keyboard.
+  const root = document.querySelector<HTMLElement>('[data-lx]');
+  if (root) {
+    const pins = [...root.querySelectorAll<HTMLButtonElement>('[data-pin-s]')];
+    const cards = [...root.querySelectorAll<HTMLElement>('[data-card]')];
+    const areas = [...root.querySelectorAll<SVGElement>('[data-area]')];
+    const select = (slug: string, focusCard = false) => {
+      pins.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.pinS === slug)));
+      cards.forEach((c) => { c.hidden = c.dataset.card !== slug; });
+      areas.forEach((a) => a.classList.toggle('on', a.dataset.area === slug));
+      if (focusCard) root.querySelector<HTMLElement>(`[data-card="${slug}"] .btn, [data-card="${slug}"] a`)?.focus({ preventScroll: true });
+    };
+    pins.forEach((p) => {
+      p.addEventListener('click', () => select(p.dataset.pinS!));
+      p.addEventListener('mouseenter', () => { if (matchMedia('(hover: hover)').matches) select(p.dataset.pinS!); });
+    });
+    root.classList.add('is-ready');
+    select(pins[0].dataset.pinS!);
+  }
+</script>
+
 <style>
-  .lesson-sec { border-bottom: 1px solid var(--line-dark); }
-  .lesson { display: grid; gap: 0; text-decoration: none; color: inherit; border: 1px solid var(--line-dark); background: var(--charcoal); transition: border-color 0.25s var(--ease); }
-  .lesson:hover, .lesson:focus-visible { border-color: var(--brand); }
-  @media (min-width: 52rem) { .lesson { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
-  .lesson__map { background: #0d0f10; border-bottom: 1px solid var(--line-dark); }
-  @media (min-width: 52rem) { .lesson__map { border-bottom: 0; border-right: 1px solid var(--line-dark); } }
-  .lesson__map svg { display: block; width: 100%; height: auto; max-height: 26rem; }
-  .c { fill: #1b1c1c; stroke: #3b3b38; stroke-width: 0.8; }
-  .c--key { fill: #252625; stroke: #5d5d58; stroke-width: 1.1; }
-  .lk { fill: #12283a; }
-  .rv { fill: none; stroke: #2b5674; stroke-width: 1.2; }
-  .sal { fill: rgba(237, 125, 62, 0.55); stroke: #ed7d3e; stroke-width: 1.4; }
-  .lesson__text { display: grid; gap: 1rem; align-content: center; padding: clamp(1.4rem, 4vw, 3rem); }
-  .lesson__k { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
-  .lesson__t { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1.02; letter-spacing: -0.01em; }
-  .lesson__text p { margin: 0; }
-  .lesson__tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .lesson__tags li { font-family: var(--font-display); font-weight: 600; font-size: 0.8rem; padding: 0.35rem 0.75rem; border: 1px solid var(--line-dark); border-radius: 999px; }
-  .lesson__tags .rev { border-color: #d6c26e; color: #d6c26e; }
-  .deeper { margin: 1.2rem 0 0; color: var(--gray); }
-  .deeper a { color: var(--brand); }
+  .lx { padding: calc(var(--header-h) + clamp(2rem, 5vw, 4rem)) 0 clamp(3rem, 6vw, 5rem); background: radial-gradient(50rem 26rem at 90% 0%, rgba(237, 125, 62, 0.14), transparent 60%), var(--black); border-bottom: 1px solid var(--line-dark); }
+  .lx__in { display: grid; gap: clamp(1.5rem, 3vw, 2.5rem); }
+  .lx__head { display: grid; gap: 1rem; max-width: 46rem; }
+  .lx__head h1 { margin: 0; font-weight: 800; font-size: var(--step-4); letter-spacing: -0.03em; line-height: 1; }
+  .lx__head .lede { margin: 0; }
+  .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; color: var(--gray); }
+  .crumbs li + li::before { content: '/'; margin-right: 0.4rem; opacity: 0.6; }
+  .crumbs a { text-decoration: none; } .crumbs a:hover { color: var(--brand); } .crumbs [aria-current] { color: var(--paper); }
+  .lx__grid { display: grid; gap: 1.5rem; align-items: start; }
+  @media (min-width: 60rem) { .lx__grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 2.5rem; } .lx__panel { position: sticky; top: calc(var(--header-h) + 1rem); } }
+
+  .lx__map { position: relative; overflow-x: clip; }
+  .tzmap { display: block; width: 100%; height: auto; border: 1px solid var(--line-dark); background: #0b0d0e; }
+  .tz-bg { fill: #0b1a26; }
+  .tz-c { fill: #17181a; stroke: #3a3a36; stroke-width: 1.4; stroke-linejoin: round; }
+  .tz-c--tz { fill: #232422; stroke: #ed7d3e; stroke-width: 2.2; }
+  .tz-l { fill: #0f2536; stroke: #1f4560; stroke-width: 1; }
+  .tz-r { fill: none; stroke: #2c5d80; stroke-width: 1.6; }
+  .tz-area { fill: rgba(237, 125, 62, 0.08); stroke: rgba(237, 125, 62, 0.35); stroke-width: 2; stroke-dasharray: 8 6; transition: fill 0.3s, stroke 0.3s; }
+  :global(.tz-area.on) { fill: rgba(237, 125, 62, 0.2); stroke: #ed7d3e; }
+  .tz-t { font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: 0.2em; fill: #5d5d58; pointer-events: none; }
+  .tz-t--big { font-size: 40px; letter-spacing: 0.3em; fill: #6f6f69; }
+  .tz-t--water { font-style: italic; font-weight: 500; letter-spacing: 0.02em; fill: #4f83a8; font-size: 20px; }
+
+  .pin { position: absolute; transform: translate(-50%, -50%); appearance: none; border: 0; background: transparent; padding: 0; cursor: pointer; display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; color: var(--paper); }
+  .pin__dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px rgba(237, 125, 62, 0.25), 0 0 0 1.5px #07090a inset; transition: transform 0.2s var(--ease); }
+  .pin--live .pin__dot { animation: lx-pulse 2.2s ease-out infinite; }
+  @keyframes lx-pulse { 0% { box-shadow: 0 0 0 0 rgba(237, 125, 62, 0.6), 0 0 0 1.5px #07090a inset; } 100% { box-shadow: 0 0 0 16px rgba(237, 125, 62, 0), 0 0 0 1.5px #07090a inset; } }
+  .pin--idea .pin__dot { width: 0.8rem; height: 0.8rem; background: transparent; border: 2px solid #b9b9b2; box-shadow: none; }
+  .pin:hover .pin__dot, .pin[aria-pressed='true'] .pin__dot { transform: scale(1.3); }
+  .pin__l { position: absolute; left: calc(50% + 1rem); top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 0.35rem 0.55rem; background: rgba(7, 9, 10, 0.88); border: 1px solid var(--line-dark); font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; line-height: 1.15; text-align: left; pointer-events: none; display: grid; }
+  .pin--left .pin__l { left: auto; right: calc(50% + 1rem); text-align: right; }
+  .pin__l small { font-weight: 600; font-size: 0.7rem; color: var(--brand); letter-spacing: 0.06em; }
+  .pin--idea .pin__l { opacity: 0; transition: opacity 0.2s; }
+  .pin--idea .pin__l small { color: var(--gray); }
+  .pin--idea:hover .pin__l, .pin--idea:focus-visible .pin__l, .pin--idea[aria-pressed='true'] .pin__l { opacity: 1; }
+  .pin[aria-pressed='true'] .pin__l { border-color: var(--brand); }
+  .pin:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 50%; }
+  @media (max-width: 40rem) { .pin__l { font-size: 0.72rem; padding: 0.25rem 0.4rem; } .pin--live:not([aria-pressed='true']) .pin__l small { display: none; } }
+  .lx__key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0.7rem 0 0; font-size: 0.82rem; color: var(--gray); }
+  .lx__key span { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .k { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; }
+  .k--live { background: var(--brand); } .k--idea { border: 2px solid #b9b9b2; }
+
+  .lx__panel { display: grid; gap: 0.8rem; }
+  .card { display: grid; gap: 0.9rem; padding: clamp(1.2rem, 3vw, 1.8rem); background: var(--charcoal); border: 1px solid var(--line-dark); border-top: 3px solid var(--brand); }
+  .card--idea { border-top-color: #b9b9b2; }
+  .card__k { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .card--idea .card__k { color: var(--gray); }
+  .card__t { margin: 0; font-weight: 800; font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1; letter-spacing: -0.01em; display: grid; gap: 0.3rem; }
+  .card__t span { font-size: 0.5em; color: var(--gray); font-weight: 700; letter-spacing: 0; }
+  .card__s { margin: 0; font-size: 1.08rem; }
+  .card__do { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+  .card__do li { padding-left: 1.3rem; position: relative; color: #d5d5cf; }
+  .card__do li::before { content: '→'; position: absolute; left: 0; color: var(--brand); }
+  .card__tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .card__tags li { font-family: var(--font-display); font-weight: 600; font-size: 0.75rem; padding: 0.3rem 0.65rem; border: 1px solid var(--line-dark); border-radius: 999px; }
+  .card__tags .rev { border-color: #d6c26e; color: #d6c26e; }
+  .card__a { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .card__idea { margin: 0; color: var(--gray); }
+  .card__idea a { color: var(--brand); }
+  .lx__hint { margin: 0; font-size: 0.85rem; color: var(--gray); }
+  /* Without scripting every card is listed; with it, one at a time. */
+  :global(.lx__grid.is-ready) .card[hidden] { display: none; }
+
+  .list-sec { border-bottom: 1px solid var(--line-dark); }
+  .all { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+  .all li { display: grid; gap: 0.4rem; }
+  .all__a { display: grid; grid-template-columns: auto 1fr auto; gap: 1.2rem; align-items: center; padding: 1.2rem 1.4rem; border: 1px solid var(--line-dark); background: var(--charcoal); text-decoration: none; color: var(--paper); transition: border-color 0.2s; }
+  .all__a:hover, .all__a:focus-visible { border-color: var(--brand); }
+  .all__n { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; color: var(--brand); }
+  .all__b { display: grid; gap: 0.2rem; } .all__b b { font-family: var(--font-display); font-size: 1.2rem; } .all__b span { color: var(--gray); }
+  .all__go { color: var(--brand); font-size: 1.4rem; }
+  .all__d { font-size: 0.88rem; color: var(--brand); justify-self: start; padding: 0.4rem 0; }
   .pr { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
   .pr li { display: grid; gap: 0.5rem; align-content: start; padding-top: 1rem; border-top: 2px solid var(--brand); }
   .pr__n { font-family: var(--font-display); font-weight: 800; color: var(--brand-ink); }
@@ -108,4 +240,5 @@ const ideas = ['The Maji Maji War, 1905–1907', 'The Battle of Adwa, 1896', 'Da
   .next__cta { display: grid; gap: 1rem; justify-items: start; padding: 1.5rem; border: 1px solid var(--brand); }
   .next__cta h3 { margin: 0; font-size: 1.3rem; }
   .next__cta p { margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .pin--live .pin__dot { animation: none; } }
 </style>

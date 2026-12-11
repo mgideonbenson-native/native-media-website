@@ -62,17 +62,17 @@ const units: Unit[] = [
   ...([[38.6, -8.0], [37.5, -9.0], [38.9, -9.5], [36.9, -8.3], [39.0, -7.6], [37.9, -10.4], [36.4, -10.1], [38.2, -7.2]] as [number, number][]).map((p, i): Unit => ({ l: 'cotton-fields', icon: 'cotton', side: 'neutral', at: p, delay: i * 120, label: i === 0 ? { en: 'Cotton quotas', sw: 'Viwango vya pamba' } : undefined })),
   { l: 'drought', icon: 'sun', side: 'neutral', at: [37.7, -9.2], big: true, label: { en: 'Drought', sw: 'Ukame' } },
   { l: 'kinji', icon: 'gourd', side: 'mm', at: [38.72, -8.3], big: true, label: { en: 'Kinjikitile', sw: 'Kinjikitile' } },
-  { l: 'gather', icon: 'warrior', side: 'mm', at: [38.55, -8.45], from: [38.0, -9.0], dur: 2200 },
-  { l: 'gather', icon: 'warrior', side: 'mm', at: [38.95, -8.15], from: [39.3, -7.6], dur: 2200, delay: 300 },
-  { l: 'gather', icon: 'warrior', side: 'mm', at: [38.5, -8.1], from: [37.8, -7.7], dur: 2200, delay: 600 },
+  { l: 'gather', icon: 'warrior', side: 'mm', at: [38.4, -8.6], from: [38.0, -9.0], dur: 2200 },
+  { l: 'gather', icon: 'warrior', side: 'mm', at: [39.1, -8.05], from: [39.3, -7.6], dur: 2200, delay: 300 },
+  { l: 'gather', icon: 'warrior', side: 'mm', at: [38.35, -7.98], from: [37.8, -7.7], dur: 2200, delay: 600 },
   ...([[38.62, -8.26], [38.78, -8.4], [38.95, -8.3], [39.1, -8.45], [38.85, -8.55], [38.7, -8.6]] as [number, number][]).map((p, i): Unit => ({ l: 'warriors', icon: 'warrior', side: 'mm', at: p, delay: i * 150 })),
   ...([[38.0, -9.6], [36.9, -8.3], [35.9, -10.5], [39.2, -8.75], [37.3, -8.4]] as [number, number][]).map((p, i): Unit => ({ l: 'spread', icon: 'warrior', side: 'mm', at: p, from: 'matumbi', dur: 2600, delay: i * 250 })),
   { l: 'ifakara-burn', icon: 'fire', side: 'neutral', at: [36.68, -8.05], big: true, label: { en: 'Ifakara post destroyed', sw: 'Kituo cha Ifakara kimeharibiwa' } },
   { l: 'mahenge-fort', icon: 'fort', side: 'de', at: [36.72, -8.68], big: true, label: { en: 'German fort', sw: 'Ngome ya Kijerumani' }, lp: 'left' },
-  { l: 'mahenge-fort', icon: 'mg', side: 'de', at: [36.79, -8.6], label: { en: '2 machine guns', sw: 'Bunduki 2 za rashasha' }, lp: 'right' },
+  { l: 'mahenge-fort', icon: 'mg', side: 'de', at: [36.72, -8.88], label: { en: '2 machine guns', sw: 'Bunduki 2 za rashasha' }, lp: 'left' },
   ...([[36.6, -8.4], [36.72, -8.38], [36.84, -8.42]] as [number, number][]).map((p, i): Unit => ({ l: 'mahenge-attack', icon: 'warrior', side: 'mm', at: p, from: [p[0], p[1] + 0.35], dur: 2400, delay: i * 200, label: i === 1 ? { en: 'Thousands of fighters', sw: 'Maelfu ya wapiganaji' } : undefined })),
   ...([[36.66, -8.48], [36.78, -8.47], [36.9, -8.62]] as [number, number][]).map((p, i): Unit => ({ l: 'mg-fire', icon: 'blast', side: 'neutral', at: p, delay: 200 + i * 260 })),
-  ...([[36.95, -8.62], [36.98, -8.74], [36.94, -8.85]] as [number, number][]).map((p, i): Unit => ({ l: 'mahenge-east', icon: 'warrior', side: 'mm', at: p, from: [p[0] + 0.45, p[1]], dur: 2400, delay: i * 200, label: i === 1 ? { en: '1,200 from the east', sw: '1,200 kutoka mashariki' } : undefined, lp: 'right' })),
+  ...([[37.02, -8.58], [37.06, -8.7], [37.02, -8.82]] as [number, number][]).map((p, i): Unit => ({ l: 'mahenge-east', icon: 'warrior', side: 'mm', at: p, from: [p[0] + 0.45, p[1]], dur: 2400, delay: i * 200, label: i === 1 ? { en: '1,200 from the east', sw: '1,200 kutoka mashariki' } : undefined, lp: 'right' })),
   ...([[35.75, -10.4], [35.9, -10.55], [35.6, -10.55]] as [number, number][]).map((p, i): Unit => ({ l: 'ngoni', icon: 'warrior', side: 'mm', at: p, delay: i * 200, label: i === 0 ? { en: '5,000 Ngoni fighters', sw: 'Wapiganaji 5,000 wa Kingoni' } : undefined })),
   { l: 'ngoni-attack', icon: 'soldier', side: 'de', at: [35.95, -10.3], from: 'mahenge', dur: 2600, label: { en: 'German troops', sw: 'Askari wa Kijerumani' }, lp: 'right' },
   { l: 'ngoni-attack', icon: 'mg', side: 'de', at: [36.05, -10.2], from: 'mahenge', dur: 2600, delay: 200 },
@@ -101,8 +101,8 @@ const villages = Array.from({ length: 36 }, (_, i) => {
 const named = [
   { id: 'DEU', l: 'c-DEU', at: [10.4, 51.2] as [number, number], t: { en: 'GERMANY', sw: 'UJERUMANI' } },
 ];
-const labels = [
-  { t: { en: 'GERMAN EAST AFRICA', sw: 'AFRIKA MASHARIKI YA KIJERUMANI' }, x: px(35.0), y: py(-5.6), cls: 'lab lab--c' },
+const labels: { t: { en: string; sw: string }; x: number; y: number; cls: string; l?: string }[] = [
+  { t: { en: 'GERMAN EAST AFRICA', sw: 'AFRIKA MASHARIKI YA KIJERUMANI' }, x: px(35.0), y: py(-5.6), cls: 'lab lab--c', l: 'gea' },
   { t: { en: 'Indian Ocean', sw: 'Bahari ya Hindi' }, x: px(41.2), y: py(-9.2), cls: 'lab lab--w' },
   { t: { en: 'Lake Nyasa', sw: 'Ziwa Nyasa' }, x: px(34.55), y: py(-11.3), cls: 'lab lab--w' },
   { t: { en: 'Rufiji River', sw: 'Mto Rufiji' }, x: px(38.5), y: py(-7.75), cls: 'lab lab--r' },
@@ -155,7 +155,7 @@ const gea = ['TZA', 'RWA', 'BDI'];
       </g>
 
       <g class="labels">
-        {labels.map((l) => <g data-pin={`${l.x} ${l.y}`} transform={`translate(${l.x} ${l.y})`}><text class={l.cls} text-anchor="middle"><Bi t={l.t} svg /></text></g>)}
+        {labels.map((l) => <g class:list={[{ 'lab-l': l.l }]} data-l={l.l} data-pin={`${l.x} ${l.y}`} transform={`translate(${l.x} ${l.y})`}><text class={l.cls} text-anchor="middle"><Bi t={l.t} svg /></text></g>)}
       </g>
       <g class="places">
         {Object.entries(P).map(([id, p]) => (
@@ -289,6 +289,8 @@ const gea = ['TZA', 'RWA', 'BDI'];
 <style>
   /* Maji Maji additions to the shared story styles */
   .ctry--TZA { fill: #1c1d1c; stroke: #55554f; }
+  .lab-l { opacity: 0; transition: opacity 0.6s; }
+  :global(.lab-l.on) { opacity: 1; }
   :global(.boom--mm circle) { stroke: #ed7d3e; }
   .vil { opacity: 0; transition: opacity 0.5s; pointer-events: none; }
   :global(.vil.on) { opacity: 1; }

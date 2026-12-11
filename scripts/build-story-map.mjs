@@ -18,6 +18,17 @@ const PRESETS = {
     rivers: ['Rufiji', 'Ruvuma', 'Luwegu', 'Great Ruaha', 'Wami', 'Pangani'],
     exclude: ['RUS', 'ISL', 'NOR', 'SWE', 'FIN', 'FRO', 'SJM'],
   },
+  tanzania: {
+    // The story picker on /learn: Tanzania and its neighbours only.
+    out: 'src/data/learn/tanzania-map.json',
+    frame: { lon0: 28.8, lon1: 41.2, lat0: -12.2, lat1: -0.6 },
+    near: { lon0: 28, lon1: 42, lat0: -13, lat1: 0.5 },
+    continents: [],
+    extra: ['TZA', 'KEN', 'UGA', 'RWA', 'BDI', 'COD', 'ZMB', 'MWI', 'MOZ'],
+    rivers: ['Kagera', 'Rufiji', 'Ruvuma', 'Great Ruaha'],
+    exclude: [],
+    clip: true,
+  },
 };
 
 const [dir, presetName] = process.argv.slice(2);
@@ -44,13 +55,13 @@ for (const f of read('ne_50m_admin_0_countries.geojson').features) {
   const id = f.properties.ADM0_A3;
   if ((!C.continents.includes(f.properties.CONTINENT) && !extra.has(id)) || (C.exclude || []).includes(id)) continue;
   // keep only the parts of a country that sit in or near Africa and Europe (Russia, France and others have far-flung parts)
-  const d = polys(f.geometry).filter((p) => p[0].some(([lon, lat]) => lon > -30 && lon < 62 && lat > -40 && lat < 62)).map((p) => ringPath(p[0])).join('');
+  const d = polys(f.geometry).filter((p) => p[0].some(([lon, lat]) => lon > -30 && lon < 62 && lat > -40 && lat < 62)).filter((p) => !C.clip || p[0].some(near)).map((p) => ringPath(p[0])).join('');
   if (d) out.countries.push({ id, name: f.properties.NAME, d });
 }
 for (const f of read('ne_10m_lakes.geojson').features) {
   const ps = polys(f.geometry);
   const isNear = ps.some((p) => p[0].some(near));
-  const big = f.properties.scalerank === 0 && ps.some((p) => p[0].some(([lon, lat]) => lon > -20 && lon < 55 && lat > -36 && lat < 60));
+  const big = !C.clip && f.properties.scalerank === 0 && ps.some((p) => p[0].some(([lon, lat]) => lon > -20 && lon < 55 && lat > -36 && lat < 60));
   if (!(isNear && (f.properties.scalerank ?? 9) <= 8) && !big) continue;
   out.lakes.push({ name: f.properties.name || '', d: ps.map((p) => ringPath(p[0])).join('') });
 }

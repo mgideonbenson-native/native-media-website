@@ -1,0 +1,30 @@
+/**
+ * The stories in African Intelligence: Learn, as shown on the Tanzania map at /learn.
+ * `status: 'live'` stories link to their pages; `idea` stories are shown as possibilities only (no promises).
+ * lat/lon place the pin; `area` is a rough circle (degrees) marking where the story happens.
+ */
+export type Story = {
+  slug: string; status: 'live' | 'idea';
+  title: string; titleSw: string; years: string; place: string;
+  lat: number; lon: number; area?: number;
+  summary: string; does?: string[]; href?: string; deeper?: string;
+};
+
+export const stories: Story[] = [
+  {
+    slug: 'kagera-war', status: 'live', title: 'The Kagera War', titleSw: 'Vita vya Kagera', years: '1978–1979', place: 'Kagera, north-west Tanzania',
+    lat: -1.25, lon: 31.42, area: 0.9,
+    summary: 'How a border invasion by Idi Amin’s Uganda led to his fall, and changed East Africa.',
+    does: ['Drag the border to the river', 'Tune in to both sides’ radio', 'Move a brigade into place at Lukaya'],
+    href: '/learn/kagera-war', deeper: '/learn/kagera-war/go-deeper',
+  },
+  {
+    slug: 'maji-maji-war', status: 'live', title: 'The Maji Maji War', titleSw: 'Vita vya Maji Maji', years: '1905–1907', place: 'Southern Tanzania',
+    lat: -8.6, lon: 37.6, area: 2.0,
+    summary: 'Forced cotton, a sacred water, and a war against German rule that Tanzania still remembers.',
+    does: ['Mix the maji', 'Uproot the cotton', 'See what scorched earth did'],
+    href: '/learn/maji-maji-war', deeper: '/learn/maji-maji-war/go-deeper',
+  },
+  { slug: 'arusha-declaration', status: 'idea', title: 'The Arusha Declaration', titleSw: 'Azimio la Arusha', years: '1967', place: 'Arusha', lat: -3.3869, lon: 36.683, summary: 'Nyerere’s blueprint for Ujamaa and self-reliance.' },
+  { slug: 'union', status: 'idea', title: 'The Union of Tanganyika and Zanzibar', titleSw: 'Muungano wa Tanganyika na Zanzibar', years: '1964', place: 'Zanzibar', lat: -6.1659, lon: 39.2026, summary: 'How two countries became the United Republic of Tanzania.' },
+];

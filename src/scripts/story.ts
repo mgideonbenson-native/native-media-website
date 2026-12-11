@@ -280,8 +280,8 @@ if (root) {
   const scorch = q<HTMLInputElement>('[data-scorch-range]');
   if (scorch) {
     const villages = $$<SVGGElement>('[data-village]'); const year = $('[data-scorch-year]'); const sd = $('[data-scorch-done]');
-    const labels = (year.dataset.labels || '').split('|');
     const set = (v: number) => {
+      const labels = ((lang === 'sw' ? year.dataset.labelsSw : year.dataset.labels) || '').split('|');
       villages.forEach((el) => el.classList.toggle('burnt', v >= Number(el.dataset.t)));
       year.textContent = labels[Math.min(labels.length - 1, Math.floor((v / 100) * labels.length))] || '';
       if (v >= 98 && sd.hidden) { sd.hidden = false; Snd.fx('boom'); }
