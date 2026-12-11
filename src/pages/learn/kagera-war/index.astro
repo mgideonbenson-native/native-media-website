@@ -110,7 +110,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
       <circle class="lk-target" data-l="lk-target" cx={L208.target[0]} cy={L208.target[1]} r="16" data-target></circle>
       <path class="arr arr--tz" data-l="lk-208-done" d={lkPath} marker-end="url(#m-tz)" pathLength="1"></path>
       <g class="unit unit--ug" data-l="lk-enemy" data-pin={`${P.lukaya.x} ${P.lukaya.y}`} transform={`translate(${P.lukaya.x} ${P.lukaya.y})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="-15" text-anchor="middle"><Bi t={{ en: 'Uganda & Libya', sw: 'Uganda na Libya' }} svg /></text></g>
-      <g class="unit unit--tz" data-l="lk-201" data-pin={`${xy(lukaya.b201).join(' ')}`} transform={`translate(${xy(lukaya.b201).join(' ')})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="24" text-anchor="middle"><Bi t={{ en: '201st Brigade', sw: 'Brigedi ya 201' }} svg /></text></g>
+      <g class="unit unit--tz" data-l="lk-201" data-pin={`${xy(lukaya.b201).join(' ')}`} transform={`translate(${xy(lukaya.b201).join(' ')})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text x="-16" y="4" text-anchor="end"><Bi t={{ en: '201st Brigade', sw: 'Brigedi ya 201' }} svg /></text></g>
       <g class="unit unit--tz unit--drag" data-l="lk-208" data-unit208 data-pin={`${L208.start.join(' ')}`} transform={`translate(${L208.start.join(' ')})`}><circle r="26" class="unit__hit"></circle><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="-15" text-anchor="middle"><Bi t={{ en: '208th Brigade', sw: 'Brigedi ya 208' }} svg /></text></g>
       <g class="unit unit--tz" data-l="lk-208-done" data-pin={`${L208.target.join(' ')}`} transform={`translate(${L208.target.join(' ')})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="-15" text-anchor="middle"><Bi t={{ en: '208th Brigade', sw: 'Brigedi ya 208' }} svg /></text></g>
       <g data-l="lk-break" class="boom" transform={`translate(${P.lukaya.x} ${P.lukaya.y})`}><circle r="10"></circle><circle r="10"></circle><circle r="10"></circle></g>
@@ -155,7 +155,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
         <label class="ia__lab"><span><Bi t={ui.dragBorder} /></span>
           <input type="range" min="0" max="100" value="0" step="1" data-border-range />
         </label>
-        <p class="ia__done" data-border-done hidden><b data-km>0</b> km² · <Bi t={ui.borderDone} /></p>
+        <p class="ia__done" data-border-done hidden><b data-km>0</b> km² <Bi t={ui.borderDone} /></p>
       </div>
 
       <div class="ia radio" data-ia="radio" hidden>
@@ -309,7 +309,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
   .hud__place { margin: 0.3rem 0 0; font-family: var(--font-display); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; color: #b9b9b2; }
   .hud__ctl { display: flex; align-items: center; gap: 0.4rem; }
   .hud__ch { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; color: #9a9a94; margin-right: 0.4rem; font-variant-numeric: tabular-nums; }
-  @media (max-width: 40rem) { .hud__ch { display: none; } }
+  @media (max-width: 40rem) { .hud__ch { display: none; } .hud__date { font-size: 1.25rem; } .hud__place { font-size: 0.7rem; letter-spacing: 0.1em; } .hud__when { min-width: 0; flex: 1; } .ic--txt { padding: 0 0.35rem; } }
   .ic { appearance: none; display: inline-grid; place-items: center; min-width: 2.75rem; height: 2.75rem; padding: 0 0.5rem; border: 1px solid rgba(245, 245, 240, 0.2); background: rgba(7, 9, 10, 0.6); color: #f5f5f0; cursor: pointer; font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; text-decoration: none; }
   .ic:hover { border-color: #ed7d3e; }
   .ic svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

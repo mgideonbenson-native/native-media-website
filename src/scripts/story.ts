@@ -245,7 +245,7 @@ if (root) {
     if (prev !== cur) { Snd.mood(s.mood); Snd.tick(); Snd.fx(b.fx); }
   };
   const showEnd = () => {
-    end.hidden = false; cap.hidden = true;
+    end.hidden = false; cap.hidden = true; hud.hidden = true; srcPop.hidden = true;
     zoomTo(viewFor('full'), 2200); Snd.mood(0); Snd.fx('chime');
     $<HTMLElement>('#fin-h').setAttribute('tabindex', '-1'); $<HTMLElement>('#fin-h').focus();
   };

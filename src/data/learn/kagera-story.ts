@@ -26,7 +26,7 @@ export const ui = {
   translation: { en: '', sw: 'Tafsiri ya Kiswahili bado inakaguliwa.' },
   // interactions
   dragBorder: { en: 'Drag the border down to the river', sw: 'Buruta mpaka hadi mtoni' },
-  borderDone: { en: 'About 1,900 km² of Tanzania: the Kagera Salient.', sw: 'Takriban km² 1,900 za ardhi ya Tanzania: ukanda wa Kagera (Kagera Salient).' },
+  borderDone: { en: 'of Tanzania: the Kagera Salient.', sw: 'za ardhi ya Tanzania: ukanda wa Kagera (Kagera Salient).' },
   tune: { en: 'Choose a station', sw: 'Chagua kituo' },
   moveBrigade: { en: 'Move the 208th Brigade', sw: 'Isogeze Brigedi ya 208' },
   dragBrigade: { en: 'Drag the orange brigade to the circle behind the enemy, or use the button.', sw: 'Buruta brigedi ya rangi ya chungwa hadi kwenye duara nyuma ya adui, au tumia kitufe.' },
