@@ -1,0 +1,64 @@
+/**
+ * Builds the base map for an African Intelligence: Learn story from Natural Earth (public domain).
+ * Usage: node scripts/build-story-map.mjs <folder with ne_50m_admin_0_countries, ne_10m_lakes, ne_10m_rivers_lake_centerlines .geojson> <preset>
+ * Presets are listed below. Projection: 100 map units per degree, origin at the preset's top-left corner (lon0, lat1).
+ * Detail is kept near the story's area and simplified further away, so the camera can pull back to Africa and Europe.
+ * (The Kagera War story has its own builder, scripts/build-kagera-story-map.mjs, because of the Kagera Salient outline.)
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+const PRESETS = {
+  majimaji: {
+    out: 'src/data/learn/maji-maji-map.json',
+    frame: { lon0: 34.0, lon1: 40.6, lat0: -11.9, lat1: -5.0 },
+    near: { lon0: 31.5, lon1: 42, lat0: -13.5, lat1: -3.5 },
+    continents: ['Africa', 'Europe'],
+    extra: ['SAU', 'YEM', 'OMN', 'ARE', 'QAT', 'KWT', 'BHR', 'JOR', 'ISR', 'PSE', 'LBN', 'SYR', 'IRQ', 'IRN', 'TUR', 'CYP'],
+    rivers: ['Rufiji', 'Ruvuma', 'Luwegu', 'Great Ruaha', 'Wami', 'Pangani'],
+    exclude: ['RUS', 'ISL', 'NOR', 'SWE', 'FIN', 'FRO', 'SJM'],
+  },
+};
+
+const [dir, presetName] = process.argv.slice(2);
+const C = PRESETS[presetName];
+if (!dir || !C) { console.error(`Usage: node scripts/build-story-map.mjs <geojson folder> <${Object.keys(PRESETS).join('|')}>`); process.exit(1); }
+const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+const B = C.frame; const K = 100;
+const W = Math.round((B.lon1 - B.lon0) * K); const H = Math.round((B.lat1 - B.lat0) * K);
+const N = C.near;
+const near = ([lon, lat]) => lon > N.lon0 && lon < N.lon1 && lat > N.lat0 && lat < N.lat1;
+const xy = ([lon, lat]) => [+((lon - B.lon0) * K).toFixed(1), +((B.lat1 - lat) * K).toFixed(1)];
+const ringPath = (ring, close = true) => {
+  const pts = [];
+  for (const c of ring) { const p = xy(c); const l = pts[pts.length - 1]; const tol = near(c) ? 0.6 : 16; if (!l || Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) > tol) pts.push(p); }
+  if (pts.length < (close ? 3 : 2)) return '';
+  return 'M' + pts.map((p) => p.join(' ')).join('L') + (close ? 'Z' : '');
+};
+const polys = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates);
+const lines = (g) => (g.type === 'LineString' ? [g.coordinates] : g.coordinates);
+
+const out = { width: W, height: H, bounds: B, countries: [], lakes: [], rivers: [] };
+const extra = new Set(C.extra);
+for (const f of read('ne_50m_admin_0_countries.geojson').features) {
+  const id = f.properties.ADM0_A3;
+  if ((!C.continents.includes(f.properties.CONTINENT) && !extra.has(id)) || (C.exclude || []).includes(id)) continue;
+  // keep only the parts of a country that sit in or near Africa and Europe (Russia, France and others have far-flung parts)
+  const d = polys(f.geometry).filter((p) => p[0].some(([lon, lat]) => lon > -30 && lon < 62 && lat > -40 && lat < 62)).map((p) => ringPath(p[0])).join('');
+  if (d) out.countries.push({ id, name: f.properties.NAME, d });
+}
+for (const f of read('ne_10m_lakes.geojson').features) {
+  const ps = polys(f.geometry);
+  const isNear = ps.some((p) => p[0].some(near));
+  const big = f.properties.scalerank === 0 && ps.some((p) => p[0].some(([lon, lat]) => lon > -20 && lon < 55 && lat > -36 && lat < 60));
+  if (!(isNear && (f.properties.scalerank ?? 9) <= 8) && !big) continue;
+  out.lakes.push({ name: f.properties.name || '', d: ps.map((p) => ringPath(p[0])).join('') });
+}
+for (const f of read('ne_10m_rivers_lake_centerlines.geojson').features) {
+  const n = f.properties.name;
+  if (!C.rivers.includes(n)) continue;
+  const d = lines(f.geometry).map((l) => ringPath(l.filter(near), false)).join('');
+  if (d) out.rivers.push({ name: n, d });
+}
+fs.writeFileSync(C.out, JSON.stringify(out));
+console.log(`Wrote ${C.out} (${W}×${H}): ${out.countries.length} countries, ${out.lakes.length} lakes, ${out.rivers.length} rivers; ${(fs.statSync(C.out).size / 1024).toFixed(0)} KB`);

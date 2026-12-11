@@ -20,7 +20,8 @@ if (root) {
   const scenes = JSON.parse(root.dataset.scenes || '[]') as Scene[];
   const placeXY = JSON.parse(root.dataset.places || '{}') as Record<string, [number, number]>;
   const W = Number(root.dataset.w); const H = Number(root.dataset.h);
-  const B = { lon0: 29.4, lat1: 3.9 }; const K = W / 5.9; // matches the map frame (29.4–35.3°E, 3.9°N down)
+  // Map projection: 100 units per degree from the frame's top-left corner (data-lon0, data-lat1 on the page).
+  const B = { lon0: Number(root.dataset.lon0 ?? 29.4), lat1: Number(root.dataset.lat1 ?? 3.9) }; const K = 100;
   const toXY = (v: string | [number, number]): [number, number] => (typeof v === 'string' ? placeXY[v] : [(v[0] - B.lon0) * K, (B.lat1 - v[1]) * K]);
   const steps = scenes.flatMap((s, si) => s.beats.map((b, bi) => ({ s, b, si, bi })));
   const map = $<SVGSVGElement>('[data-map]');
@@ -84,6 +85,12 @@ if (root) {
         burst(t, 2200, 0.6, 0.7, 0.35, 'bandpass'); burst(t + 0.25, 1200, 1.5, 0.5, 0.2, 'bandpass');
       } else if (name === 'chime') {
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(t + i * 0.18, f, f, 1.6, 0.09, 'triangle'));
+      } else if (name === 'drop') {
+        tone(t, 900, 300, 0.25, 0.12, 'sine'); tone(t + 0.06, 1300, 500, 0.2, 0.06, 'sine');
+      } else if (name === 'pull') {
+        burst(t, 900, 1.2, 0.35, 0.25, 'bandpass'); tone(t, 180, 90, 0.25, 0.12, 'triangle');
+      } else if (name === 'gun') {
+        for (let i = 0; i < 14; i++) burst(t + i * 0.09, 1800, 0.8, 0.08, 0.35, 'highpass');
       } else if (name === 'rise') {
         tone(t, 110, 220, 2.2, 0.12, 'triangle'); tone(t + 0.1, 165, 330, 2.2, 0.06, 'sine');
       }
@@ -174,66 +181,125 @@ if (root) {
   };
 
   // ================= Interactions =================
+  // Each story page includes only the hands-on moments it uses; each one below is set up only if its markup exists.
   const ia = (name?: string) => $$('[data-ia]').forEach((el) => { el.hidden = el.dataset.ia !== name; });
-
-  // Border: drag the line from 1°S down to the river.
-  const dragline = $<SVGGElement>('[data-dragline]');
-  const dragLine = dragline.querySelector('line')!; const dragHandle = dragline.querySelector<SVGGElement>('[data-pin]')!;
-  const clip = $<SVGRectElement>('[data-drag-clip]');
-  const y0 = Number(dragline.dataset.y0), y1 = Number(dragline.dataset.y1);
-  const range = $<HTMLInputElement>('[data-border-range]'); const km = $('[data-km]'); const done = $('[data-border-done]');
-  let borderDone = false;
-  const setBorder = (v: number) => {
-    const y = y0 + (y1 - y0) * (v / 100);
-    dragLine.setAttribute('y1', String(y)); dragLine.setAttribute('y2', String(y));
-    const [hx] = dragHandle.dataset.pin!.split(' '); dragHandle.dataset.pin = `${hx} ${y}`; apply(view);
-    clip.setAttribute('height', String(Math.max(0, y - y0 + 1)));
-    km.textContent = Math.round(1900 * v / 100).toLocaleString('en-US');
-    if (+range.value !== Math.round(v)) range.value = String(Math.round(v));
-    if (v >= 97 && !borderDone) { borderDone = true; done.hidden = false; Snd.fx('chime'); }
-  };
-  range.addEventListener('input', () => setBorder(+range.value));
+  const q = <E extends Element = HTMLElement>(sel: string) => root.querySelector<E>(sel);
+  const enter: Record<string, () => void> = {};
+  const noTap = new Set<string>(); // moments where tapping the map should not move the story on
   const svgPoint = (e: PointerEvent) => { const m = map.getScreenCTM(); if (!m) return { x: 0, y: 0 }; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return { x: p.x, y: p.y }; };
-  let dragging: 'border' | '208' | null = null;
-  dragHandle.addEventListener('pointerdown', (e) => { dragging = 'border'; dragHandle.setPointerCapture(e.pointerId); e.preventDefault(); });
-  dragHandle.addEventListener('pointermove', (e) => { if (dragging !== 'border') return; const { y } = svgPoint(e); setBorder(Math.max(0, Math.min(100, ((y - y0) / (y1 - y0)) * 100))); });
-  dragHandle.addEventListener('pointerup', () => { dragging = null; });
+  let dragging: string | null = null;
 
-  // Radio: two stations.
-  const needle = $('[data-needle]');
-  $$<HTMLButtonElement>('[data-station]').forEach((b) => b.addEventListener('click', () => {
-    const k = b.dataset.station!;
-    $$<HTMLButtonElement>('[data-station]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    $$('[data-say]').forEach((p) => { p.hidden = p.dataset.say !== k; });
-    needle.style.left = k === 'ug' ? '18%' : '82%';
-    Snd.fx('static');
-  }));
-  const resetRadio = () => { $$('[data-station]').forEach((x) => x.setAttribute('aria-pressed', 'false')); $$('[data-say]').forEach((p) => { p.hidden = true; }); needle.style.left = '50%'; };
+  // Border (Kagera): drag the line from 1°S down to the river.
+  const dragline = q<SVGGElement>('[data-dragline]');
+  if (dragline) {
+    const dragLine = dragline.querySelector('line')!; const dragHandle = dragline.querySelector<SVGGElement>('[data-pin]')!;
+    const clip = $<SVGRectElement>('[data-drag-clip]');
+    const y0 = Number(dragline.dataset.y0), y1 = Number(dragline.dataset.y1);
+    const range = $<HTMLInputElement>('[data-border-range]'); const km = $('[data-km]'); const done = $('[data-border-done]');
+    let borderDone = false;
+    const setBorder = (v: number) => {
+      const y = y0 + (y1 - y0) * (v / 100);
+      dragLine.setAttribute('y1', String(y)); dragLine.setAttribute('y2', String(y));
+      const [hx] = dragHandle.dataset.pin!.split(' '); dragHandle.dataset.pin = `${hx} ${y}`; apply(view);
+      clip.setAttribute('height', String(Math.max(0, y - y0 + 1)));
+      km.textContent = Math.round(1900 * v / 100).toLocaleString('en-US');
+      if (+range.value !== Math.round(v)) range.value = String(Math.round(v));
+      if (v >= 97 && !borderDone) { borderDone = true; done.hidden = false; Snd.fx('chime'); }
+    };
+    range.addEventListener('input', () => setBorder(+range.value));
+    dragHandle.addEventListener('pointerdown', (e) => { dragging = 'border'; dragHandle.setPointerCapture(e.pointerId); e.preventDefault(); });
+    dragHandle.addEventListener('pointermove', (e) => { if (dragging !== 'border') return; const { y } = svgPoint(e); setBorder(Math.max(0, Math.min(100, ((y - y0) / (y1 - y0)) * 100))); });
+    dragHandle.addEventListener('pointerup', () => { dragging = null; });
+    enter.border = () => { borderDone = false; done.hidden = true; setBorder(0); };
+    noTap.add('border');
+  }
 
-  // Lukaya: move the 208th Brigade behind the enemy.
-  const u208 = $<SVGGElement>('[data-unit208]');
-  const start208 = u208.dataset.pin!; const target = $<SVGCircleElement>('[data-target]');
-  const tx = +target.getAttribute('cx')!, ty = +target.getAttribute('cy')!;
-  let lkDone = false;
-  const lkSuccess = () => {
-    if (lkDone) return; lkDone = true; u208.dataset.pin = `${tx} ${ty}`; apply(view); Snd.fx('booms');
-    const here = cur; setTimeout(() => { if (cur === here) go(cur + 1); }, reduce ? 300 : 1100);
-  };
-  u208.addEventListener('pointerdown', (e) => { if (lkDone) return; dragging = '208'; u208.setPointerCapture(e.pointerId); e.preventDefault(); });
-  u208.addEventListener('pointermove', (e) => { if (dragging !== '208') return; const p = svgPoint(e); u208.dataset.pin = `${p.x} ${p.y}`; apply(view); if (Math.hypot(p.x - tx, p.y - ty) < 22) { dragging = null; lkSuccess(); } });
-  u208.addEventListener('pointerup', () => { dragging = null; });
-  $('[data-move208]').addEventListener('click', () => {
-    if (lkDone) return; const [sx, sy] = start208.split(' ').map(Number); const t0 = performance.now(); const dur = reduce ? 1 : 1400;
-    const step = (t: number) => { const p = Math.min(1, (t - t0) / dur); const e = 1 - Math.pow(1 - p, 3); const qx = sx + (tx - sx) * e, qy = sy + (ty - sy) * e - Math.sin(p * Math.PI) * 30; u208.dataset.pin = `${qx} ${qy}`; apply(view); if (p < 1) requestAnimationFrame(step); else lkSuccess(); };
-    requestAnimationFrame(step);
-  });
+  // Radio (Kagera): two stations.
+  const needle = q('[data-needle]');
+  if (needle) {
+    $$<HTMLButtonElement>('[data-station]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.station!;
+      $$<HTMLButtonElement>('[data-station]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      $$('[data-say]').forEach((p) => { p.hidden = p.dataset.say !== k; });
+      needle.style.left = k === 'ug' ? '18%' : '82%';
+      Snd.fx('static');
+    }));
+    enter.radio = () => { $$('[data-station]').forEach((x) => x.setAttribute('aria-pressed', 'false')); $$('[data-say]').forEach((p) => { p.hidden = true; }); needle.style.left = '50%'; };
+  }
+
+  // Lukaya (Kagera): move the 208th Brigade behind the enemy.
+  const u208 = q<SVGGElement>('[data-unit208]');
+  if (u208) {
+    const start208 = u208.dataset.pin!; const target = $<SVGCircleElement>('[data-target]');
+    const tx = +target.getAttribute('cx')!, ty = +target.getAttribute('cy')!;
+    let lkDone = false;
+    const lkSuccess = () => {
+      if (lkDone) return; lkDone = true; u208.dataset.pin = `${tx} ${ty}`; apply(view); Snd.fx('booms');
+      const here = cur; setTimeout(() => { if (cur === here) go(cur + 1); }, reduce ? 300 : 1100);
+    };
+    u208.addEventListener('pointerdown', (e) => { if (lkDone) return; dragging = '208'; u208.setPointerCapture(e.pointerId); e.preventDefault(); });
+    u208.addEventListener('pointermove', (e) => { if (dragging !== '208') return; const p = svgPoint(e); u208.dataset.pin = `${p.x} ${p.y}`; apply(view); if (Math.hypot(p.x - tx, p.y - ty) < 22) { dragging = null; lkSuccess(); } });
+    u208.addEventListener('pointerup', () => { dragging = null; });
+    $('[data-move208]').addEventListener('click', () => {
+      if (lkDone) return; const [sx, sy] = start208.split(' ').map(Number); const t0 = performance.now(); const dur = reduce ? 1 : 1400;
+      const step = (t: number) => { const p = Math.min(1, (t - t0) / dur); const e = 1 - Math.pow(1 - p, 3); const qx = sx + (tx - sx) * e, qy = sy + (ty - sy) * e - Math.sin(p * Math.PI) * 30; u208.dataset.pin = `${qx} ${qy}`; apply(view); if (p < 1) requestAnimationFrame(step); else lkSuccess(); };
+      requestAnimationFrame(step);
+    });
+    enter.lukaya = () => { lkDone = false; u208.dataset.pin = start208; };
+    noTap.add('lukaya');
+  }
+
+  // Maji (Maji Maji): add the three ingredients to the gourd.
+  const majiBox = q('[data-ia="maji"]');
+  if (majiBox) {
+    const btns = [...majiBox.querySelectorAll<HTMLButtonElement>('[data-ingr]')]; const gourd = $('[data-gourd]'); const md = $('[data-maji-done]');
+    const check = () => {
+      const n = btns.filter((b) => b.getAttribute('aria-pressed') === 'true').length; gourd.dataset.fill = String(n);
+      if (n === btns.length && md.hidden) { md.hidden = false; Snd.fx('chime'); }
+    };
+    btns.forEach((b) => b.addEventListener('click', () => { if (b.getAttribute('aria-pressed') === 'true') return; b.setAttribute('aria-pressed', 'true'); Snd.fx('drop'); check(); }));
+    enter.maji = () => { btns.forEach((b) => b.setAttribute('aria-pressed', 'false')); md.hidden = true; gourd.dataset.fill = '0'; };
+  }
+
+  // Uproot (Maji Maji): tap the cotton plants on the map, or use the button.
+  const cotton = $$<SVGGElement>('[data-cotton]');
+  if (cotton.length) {
+    const ud = $('[data-uproot-done]'); const cnt = q('[data-uproot-n]');
+    const pull = (el: SVGGElement) => {
+      if (el.classList.contains('pulled')) return; el.classList.add('pulled'); Snd.fx('pull');
+      const n = cotton.filter((c) => c.classList.contains('pulled')).length; if (cnt) cnt.textContent = `${n} / ${cotton.length}`;
+      if (n === cotton.length && ud.hidden) { ud.hidden = false; Snd.fx('booms'); }
+    };
+    cotton.forEach((el) => el.addEventListener('click', (e) => { e.stopPropagation(); pull(el); }));
+    $('[data-uproot-all]').addEventListener('click', () => cotton.forEach((el, i) => setTimeout(() => pull(el), reduce ? 0 : i * 160)));
+    enter.uproot = () => { cotton.forEach((c) => c.classList.remove('pulled')); ud.hidden = true; if (cnt) cnt.textContent = `0 / ${cotton.length}`; };
+    noTap.add('uproot');
+  }
+
+  // Scorch (Maji Maji): move through time and watch villages burn and hunger spread.
+  const scorch = q<HTMLInputElement>('[data-scorch-range]');
+  if (scorch) {
+    const villages = $$<SVGGElement>('[data-village]'); const year = $('[data-scorch-year]'); const sd = $('[data-scorch-done]');
+    const labels = (year.dataset.labels || '').split('|');
+    const set = (v: number) => {
+      villages.forEach((el) => el.classList.toggle('burnt', v >= Number(el.dataset.t)));
+      year.textContent = labels[Math.min(labels.length - 1, Math.floor((v / 100) * labels.length))] || '';
+      if (v >= 98 && sd.hidden) { sd.hidden = false; Snd.fx('boom'); }
+    };
+    scorch.addEventListener('input', () => set(+scorch.value));
+    enter.scorch = () => { scorch.value = '0'; sd.hidden = true; set(0); };
+    noTap.add('scorch');
+  }
 
   // The closing question.
-  const qopts = $('.qopts'); const qans = $('[data-qans]');
-  $$<HTMLButtonElement>('[data-opt]').forEach((b) => b.addEventListener('click', () => {
-    $$<HTMLButtonElement>('[data-opt]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    qopts.classList.add('done'); qans.hidden = false; Snd.fx('chime');
-  }));
+  const qopts = q('.qopts'); const qans = q('[data-qans]');
+  if (qopts && qans) {
+    $$<HTMLButtonElement>('[data-opt]').forEach((b) => b.addEventListener('click', () => {
+      $$<HTMLButtonElement>('[data-opt]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      qopts.classList.add('done'); qans.hidden = false; Snd.fx('chime');
+    }));
+    enter.question = () => { $$('[data-opt]').forEach((x) => x.setAttribute('aria-pressed', 'false')); qopts.classList.remove('done'); qans.hidden = true; };
+  }
 
   // ================= Rendering a step =================
   const render = (moveCamera = true) => {
@@ -266,10 +332,7 @@ if (root) {
     const prev = cur; cur = i;
     const { s, b } = steps[cur];
     // reset interactive moments when (re)entering them
-    if (b.interact === 'border') { borderDone = false; done.hidden = true; setBorder(0); }
-    if (b.interact === 'radio') resetRadio();
-    if (b.interact === 'lukaya') { lkDone = false; u208.dataset.pin = start208; }
-    if (b.interact === 'question') { $$('[data-opt]').forEach((x) => x.setAttribute('aria-pressed', 'false')); qopts.classList.remove('done'); qans.hidden = true; }
+    if (b.interact) enter[b.interact]?.();
     end.hidden = true; cap.hidden = false; hud.hidden = false;
     render(true);
     textEl.classList.remove('in'); void textEl.offsetWidth; textEl.classList.add('in');
@@ -307,9 +370,9 @@ if (root) {
   // Tap anywhere on the map to continue (not during the hands-on moments).
   root.addEventListener('click', (e) => {
     const t = e.target as Element;
-    if (!started || !end.hidden || t.closest('button, a, input, label, [data-cap], [data-hud], [data-src-pop], [data-title], [data-end], [data-unit208], [data-dragline]')) return;
+    if (!started || !end.hidden || t.closest('button, a, input, label, [data-cap], [data-hud], [data-src-pop], [data-title], [data-end], [data-unit208], [data-dragline], [data-cotton]')) return;
     if (!srcPop.hidden) { srcPop.hidden = true; srcBtn.setAttribute('aria-expanded', 'false'); return; }
-    const it = steps[cur]?.b.interact; if (it === 'border' || it === 'lukaya') return;
+    const it = steps[cur]?.b.interact; if (it && noTap.has(it)) return;
     next();
   });
   // Swipe left / right.
