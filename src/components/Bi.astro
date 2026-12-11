@@ -1,0 +1,6 @@
+---
+/** Bilingual text: English and Kiswahili side by side; the story shows one via its data-lang. `svg` uses tspans for SVG text. */
+interface Props { t: { en: string; sw: string }; svg?: boolean }
+const { t, svg = false } = Astro.props;
+---
+{svg ? <><tspan data-en>{t.en}</tspan><tspan data-sw lang="sw">{t.sw}</tspan></> : <><span data-en>{t.en}</span><span data-sw lang="sw">{t.sw}</span></>}

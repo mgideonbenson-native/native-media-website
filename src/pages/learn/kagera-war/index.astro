@@ -1,0 +1,397 @@
+---
+/**
+ * African Intelligence: Learn — The Kagera War, an interactive story (full screen, tap to advance).
+ * Words: src/data/learn/kagera-story.ts (English and Kiswahili, each scene sourced).
+ * Map: src/data/learn/kagera-story-map.json (Natural Earth, public domain; see scripts/build-kagera-map.mjs).
+ * Behaviour: src/scripts/story.ts. The detailed teacher's guide is at /learn/kagera-war/go-deeper.
+ */
+import StoryLayout from '../../../layouts/StoryLayout.astro';
+import Bi from '../../../components/Bi.astro';
+import map from '../../../data/learn/kagera-story-map.json';
+import { places } from '../../../data/learn/kagera-war';
+import { scenes, ui, radio, question, lukaya } from '../../../data/learn/kagera-story';
+
+const { bounds: B, width: W, height: H } = map;
+const K = W / (B.lon1 - B.lon0);
+const px = (lon: number) => +((lon - B.lon0) * K).toFixed(1);
+const py = (lat: number) => +((B.lat1 - lat) * K).toFixed(1);
+const xy = ([lon, lat]: [number, number]) => [px(lon), py(lat)] as [number, number];
+
+const allPlaces: Record<string, { name: string; lat: number; lon: number; dx?: number; dy?: number; anchor?: string }> = {
+  ...places, moshi: { name: 'Moshi', lat: -3.3349, lon: 37.3404, dx: 9, dy: 4 },
+};
+const P = Object.fromEntries(Object.entries(allPlaces).map(([id, p]) => [id, { ...p, x: px(p.lon), y: py(p.lat) }]));
+const at = (v: string | [number, number]) => (typeof v === 'string' ? [P[v].x, P[v].y] : xy(v));
+const line = (...pts: (string | [number, number])[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${at(p).join(' ')}`).join('');
+// A gentle curve from a to b, bowed sideways by `bend` (map units).
+const curve = (a: string | [number, number], b: string | [number, number], bend = 30) => {
+  const [x1, y1] = at(a); const [x2, y2] = at(b);
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const dx = x2 - x1, dy = y2 - y1; const len = Math.hypot(dx, dy) || 1;
+  return `M${x1} ${y1}Q${(mx - (dy / len) * bend).toFixed(1)} ${(my + (dx / len) * bend).toFixed(1)} ${x2} ${y2}`;
+};
+
+// Arrows (layer id, side, path).
+const arrows: { l: string; side: 'tz' | 'ug'; d: string; dash?: boolean }[] = [
+  { l: 'inv', side: 'ug', d: line([31.05, -0.95], [31.08, -1.2]) },
+  { l: 'inv', side: 'ug', d: line('mutukula', [31.42, -1.22]) },
+  { l: 'inv', side: 'ug', d: line([31.62, -0.95], [31.6, -1.17]) },
+  { l: 'retake', side: 'tz', d: line([31.42, -1.33], 'mutukula') },
+  { l: 'south', side: 'tz', d: curve('mutukula', 'masaka', -18) },
+  { l: 'south', side: 'tz', d: curve('mutukula', 'mbarara', 30) },
+  { l: 'libya', side: 'ug', d: curve([31.2, 4.4], 'entebbe', 60), dash: true },
+  { l: 'lk-push', side: 'ug', d: line('lukaya', lukaya.b201) },
+  { l: 'lk-route lk-break', side: 'tz', d: line('masaka', 'lukaya') },
+  { l: 'to-entebbe', side: 'tz', d: curve('lukaya', 'mpigi', 14) },
+  { l: 'to-entebbe', side: 'tz', d: curve('mpigi', 'entebbe', -10) },
+  { l: 'to-kampala', side: 'tz', d: curve('entebbe', 'kampala', -10) },
+  { l: 'north', side: 'tz', d: curve('kampala', 'jinja', -12) },
+  { l: 'north', side: 'tz', d: curve('kampala', 'lira', 20) },
+  { l: 'north', side: 'tz', d: curve('kampala', 'karuma', -14) },
+  { l: 'north', side: 'tz', d: curve('karuma', 'arua', -20) },
+  { l: 'moshi', side: 'tz', d: curve([34.4, -2.9], 'moshi', -24), dash: true },
+];
+// Streams of troops heading for the front (mobilisation), as moving dashes.
+const streams = [curve([32.8, -4.6], 'kyaka', 40), curve([35.6, -4.4], 'mwanza', -30), curve('mwanza', 'bukoba', 30), curve([30.9, -4.4], 'kyaka', -20)];
+const L208 = { start: xy(lukaya.b208start), target: xy(lukaya.target) };
+const lkPath = `M${L208.start.join(' ')}Q${px(31.62)} ${py(0.3)} ${L208.target.join(' ')}`;
+
+const labels = [
+  { t: { en: 'UGANDA', sw: 'UGANDA' }, x: px(32.55), y: py(1.3), cls: 'lab lab--c' },
+  { t: { en: 'TANZANIA', sw: 'TANZANIA' }, x: px(33.2), y: py(-3.6), cls: 'lab lab--c' },
+  { t: { en: 'KENYA', sw: 'KENYA' }, x: px(36.2), y: py(0.6), cls: 'lab lab--n' },
+  { t: { en: 'RWANDA', sw: 'RWANDA' }, x: px(29.95), y: py(-1.95), cls: 'lab lab--n' },
+  { t: { en: 'ZAIRE', sw: 'ZAIRE' }, x: px(28.6), y: py(1.2), cls: 'lab lab--n' },
+  { t: { en: 'SUDAN', sw: 'SUDAN' }, x: px(31.5), y: py(4.6), cls: 'lab lab--n' },
+  { t: { en: 'Lake Victoria', sw: 'Ziwa Victoria' }, x: px(33.0), y: py(-1.0), cls: 'lab lab--w' },
+  { t: { en: 'Kagera River', sw: 'Mto Kagera' }, x: px(31.2), y: py(-1.42), cls: 'lab lab--r', l: 'river' },
+];
+const border1 = { y: py(-1.002), x1: px(30.85), x2: px(31.79) };
+const riverY = py(-1.27);
+const sceneJson = JSON.stringify(scenes.map((s) => ({ ...s, beats: s.beats })));
+const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p]) => [k, [p.x, p.y]])));
+---
+<StoryLayout title="The Kagera War, 1978–1979: an interactive story | African Intelligence: Learn | Native Media"
+  description="A six-minute interactive story of the Kagera War (Uganda–Tanzania War), 1978–1979: tap through an animated map, drag the border, tune the radio and win the Battle of Lukaya. In English and Kiswahili."
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: 'The Kagera War, 1978–1979: an interactive story', learningResourceType: 'Interactive story', educationalLevel: ['Secondary school', 'University'], inLanguage: ['en', 'sw'], timeRequired: 'PT6M', provider: { '@type': 'Organization', name: 'Native Media' } }}>
+  <div class="sty" data-story data-lang="en" data-scenes={sceneJson} data-places={placeJson} data-w={W} data-h={H}>
+    <svg class="sty__map" data-map viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <pattern id="h-ug" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="rgba(143,193,227,0.22)"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(143,193,227,0.85)" stroke-width="2.4"></line></pattern>
+        <pattern id="h-tz" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="rgba(237,125,62,0.2)"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(237,125,62,0.85)" stroke-width="2.4"></line></pattern>
+        <marker id="m-tz" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ed7d3e"></path></marker>
+        <marker id="m-ug" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fc1e3"></path></marker>
+        <clipPath id="c-drag"><rect data-drag-clip x={px(30.7)} y={border1.y} width={px(31.9) - px(30.7)} height="0"></rect></clipPath>
+        <clipPath id="c-river"><rect x={px(30.84)} y={py(-0.98)} width={px(31.8) - px(30.84)} height={py(-1.36) - py(-0.98)}></rect></clipPath>
+        <radialGradient id="g-glow"><stop offset="0" stop-color="#ed7d3e" stop-opacity="0.75"></stop><stop offset="1" stop-color="#ed7d3e" stop-opacity="0"></stop></radialGradient>
+      </defs>
+      <rect x={-W * 3} y={-H * 3} width={W * 7} height={H * 7} class="bg"></rect>
+      <g>{map.countries.map((c) => <path d={c.d} class:list={['ctry', `ctry--${c.id}`]}></path>)}</g>
+      {map.countries.filter((c) => c.id === 'TZA' || c.id === 'UGA').map((c) => <path d={c.d} class:list={['hl', `hl--${c.id}`]} data-l={c.id === 'TZA' ? 'hl-tz' : 'hl-ug'}></path>)}
+      {map.countries.filter((c) => c.id === 'SDS').map((c) => <path d={c.d} class="hl hl--sds" data-l="sudan"></path>)}
+      <g>{map.lakes.map((l) => <path d={l.d} class="lake"></path>)}</g>
+      <g>{map.rivers.map((r) => <path d={r.d} class="river"></path>)}</g>
+      {map.rivers.filter((r) => r.name === 'Kagera').map((r) => <path d={r.d} class="river river--hi" data-l="river"></path>)}
+      {map.rivers.filter((r) => r.name === 'Kagera').map((r) => <path d={r.d} class="newborder" data-l="newborder" clip-path="url(#c-river)"></path>)}
+
+      <path d={map.salient} class="sal sal--ug" data-l="sal-ug"></path>
+      <path d={map.salient} class="sal sal--tz" data-l="sal-tz"></path>
+      <path d={map.salient} class="sal sal--drag" data-l="drag" clip-path="url(#c-drag)"></path>
+      <line class="border1" data-l="border1" x1={border1.x1} y1={border1.y} x2={border1.x2} y2={border1.y}></line>
+      <g class="dragline" data-l="drag" data-dragline data-y0={border1.y} data-y1={riverY}>
+        <line x1={border1.x1} x2={border1.x2} y1={border1.y} y2={border1.y}></line>
+        <g data-pin={`${(border1.x1 + border1.x2) / 2} ${border1.y}`} transform={`translate(${(border1.x1 + border1.x2) / 2} ${border1.y})`} class="dragline__h"><circle r="13"></circle><path d="M-5 -2L0 4L5 -2"></path></g>
+      </g>
+
+      <g data-l="boom-bukoba" class="boom" transform={`translate(${P.bukoba.x} ${P.bukoba.y})`}><circle r="10"></circle><circle r="10"></circle><circle r="10"></circle></g>
+      {streams.map((d) => <path d={d} class="stream" data-l="mob"></path>)}
+      {arrows.map((a) => <path d={a.d} class:list={['arr', `arr--${a.side}`, { 'arr--dash': a.dash }]} data-l={a.l} marker-end={`url(#m-${a.side})`} pathLength="1"></path>)}
+
+      <!-- Lukaya -->
+      <circle class="lk-target" data-l="lk-target" cx={L208.target[0]} cy={L208.target[1]} r="16" data-target></circle>
+      <path class="arr arr--tz" data-l="lk-208-done" d={lkPath} marker-end="url(#m-tz)" pathLength="1"></path>
+      <g class="unit unit--ug" data-l="lk-enemy" data-pin={`${P.lukaya.x} ${P.lukaya.y}`} transform={`translate(${P.lukaya.x} ${P.lukaya.y})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="-15" text-anchor="middle"><Bi t={{ en: 'Uganda & Libya', sw: 'Uganda na Libya' }} svg /></text></g>
+      <g class="unit unit--tz" data-l="lk-201" data-pin={`${xy(lukaya.b201).join(' ')}`} transform={`translate(${xy(lukaya.b201).join(' ')})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="24" text-anchor="middle"><Bi t={{ en: '201st Brigade', sw: 'Brigedi ya 201' }} svg /></text></g>
+      <g class="unit unit--tz unit--drag" data-l="lk-208" data-unit208 data-pin={`${L208.start.join(' ')}`} transform={`translate(${L208.start.join(' ')})`}><circle r="26" class="unit__hit"></circle><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="-15" text-anchor="middle"><Bi t={{ en: '208th Brigade', sw: 'Brigedi ya 208' }} svg /></text></g>
+      <g class="unit unit--tz" data-l="lk-208-done" data-pin={`${L208.target.join(' ')}`} transform={`translate(${L208.target.join(' ')})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="-15" text-anchor="middle"><Bi t={{ en: '208th Brigade', sw: 'Brigedi ya 208' }} svg /></text></g>
+      <g data-l="lk-break" class="boom" transform={`translate(${P.lukaya.x} ${P.lukaya.y})`}><circle r="10"></circle><circle r="10"></circle><circle r="10"></circle></g>
+      <g data-l="kampala-glow" class="glow" transform={`translate(${P.kampala.x} ${P.kampala.y})`}><circle r="40" fill="url(#g-glow)"></circle></g>
+
+      <g class="labels">
+        {labels.map((l) => <g data-pin={`${l.x} ${l.y}`} transform={`translate(${l.x} ${l.y})`} data-l={l.l}><text class={l.cls} text-anchor="middle"><Bi t={l.t} svg /></text></g>)}
+      </g>
+      <g class="places">
+        {Object.entries(P).map(([id, p]) => (
+          <g class="pl" data-l={`pl-${id}`} data-pin={`${p.x} ${p.y}`} transform={`translate(${p.x} ${p.y})`}>
+            <circle r="3.6" class="pl__dot"></circle>
+            <text x={p.dx ?? 8} y={p.dy ?? 4} text-anchor={p.anchor ?? 'start'} class="pl__t">{p.name}</text>
+          </g>
+        ))}
+      </g>
+      <rect x={-W * 3} y={-H * 3} width={W * 7} height={H * 7} class="dim" data-l="dim"></rect>
+    </svg>
+    <div class="sty__vig" aria-hidden="true"></div>
+    <div class="sty__grain" aria-hidden="true"></div>
+
+    <!-- Heads-up display -->
+    <header class="hud" data-hud hidden>
+      <div class="hud__when"><p class="hud__date" data-date></p><p class="hud__place" data-place></p></div>
+      <div class="hud__ctl">
+        <span class="hud__ch" data-chapter aria-hidden="true"></span>
+        <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
+        <button type="button" class="ic" data-mute aria-pressed="false"><span class="sr-only"><Bi t={ui.sound} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={ui.source} /></button>
+        <a class="ic" href="/learn" aria-label={ui.close.en}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+      </div>
+      <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
+    </header>
+    <div class="srcpop" id="src-pop" data-src-pop hidden><p class="srcpop__k"><Bi t={ui.source} /></p><p data-src></p><p class="srcpop__n" data-note></p><p class="srcpop__n" data-sw-note><Bi t={ui.translation} /></p><a href="/learn/kagera-war/go-deeper#sources"><Bi t={{ en: 'All sources', sw: 'Vyanzo vyote' }} /> →</a></div>
+
+    <!-- Caption and interactions -->
+    <section class="cap" data-cap hidden aria-label="Story">
+      <p class="cap__ch" data-cap-ch></p>
+      <p class="cap__t" data-text aria-live="polite"></p>
+
+      <div class="ia" data-ia="border" hidden>
+        <label class="ia__lab"><span><Bi t={ui.dragBorder} /></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-border-range />
+        </label>
+        <p class="ia__done" data-border-done hidden><b data-km>0</b> km² · <Bi t={ui.borderDone} /></p>
+      </div>
+
+      <div class="ia radio" data-ia="radio" hidden>
+        <p class="ia__lab"><Bi t={ui.tune} /></p>
+        <div class="radio__dial" aria-hidden="true"><i data-needle></i><span>UG</span><span>TZ</span></div>
+        <div class="radio__btns" role="group">
+          {(['ug', 'tz'] as const).map((k) => <button type="button" class:list={['radio__b', `radio__b--${k}`]} data-station={k} aria-pressed="false"><b><Bi t={radio[k].name} /></b><small>{radio[k].freq}</small></button>)}
+        </div>
+        {(['ug', 'tz'] as const).map((k) => <p class:list={['radio__say', `radio__say--${k}`]} data-say={k} hidden><Bi t={radio[k].text} /><small>{radio[k].src}</small></p>)}
+      </div>
+
+      <div class="ia" data-ia="lukaya" hidden>
+        <p class="ia__hint"><Bi t={ui.dragBrigade} /></p>
+        <button type="button" class="btn btn--sm" data-move208><Bi t={ui.moveBrigade} /> →</button>
+      </div>
+
+      <div class="ia" data-ia="question" hidden>
+        <div class="qopts" role="group">
+          {question.options.map((o, i) => <button type="button" class="qopt" data-opt={i} aria-pressed="false"><Bi t={o} /><small>{o.src}</small></button>)}
+        </div>
+        <p class="qans" data-qans hidden aria-live="polite"><Bi t={question.answer} /></p>
+      </div>
+
+      <nav class="cap__nav" aria-label="Story navigation">
+        <button type="button" class="nav nav--back" data-back><span aria-hidden="true">←</span><span class="sr-only"><Bi t={ui.back} /></span></button>
+        <span class="cap__pos" data-pos aria-hidden="true"></span>
+        <button type="button" class="nav nav--next" data-next><Bi t={ui.next} /> <span aria-hidden="true">→</span></button>
+      </nav>
+    </section>
+
+    <!-- Title screen -->
+    <section class="ttl" data-title aria-labelledby="ttl-h">
+      <p class="ttl__sub"><Bi t={ui.sub} /></p>
+      <h1 id="ttl-h" class="ttl__h"><Bi t={ui.title} /><span class="ttl__y">1978–1979</span></h1>
+      <p class="ttl__tag"><Bi t={ui.tagline} /></p>
+      <div class="ttl__lang" role="group" aria-label="Language / Lugha">
+        <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
+      </div>
+      <button type="button" class="btn ttl__go" data-begin><Bi t={ui.begin} /> <span aria-hidden="true">→</span></button>
+      <p class="ttl__hint"><Bi t={ui.hint} /></p>
+      <p class="ttl__by">African Intelligence: Learn · Native Media</p>
+      <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/kagera-war/go-deeper">Read the full guide instead</a>.</p></noscript>
+    </section>
+
+    <!-- End screen -->
+    <section class="fin" data-end hidden aria-labelledby="fin-h">
+      <p class="ttl__sub">African Intelligence: Learn</p>
+      <h2 id="fin-h" class="fin__h"><Bi t={ui.endTitle} /></h2>
+      <p class="fin__t"><Bi t={ui.endText} /></p>
+      <div class="fin__a">
+        <a class="btn" href="/learn/kagera-war/go-deeper"><Bi t={ui.deeper} /> <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn btn--ghost" data-again><Bi t={ui.again} /></button>
+        <button type="button" class="btn btn--ghost" data-share><Bi t={ui.share} /></button>
+      </div>
+      <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
+      <a class="fin__more" href="/learn"><Bi t={ui.more} /> →</a>
+      <details class="fin__tx">
+        <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
+        <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
+      </details>
+    </section>
+  </div>
+</StoryLayout>
+
+<script>
+  import '../../../scripts/story';
+</script>
+
+<style>
+  :global(body.story-body) { background: #07090a; overflow: hidden; }
+  :global(body.story-body #main) { display: block; }
+  .sty { position: fixed; inset: 0; color: var(--paper); background: #07090a; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  :global(.sty [hidden]) { display: none !important; }
+  /* language */
+  :global(.sty[data-lang='en'] [data-sw]), :global(.sty[data-lang='sw'] [data-en]) { display: none !important; }
+  .sty__map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; --z: 1; }
+  .bg { fill: #07090a; }
+  .ctry { fill: #151617; stroke: #34342f; stroke-width: calc(0.8px / var(--z)); stroke-linejoin: round; }
+  .ctry--UGA, .ctry--TZA { fill: #1c1d1c; stroke: #55554f; }
+  .hl { fill: transparent; stroke: transparent; stroke-width: calc(1.6px / var(--z)); transition: fill 1s, stroke 1s; pointer-events: none; }
+  :global(.hl--TZA.on) { fill: rgba(237, 125, 62, 0.13); stroke: rgba(237, 125, 62, 0.9); }
+  :global(.hl--UGA.on) { fill: rgba(143, 193, 227, 0.11); stroke: rgba(143, 193, 227, 0.9); }
+  :global(.hl--sds.on) { fill: rgba(237, 125, 62, 0.08); stroke: #ed7d3e; stroke-width: calc(2.4px / var(--z)); }
+  .lake { fill: #0d2131; }
+  .river { fill: none; stroke: #23506f; stroke-width: calc(1.1px / var(--z)); }
+  .river--hi { stroke: #5aa6db; stroke-width: calc(2.6px / var(--z)); opacity: 0; transition: opacity 0.8s; }
+  .newborder { fill: none; stroke: #8fc1e3; stroke-width: calc(4px / var(--z)); stroke-dasharray: calc(6px / var(--z)) calc(4px / var(--z)); opacity: 0; transition: opacity 0.8s; }
+  .sal { stroke-width: calc(1.4px / var(--z)); opacity: 0; transition: opacity 0.9s; }
+  .sal--ug { fill: url(#h-ug); stroke: #8fc1e3; }
+  .sal--tz, .sal--drag { fill: url(#h-tz); stroke: #ed7d3e; }
+  .border1 { stroke: #f5f5f0; stroke-width: calc(2px / var(--z)); stroke-dasharray: calc(5px / var(--z)) calc(3px / var(--z)); opacity: 0; transition: opacity 0.6s; }
+  .dragline line { stroke: #ed7d3e; stroke-width: calc(3px / var(--z)); }
+  .dragline__h { cursor: grab; }
+  .dragline__h circle { fill: #ed7d3e; stroke: #07090a; stroke-width: 2; }
+  .dragline__h path { fill: none; stroke: #07090a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .dragline { opacity: 0; pointer-events: none; }
+  :global(.dragline.on) { opacity: 1; pointer-events: auto; }
+  .arr { fill: none; stroke-width: calc(3.2px / var(--z)); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 1.4s var(--ease), opacity 0.4s; }
+  .arr--tz { stroke: #ed7d3e; } .arr--ug { stroke: #8fc1e3; }
+  :global(.arr.on) { stroke-dashoffset: 0; opacity: 1; }
+  :global(.arr--dash.on) { stroke-dasharray: 0.03 0.02; animation: sty-march 1.6s linear infinite; }
+  .stream { fill: none; stroke: #ed7d3e; stroke-width: calc(2.4px / var(--z)); stroke-linecap: round; stroke-dasharray: calc(2px / var(--z)) calc(10px / var(--z)); opacity: 0; transition: opacity 0.8s; }
+  :global(.stream.on) { opacity: 0.9; animation: sty-stream 1.2s linear infinite; }
+  @keyframes sty-stream { to { stroke-dashoffset: calc(-24px / var(--z)); } }
+  @keyframes sty-march { to { stroke-dashoffset: -0.1; } }
+  .boom { opacity: 0; pointer-events: none; }
+  .boom circle { fill: none; stroke: #ffb27a; stroke-width: 2; transform-box: fill-box; transform-origin: center; }
+  :global(.boom.on) { opacity: 1; }
+  :global(.boom.on circle) { animation: sty-boom 1.6s ease-out infinite; }
+  :global(.boom.on circle:nth-child(2)) { animation-delay: 0.5s; }
+  :global(.boom.on circle:nth-child(3)) { animation-delay: 1s; }
+  @keyframes sty-boom { from { transform: scale(0.3); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
+  .glow { opacity: 0; transition: opacity 1.2s; }
+  :global(.glow.on) { opacity: 1; animation: sty-glow 2.4s ease-in-out infinite; }
+  @keyframes sty-glow { 50% { opacity: 0.55; } }
+  .unit { opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+  :global(.unit.on) { opacity: 1; }
+  :global(.unit--drag.on) { pointer-events: auto; cursor: grab; }
+  .unit rect { stroke-width: 2; }
+  .unit path { stroke-width: 1.4; }
+  .unit--tz rect { fill: rgba(237, 125, 62, 0.25); stroke: #ed7d3e; } .unit--tz path { stroke: #ed7d3e; }
+  .unit--ug rect { fill: rgba(143, 193, 227, 0.22); stroke: #8fc1e3; } .unit--ug path { stroke: #8fc1e3; }
+  .unit text { font-family: var(--font-display); font-weight: 800; font-size: 12px; fill: #f5f5f0; paint-order: stroke; stroke: #07090a; stroke-width: 3.5px; }
+  .unit__hit { fill: rgba(237, 125, 62, 0.12); stroke: rgba(237, 125, 62, 0.6); stroke-dasharray: 3 3; }
+  :global(.unit--ug.broken) { opacity: 0.25; }
+  .lk-target { fill: none; stroke: #ed7d3e; stroke-width: calc(2px / var(--z)); stroke-dasharray: calc(4px / var(--z)) calc(3px / var(--z)); opacity: 0; }
+  :global(.lk-target.on) { opacity: 1; animation: sty-glow 1.4s ease-in-out infinite; }
+  .lab { font-family: var(--font-display); pointer-events: none; }
+  .lab--c { font-weight: 800; font-size: 18px; letter-spacing: 0.24em; fill: #7c7c76; }
+  .lab--n { font-weight: 700; font-size: 11px; letter-spacing: 0.2em; fill: #5d5d58; }
+  .lab--w { font-style: italic; font-size: 14px; fill: #4f83a8; }
+  .lab--r { font-style: italic; font-size: 12px; fill: #7cbbe6; }
+  [data-l='river'] .lab--r { opacity: 0; transition: opacity 0.8s; }
+  :global([data-l='river'].on .lab--r) { opacity: 1; }
+  .pl { opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+  :global(.pl.on) { opacity: 1; }
+  .pl__dot { fill: #f5f5f0; stroke: #07090a; stroke-width: 1.4; }
+  .pl__t { font-family: var(--font-display); font-weight: 700; font-size: 13px; fill: #f5f5f0; paint-order: stroke; stroke: #07090a; stroke-width: 3.6px; stroke-linejoin: round; }
+  .dim { fill: #07090a; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  :global(.dim.on) { opacity: 0.55; }
+  :global(.on[data-l]), :global(.on) { }
+  :global(.sty__map .on:is(.river--hi, .newborder, .border1, .sal)) { opacity: 1; }
+
+  .sty__vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 60% 45%, transparent 45%, rgba(7, 9, 10, 0.85) 100%); }
+  .sty__grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.07; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+  /* HUD */
+  .hud { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: max(1rem, env(safe-area-inset-top)) clamp(1rem, 3vw, 2rem) 1rem; background: linear-gradient(to bottom, rgba(7, 9, 10, 0.85), transparent); z-index: 3; }
+  .hud__date { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 80%; font-size: clamp(1.5rem, 4vw, 2.6rem); line-height: 1; color: #ed7d3e; font-variant-numeric: tabular-nums; }
+  .hud__place { margin: 0.3rem 0 0; font-family: var(--font-display); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; color: #b9b9b2; }
+  .hud__ctl { display: flex; align-items: center; gap: 0.4rem; }
+  .hud__ch { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; color: #9a9a94; margin-right: 0.4rem; font-variant-numeric: tabular-nums; }
+  @media (max-width: 40rem) { .hud__ch { display: none; } }
+  .ic { appearance: none; display: inline-grid; place-items: center; min-width: 2.75rem; height: 2.75rem; padding: 0 0.5rem; border: 1px solid rgba(245, 245, 240, 0.2); background: rgba(7, 9, 10, 0.6); color: #f5f5f0; cursor: pointer; font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; text-decoration: none; }
+  .ic:hover { border-color: #ed7d3e; }
+  .ic svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ic svg path:first-child { fill: currentColor; }
+  .ic__x { display: none; }
+  .ic[aria-pressed='true'] .ic__x { display: inline; } .ic[aria-pressed='true'] .ic__wave { display: none; }
+  .hud__bar { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: rgba(245, 245, 240, 0.08); }
+  .hud__bar i { display: block; height: 100%; width: 0; background: #ed7d3e; transition: width 0.5s var(--ease); }
+  .srcpop { position: absolute; z-index: 4; top: calc(4.6rem + env(safe-area-inset-top)); right: clamp(1rem, 3vw, 2rem); width: min(22rem, calc(100% - 2rem)); padding: 1rem; background: #121414; border: 1px solid rgba(245, 245, 240, 0.18); font-size: 0.88rem; }
+  .srcpop p { margin: 0 0 0.5rem; }
+  .srcpop__k { font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: #ed7d3e; }
+  .srcpop__n { color: #9a9a94; }
+  .srcpop__n:empty { display: none; }
+  :global(.sty[data-lang='en'] [data-sw-note]) { display: none; }
+  .srcpop a { color: #ed7d3e; }
+
+  /* caption */
+  .cap { position: absolute; z-index: 3; left: clamp(1rem, 4vw, 3rem); bottom: max(1.2rem, env(safe-area-inset-bottom)); width: min(34rem, calc(100% - 2rem)); padding: 1.3rem 1.4rem 1rem; background: rgba(10, 12, 13, 0.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(245, 245, 240, 0.12); border-top: 2px solid #ed7d3e; user-select: text; -webkit-user-select: text; }
+  .cap__ch { margin: 0 0 0.5rem; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.16em; text-transform: uppercase; color: #ed7d3e; }
+  .cap__t { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(1.15rem, 2.4vw, 1.5rem); line-height: 1.3; min-height: 2.6em; }
+  :global(.cap__t.in) { animation: sty-in 0.6s var(--ease); }
+  @keyframes sty-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .cap__nav { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 1rem; }
+  .cap__pos { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; color: #9a9a94; font-variant-numeric: tabular-nums; }
+  .nav { appearance: none; cursor: pointer; min-height: 2.9rem; min-width: 2.9rem; padding: 0 1rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; font-family: var(--font-display); font-weight: 700; font-size: 0.95rem; }
+  .nav--next { background: #ed7d3e; border-color: #ed7d3e; color: #07090a; }
+  .nav:hover { border-color: #ed7d3e; }
+  .nav:disabled { opacity: 0.35; cursor: default; }
+  @media (max-width: 40rem) { .cap { left: 0.6rem; right: 0.6rem; width: auto; bottom: max(0.6rem, env(safe-area-inset-bottom)); padding: 1rem 1rem 0.8rem; } }
+
+  /* interactions */
+  .ia { margin-top: 1rem; }
+  .ia__lab { display: grid; gap: 0.5rem; margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; color: #ed7d3e; }
+  .ia__lab input { width: 100%; accent-color: #ed7d3e; min-height: 2.75rem; }
+  .ia__done { margin: 0.6rem 0 0; font-size: 1rem; }
+  .ia__done b { font-family: var(--font-display); font-size: 1.6rem; color: #ed7d3e; font-variant-numeric: tabular-nums; }
+  .ia__hint { margin: 0 0 0.7rem; color: #b9b9b2; font-size: 0.92rem; }
+  .radio__dial { position: relative; height: 1.6rem; margin: 0.2rem 0 0.6rem; border-bottom: 1px solid rgba(245, 245, 240, 0.25); background: repeating-linear-gradient(90deg, rgba(245, 245, 240, 0.25) 0 1px, transparent 1px 12px) bottom / 100% 40% no-repeat; display: flex; justify-content: space-between; font-family: var(--font-display); font-size: 0.7rem; color: #9a9a94; }
+  .radio__dial i { position: absolute; top: 0; bottom: -1px; left: 50%; width: 2px; background: #ed7d3e; transition: left 0.6s var(--ease); }
+  .radio__btns { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+  .radio__b { appearance: none; cursor: pointer; display: grid; gap: 0.15rem; text-align: left; padding: 0.7rem 0.8rem; min-height: 3.2rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; }
+  .radio__b b { font-family: var(--font-display); }
+  .radio__b small { color: #9a9a94; font-size: 0.72rem; }
+  .radio__b--ug[aria-pressed='true'] { border-color: #8fc1e3; background: rgba(143, 193, 227, 0.12); }
+  .radio__b--tz[aria-pressed='true'] { border-color: #ed7d3e; background: rgba(237, 125, 62, 0.12); }
+  .radio__say { margin: 0.8rem 0 0; padding-left: 0.8rem; border-left: 3px solid #8fc1e3; font-size: 1rem; }
+  .radio__say--tz { border-left-color: #ed7d3e; }
+  .radio__say small, .qopt small { display: block; margin-top: 0.3rem; font-size: 0.72rem; color: #9a9a94; }
+  .qopts { display: grid; gap: 0.5rem; }
+  .qopt { appearance: none; cursor: pointer; text-align: left; padding: 0.75rem 0.9rem; min-height: 3rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; font-size: 1rem; }
+  .qopt:hover { border-color: #ed7d3e; }
+  .qopt[aria-pressed='true'] { border-color: #ed7d3e; background: rgba(237, 125, 62, 0.14); }
+  .qopt small { display: none; }
+  :global(.qopts.done .qopt small) { display: block; }
+  .qans { margin: 0.9rem 0 0; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: #ed7d3e; }
+  .btn--sm { padding: 0.6rem 0.9rem; font-size: 0.85rem; }
+
+  /* title and end screens */
+  .ttl, .fin { position: absolute; inset: 0; z-index: 5; display: grid; align-content: center; justify-items: start; gap: 1.1rem; padding: clamp(1.5rem, 6vw, 6rem); background: radial-gradient(ellipse at 70% 40%, rgba(7, 9, 10, 0.35), rgba(7, 9, 10, 0.92) 70%); overflow-y: auto; }
+  .ttl__sub { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase; color: #ed7d3e; }
+  .ttl__h { margin: 0; font-weight: 800; font-stretch: 72%; text-transform: uppercase; font-size: clamp(3.2rem, 13vw, 9rem); line-height: 0.86; display: grid; }
+  .ttl__y { color: #7c7c76; font-size: 0.55em; }
+  .ttl__tag { margin: 0; max-width: 34rem; font-size: clamp(1.05rem, 2.2vw, 1.3rem); color: #d5d5cf; }
+  .ttl__lang { display: flex; gap: 0.4rem; }
+  .ttl__lang button { appearance: none; cursor: pointer; min-height: 2.75rem; padding: 0 1rem; border: 1px solid rgba(245, 245, 240, 0.25); background: transparent; color: #f5f5f0; font-family: var(--font-display); font-weight: 700; }
+  .ttl__lang button[aria-pressed='true'] { background: #f5f5f0; color: #07090a; border-color: #f5f5f0; }
+  .ttl__go { font-size: 1.1rem; padding: 1rem 1.8rem; }
+  .ttl__hint { margin: 0; color: #9a9a94; font-size: 0.88rem; }
+  .ttl__by { margin: 1rem 0 0; color: #7c7c76; font-size: 0.8rem; }
+  .ttl__nojs a { color: #ed7d3e; }
+  .fin__h { margin: 0; font-weight: 800; font-stretch: 75%; font-size: clamp(2.6rem, 8vw, 5.5rem); line-height: 0.9; }
+  .fin__t { margin: 0; max-width: 34rem; color: #d5d5cf; font-size: 1.1rem; }
+  .fin__a { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .fin__msg { margin: 0; color: #9a9a94; min-height: 1.2em; font-size: 0.88rem; }
+  .fin__more { color: #ed7d3e; font-family: var(--font-display); font-weight: 700; }
+  .fin__tx { max-width: 46rem; border-top: 1px solid rgba(245, 245, 240, 0.15); padding-top: 0.6rem; user-select: text; -webkit-user-select: text; }
+  .fin__tx summary { cursor: pointer; font-family: var(--font-display); font-weight: 700; min-height: 2.75rem; display: flex; align-items: center; }
+  .fin__tx ol { margin: 0.5rem 0 0; padding-left: 1.3rem; display: grid; gap: 0.5rem; color: #d5d5cf; }
+  .fin__tx b { color: #ed7d3e; margin-right: 0.3rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arr, .sal, .river--hi, .newborder, .border1, .pl, .unit, .glow, .dim, .hl { transition: none; }
+    :global(.stream.on), :global(.arr--dash.on), :global(.boom.on circle), :global(.glow.on), :global(.lk-target.on), :global(.cap__t.in) { animation: none; }
+  }
+</style>

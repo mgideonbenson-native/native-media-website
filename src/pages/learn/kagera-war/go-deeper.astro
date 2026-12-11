@@ -1,21 +1,21 @@
 ---
 /**
- * African Intelligence: Learn — The Kagera War, 1978–1979 (an interactive history lesson).
+ * African Intelligence: Learn — The Kagera War, 1978–1979: Go deeper (teacher's guide to the interactive story at /learn/kagera-war).
  * All content lives in src/data/learn/kagera-war.ts, where each point names its published source.
  * Check citations against the bibliography with: node scripts/verify-learn-sources.mjs
  * The base map is built from Natural Earth (public domain) by scripts/build-kagera-map.mjs.
  */
-import BaseLayout from '../../layouts/BaseLayout.astro';
-import Stat from '../../components/report/Stat.astro';
-import ReportNav from '../../components/report/ReportNav.astro';
-import map from '../../data/learn/kagera-map.json';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Stat from '../../../components/report/Stat.astro';
+import ReportNav from '../../../components/report/ReportNav.astro';
+import map from '../../../data/learn/kagera-map.json';
 import {
   meta, stats, objectives, causes, accounts, accountsNote, places, steps, arrows, timeline, people,
   consequences, losses, whyWon, justWar, sourcesToRead, media, memory, quiz, discussion, bibliography,
-} from '../../data/learn/kagera-war';
+} from '../../../data/learn/kagera-war';
 
 const sections = [
-  { id: 'opening', label: 'The war in brief' },
+  { id: 'opening', label: 'Overview' },
   { id: 'before', label: 'Before the war' },
   { id: 'start', label: 'How did it start?' },
   { id: 'campaign', label: 'The campaign map' },
@@ -47,7 +47,7 @@ const arrowPaths = Object.entries(arrows).map(([id, a]) => {
 const sideLabel: Record<string, string> = { tz: 'Tanzania and allies', ug: 'Uganda and allies', rebel: 'Ugandan opposition', other: 'Witnesses' };
 const initials = (n: string) => n.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
 const scale100km = +(100 / 111.32 * K).toFixed(1);
-const citation = `Native Media (2026). “${meta.title}”. African Intelligence: Learn. https://nativemedia.co.tz/learn/kagera-war`;
+const citation = `Native Media (2026). “${meta.title}”. African Intelligence: Learn. https://nativemedia.co.tz/learn/kagera-war/go-deeper`;
 const labels = [
   { t: 'UGANDA', x: px(32.55), y: py(1.25), cls: 'lab lab--c', anchor: 'middle' },
   { t: 'TANZANIA', x: px(33.6), y: py(-2.82), cls: 'lab lab--c', anchor: 'middle' },
@@ -77,11 +77,11 @@ const viewFor = (st: (typeof steps)[number]) => {
 const stepJson = JSON.stringify(steps.map((s) => ({ places: s.places, arrows: s.arrows ?? [], salient: !!s.salient, offMap: !!s.offMap, border: !!s.border, phase: s.phase, view: viewFor(s) })));
 const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The war', after: 'After the war' };
 ---
-<BaseLayout title="The Kagera War, 1978–1979: an interactive history | African Intelligence: Learn | Native Media"
-  description="An interactive history lesson on the Kagera War (Uganda–Tanzania War) of 1978–1979: causes, an animated campaign map, timeline, key people, consequences and a quiz, with every point sourced."
+<BaseLayout title="The Kagera War, 1978–1979: go deeper | African Intelligence: Learn | Native Media"
+  description="Teacher’s guide to the Kagera War (Uganda–Tanzania War) story: causes, competing accounts, a campaign map, timeline, key people, consequences, a quiz and classroom questions, with every point sourced."
   jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: meta.title, learningResourceType: 'Interactive lesson', educationalLevel: ['Secondary school', 'University'], inLanguage: 'en', about: { '@type': 'Event', name: 'Uganda–Tanzania War', alternateName: ['Kagera War', 'Vita vya Kagera', '1979 Liberation War'], startDate: '1978-10-09', endDate: '1979-06-03' }, provider: { '@type': 'Organization', name: 'Native Media' }, isBasedOn: meta.wikipedia.url }}>
 
-  <div class="rp kw" data-rp data-learn data-share-text="The Kagera War, 1978–1979: an interactive history lesson from African Intelligence: Learn.">
+  <div class="rp kw" data-rp data-learn data-share-text="The Kagera War, 1978–1979: go deeper. A teacher’s guide from African Intelligence: Learn.">
     <ReportNav sections={sections} shareLabel="Share this lesson" navLabel="Lesson" />
 
     <!-- 01 OPENING -->
@@ -89,12 +89,12 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
       <canvas class="op__topo" data-topo aria-hidden="true"></canvas>
       <div class="op__grain" aria-hidden="true"></div>
       <div class="wrap op__inner">
-        <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><span aria-current="page">The Kagera War</span></li></ol></nav>
+        <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><a href="/learn/kagera-war">The Kagera War</a></li><li><span aria-current="page">Go deeper</span></li></ol></nav>
         <div class="op__text">
-          <p class="eyebrow">African Intelligence: Learn · Interactive history</p>
+          <p class="eyebrow">African Intelligence: Learn · Go deeper · Teacher’s guide</p>
           <h1 id="op-t" class="op__h" tabindex="-1"><span>The Kagera</span> <span><em>War</em> 1978–79</span></h1>
-          <p class="op__sub">How a border invasion led to the fall of Idi Amin, and changed East Africa.</p>
-          <p class="op__intro">In October 1978, Ugandan troops invaded north-western Tanzania. Eight months later, the Tanzanian army and Ugandan exiles had taken Kampala and Amin had fled. Explore why it happened, follow the campaign on the map, meet the people involved and test what you have learned.</p>
+          <p class="op__sub">The sources, debates, people and questions behind the story.</p>
+          <p class="op__intro">For teachers, students and anyone who has watched the story and wants more. Use the contents to jump to what you need.</p>
           <ul class="names" aria-label="Names for the war">
             {meta.names.map((n) => <li><b>{n.name}</b>{n.local && <i lang="sw">{n.local}</i>}<span>{n.where}</span></li>)}
           </ul>
@@ -108,7 +108,8 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
           <p class="obj__m">For secondary school and university students · About 30–45 minutes · <span class="badge">First edition · historian review in progress</span></p>
         </div>
         <div class="op__actions">
-          <a class="btn" href="#before">Start the lesson <span aria-hidden="true">↓</span></a>
+          <a class="btn" href="/learn/kagera-war">Watch the story <span aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href="#before">Read the guide <span aria-hidden="true">↓</span></a>
           <a class="btn btn--ghost" href="#campaign">Go to the map</a>
           <a class="btn btn--ghost" href="#quiz">Take the quiz</a>
           <button type="button" class="btn btn--ghost" data-rp-share>Share <span aria-hidden="true">↗</span></button>
@@ -439,8 +440,8 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
 </BaseLayout>
 
 <script>
-  import '../../scripts/report-page';
-  import '../../scripts/learn-page';
+  import '../../../scripts/report-page';
+  import '../../../scripts/learn-page';
 </script>
 
 <style>

@@ -1,0 +1,22 @@
+---
+/**
+ * Full-screen layout for interactive stories (African Intelligence: Learn).
+ * Same head, analytics and cookie notice as the rest of the site, but no header, footer or chat button,
+ * so the story fills the screen. The story itself provides a close button back to the site.
+ */
+import BaseHead from '../components/BaseHead.astro';
+import CookieConsent from '../components/CookieConsent.astro';
+interface Props { title: string; description: string; image?: string; jsonLd?: object }
+const { title, description, image, jsonLd } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead title={title} description={description} image={image} jsonLd={jsonLd} />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body class="story-body">
+    <main id="main"><slot /></main>
+    <CookieConsent />
+  </body>
+</html>

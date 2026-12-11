@@ -139,7 +139,8 @@ export const allPaths: { href: string; label: string }[] = [
   { label: 'Tanzania’s pitch to Europe: the EU–Tanzania roadshow in motion', href: '/creative-data/eu-tanzania-roadshow' },
   { label: 'From Tanzania’s farms to the world: HortiLogistica Africa 2026 film and interactive', href: '/creative-data/hortilogistica-africa-2026' },
   { label: 'Tanzania Economic Update 2026: Making Jobs Work, interactive', href: '/research-and-publications/tanzania-economic-update-2026' },
-  { label: 'The Kagera War, 1978–1979: an interactive history lesson', href: '/learn/kagera-war' },
+  { label: 'The Kagera War, 1978–1979: an interactive story', href: '/learn/kagera-war' },
+  { label: 'The Kagera War: go deeper (teacher’s guide)', href: '/learn/kagera-war/go-deeper' },
 ].filter((p, i, a) => p.href !== '/' && a.findIndex((q) => q.href === p.href) === i);
 
 /** Inquiry categories used by the contact forms. */
@@ -174,7 +175,7 @@ export const builtPaths = new Set<string>([
   // Creative Data
   '/creative-data', '/creative-data/reports-snapshot', '/creative-data/follow-the-mineral', '/creative-data/eu-tanzania-roadshow', '/creative-data/hortilogistica-africa-2026', '/research-and-publications/tanzania-economic-update-2026',
   // African Intelligence: Learn
-  '/learn', '/learn/kagera-war',
+  '/learn', '/learn/kagera-war', '/learn/kagera-war/go-deeper',
   // Training & Mentorship
   '/training-and-mentorship', '/training-and-mentorship/native-talks', '/training-and-mentorship/thought-leadership',
   // Site pages
