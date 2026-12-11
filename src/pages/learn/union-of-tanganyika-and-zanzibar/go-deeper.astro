@@ -1,0 +1,160 @@
+---
+/**
+ * African Intelligence: Learn — The Union of Tanganyika and Zanzibar, 1964: Go deeper (teacher's guide to the story at /learn/union-of-tanganyika-and-zanzibar).
+ * Content and sources: src/data/learn/union.ts. Check citations: node scripts/verify-learn-sources.mjs src/data/learn/union.ts
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { meta, articles, matters1964, mattersLater, people, timeline, interpretations, discussion, bibliography } from '../../../data/learn/union';
+
+const eraLabel: Record<string, string> = { before: 'Before 1964', revolution: 'Revolution', union: 'The Union', after: 'Later years' };
+const initials = (n: string) => n.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
+const citation = 'Native Media (2026). “The Union of Tanganyika and Zanzibar, 1964”. African Intelligence: Learn. https://nativemedia.co.tz/learn/union-of-tanganyika-and-zanzibar';
+---
+<BaseLayout title="The Union of Tanganyika and Zanzibar, 1964: go deeper | African Intelligence: Learn | Native Media"
+  description="Teacher’s guide to the Union story: the Articles of Union in their own words, the Union matters then and now, key people, a timeline, how historians explain the Union, classroom questions and every source.">
+  <section class="gd theme-dark" aria-labelledby="gd-h">
+    <div class="wrap gd__in">
+      <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><a href="/learn/union-of-tanganyika-and-zanzibar">The Union</a></li><li><span aria-current="page">Go deeper</span></li></ol></nav>
+      <p class="eyebrow">Go deeper · Teacher’s guide</p>
+      <h1 id="gd-h">The Union of Tanganyika and Zanzibar, 1964</h1>
+      <p class="lede">How a revolution, the Cold War and two leaders made one country out of two, what the Articles of Union said, and why their terms are still debated.</p>
+      <div class="gd__a"><a class="btn" href="/learn/union-of-tanganyika-and-zanzibar">Watch the story <span aria-hidden="true">→</span></a><span class="badge">First edition · historian review in progress</span></div>
+      <nav class="toc" aria-label="On this page"><a href="#articles">The Articles</a><a href="#matters">Union matters</a><a href="#people">Key people</a><a href="#timeline">Timeline</a><a href="#historians">Why unite?</a><a href="#classroom">For the classroom</a><a href="#sources">Sources</a></nav>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="articles" aria-labelledby="ar-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">The text</p><h2 id="ar-t">The Articles of Union.</h2>
+        <p class="lede">Signed by Julius Nyerere and Abeid Karume at Zanzibar on 22 April 1964 and set out in the Schedule to Tanganyika’s Union Act, passed on 25 April 1964.</p></div>
+      <ol class="parts">{articles.map((p) => <li><span class="parts__n">{p.n}</span><p>{p.x}</p><small class="src">{p.src}</small></li>)}</ol>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="matters" aria-labelledby="mt-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Union matters</p><h2 id="mt-t">From 11 to more than 20.</h2>
+        <p class="lede">The Union government runs the “Union matters”. Zanzibar’s own government runs everything else in Zanzibar. The list has grown since 1964, and that growth is at the heart of today’s debate.</p></div>
+      <div class="mx">
+        <div class="disc"><p class="tag-l">1964: the eleven</p><ol>{matters1964.map((m) => <li>{m}</li>)}</ol><small class="src">Tanganyika 1964, Schedule, Article (iv)</small></div>
+        <div class="disc"><p class="tag-l tag-l--u">Added later (selection)</p><ul>{mattersLater.map((m) => <li>{m}</li>)}</ul><small class="src">Tanzania 1977, First Schedule (English text via the Constitute Project)</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="people" aria-labelledby="pp-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Key people</p><h2 id="pp-t">Who shaped it.</h2></div>
+      <ul class="people">
+        {people.map((p) => (
+          <li class="person">
+            <span class="person__m" aria-hidden="true">{initials(p.name)}</span>
+            <div><h3>{p.name}</h3><p class="person__r">{p.role}</p><p>{p.text}</p><small class="src">{p.src}</small></div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="timeline" aria-labelledby="tl-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Timeline</p><h2 id="tl-t">From the Sultanate to today.</h2></div>
+      <div class="care"><p><b>A note for teachers.</b> The revolution of January 1964 included mass killings of Arab and South Asian civilians, as well as rapes and looting. Death tolls are disputed: estimates run from hundreds to 20,000, and newspapers at the time gave 2,000–4,000. The story states this plainly without graphic detail. Prepare students before watching.</p></div>
+      <ol class="tl">
+        {timeline.map((t) => <li class:list={['tl__i', `tl__i--${t.era === 'union' ? 'war' : t.era === 'revolution' ? 'after' : t.era}`]}><span class="tl__d">{t.date}</span><div><p>{t.title}</p><small class="src">{eraLabel[t.era]} · {t.src}</small></div></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="historians" aria-labelledby="hs-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Interpretations</p><h2 id="hs-t">Why did they unite?</h2>
+        <p class="lede">The sources point to different reasons. Compare these views.</p></div>
+      <ul class="views">{interpretations.map((v) => <li><p class="views__w">{v.who}</p><p>{v.view}</p><small class="src">{v.src}</small></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="classroom" aria-labelledby="cl-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">For the classroom</p><h2 id="cl-t">Questions for discussion and essays.</h2></div>
+      <div class="disc2">
+        <div class="disc"><p class="tag-l">Secondary school</p><ol>{discussion.secondary.map((d) => <li>{d}</li>)}</ol></div>
+        <div class="disc"><p class="tag-l tag-l--u">University</p><ol>{discussion.university.map((d) => <li>{d}</li>)}</ol></div>
+      </div>
+      <div class="cite"><p class="cite__k">Cite this story</p><p>{citation}</p><p class="muted small">For essays and research, cite the original works below, not this page alone.</p></div>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="sources" aria-labelledby="sr-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Sources and method</p><h2 id="sr-t">Where every point comes from.</h2></div>
+      <div class="method">
+        <p><b>How we made this story.</b> The terms of the Union are quoted from the law itself: the Union of Tanganyika and Zanzibar Act, 1964, whose Schedule sets out the Articles of Union. Today’s list of Union matters is from the Constitution of the United Republic of Tanzania. The story of the name is from BBC News Swahili. Other points summarise {meta.articles.slice(1).map((a, i, arr) => <>{i ? (i === arr.length - 1 ? ' and ' : ', ') : ''}“{a.title}” (<a href={a.url} target="_blank" rel="noopener noreferrer">revision {a.revision}<span class="sr-only"> (opens in a new tab)</span></a>)</>)} on Wikipedia, read {meta.read}, and name the published work those articles cite. The wording is ours.</p>
+        <p><b>What we have not done yet.</b> We have not yet checked each point against the original works. A historian review is in progress. If you find an error, please <a href="/contact/general-inquiries">tell us</a>.</p>
+        <p><b>Contested points</b>, such as the death toll of January 1964 and the exact date of the new name (28 or 29 October 1964), are marked in the story. <b>The map</b> uses public-domain data from Natural Earth. Icon positions are illustrations, not exact places.</p>
+      </div>
+      <details class="biblio" open><summary>Works cited ({bibliography.length})</summary><ol>{bibliography.map((b) => <li><b>{b.key}</b> {b.ref}</li>)}</ol></details>
+      <p><a class="arrow-link" href="/learn">More from African Intelligence: Learn <span aria-hidden="true">→</span></a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .gd { padding: calc(var(--header-h) + clamp(2.5rem, 6vw, 5rem)) 0 clamp(2.5rem, 5vw, 4rem); background: radial-gradient(50rem 26rem at 90% 0%, rgba(237, 125, 62, 0.14), transparent 60%), var(--black); }
+  .gd__in { display: grid; gap: 1.1rem; justify-items: start; }
+  .gd h1 { margin: 0; font-weight: 800; font-size: var(--step-4); letter-spacing: -0.03em; line-height: 1; max-width: 18ch; }
+  .gd .lede { margin: 0; max-width: 44rem; }
+  .gd__a { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
+  .badge { display: inline-block; padding: 0.25rem 0.55rem; border: 1px solid #d6c26e; color: #d6c26e; font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; color: var(--gray); }
+  .crumbs li + li::before { content: '/'; margin-right: 0.4rem; opacity: 0.6; }
+  .crumbs a { text-decoration: none; } .crumbs a:hover { color: var(--brand); } .crumbs [aria-current] { color: var(--paper); }
+  .toc { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+  .toc a { padding: 0.55rem 0.9rem; min-height: 2.75rem; display: inline-flex; align-items: center; border: 1px solid var(--line-dark); text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; }
+  .toc a:hover { border-color: var(--brand); }
+  .gs { border-top: 1px solid var(--line-dark); }
+  .src { display: block; margin-top: 0.5rem; font-size: 0.76rem; color: var(--gray); }
+  .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  .person { display: grid; grid-template-columns: 3.2rem 1fr; gap: 1rem; padding: 1.2rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
+  .person__m { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: #ed7d3e; color: #07090a; font-family: var(--font-display); font-weight: 800; }
+  .person h3 { margin: 0; font-size: 1.15rem; }
+  .person p { margin: 0.3rem 0 0; }
+  .person__r { color: var(--gray); font-size: 0.88rem; }
+  .tl { list-style: none; margin: 0; padding: 0 0 0 1.2rem; border-left: 2px solid var(--line-dark); max-width: 56rem; }
+  .tl__i { position: relative; display: grid; grid-template-columns: 10rem 1fr; gap: 1rem; padding: 0.85rem 0; }
+  .tl__i::before { content: ''; position: absolute; left: calc(-1.2rem - 6px); top: 1.2rem; width: 10px; height: 10px; border-radius: 50%; background: var(--gray); }
+  .tl__i--war::before { background: var(--brand); } .tl__i--after::before { background: #8fc1e3; }
+  .tl__d { font-family: var(--font-display); font-weight: 800; }
+  .tl__i--war .tl__d { color: var(--brand); }
+  .tl__i p { margin: 0; }
+  @media (max-width: 36rem) { .tl__i { grid-template-columns: 1fr; gap: 0.2rem; } }
+  .parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .parts li { padding: 1.2rem; border: 1px solid var(--line-dark); border-top: 3px solid var(--brand); background: var(--charcoal); }
+  .parts__n { font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .parts h3 { margin: 0.3rem 0 0.4rem; font-size: 1.2rem; }
+  .parts p { margin: 0; }
+  .oc { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+  .views { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .views li { padding: 1.1rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
+  .views p { margin: 0; }
+  .views__w { font-family: var(--font-display); font-weight: 700; color: var(--brand); margin-bottom: 0.4rem !important; }
+  .disc2 { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+  .disc { padding: 1.3rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
+  .disc ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.7rem; }
+  .tag-l { display: inline-block; margin: 0 0 1rem; padding: 0.35rem 0.6rem; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; background: var(--brand); color: var(--black); }
+  .tag-l--u { background: #8fc1e3; }
+  .cite { margin-top: 1.6rem; padding: 1.2rem; border: 1px solid var(--line-dark); background: var(--charcoal); max-width: 60rem; }
+  .cite p { margin: 0 0 0.4rem; }
+  .cite__k { font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .method { display: grid; gap: 0.8rem; max-width: 60rem; }
+  .method p { margin: 0; }
+  .method a { color: var(--brand); }
+  .biblio { margin: 1.6rem 0; max-width: 60rem; border-top: 1px solid var(--line-dark); padding-top: 0.6rem; }
+  .biblio summary { cursor: pointer; font-family: var(--font-display); font-weight: 700; min-height: 2.75rem; display: flex; align-items: center; }
+  .biblio ol { margin: 0.6rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.45rem; font-size: 0.9rem; color: var(--gray); }
+  .biblio b { color: var(--paper); margin-right: 0.3rem; }
+  .mx { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+  .mx ol, .mx ul { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.35rem; }
+  .care { max-width: 52rem; padding: 1rem 1.2rem; border-left: 3px solid #d6c26e; background: var(--charcoal); }
+  .care p { margin: 0; }
+</style>

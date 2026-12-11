@@ -1,6 +1,7 @@
 /**
  * Builds the base map for an African Intelligence: Learn story from Natural Earth (public domain).
  * Usage: node scripts/build-story-map.mjs <folder with ne_50m_admin_0_countries, ne_10m_lakes, ne_10m_rivers_lake_centerlines .geojson> <preset>
+ * (Presets with `hires` also need ne_10m_admin_0_countries.geojson in the folder.)
  * Presets are listed below. Projection: 100 map units per degree, origin at the preset's top-left corner (lon0, lat1).
  * Detail is kept near the story's area and simplified further away, so the camera can pull back to Africa and Europe.
  * (The Kagera War story has its own builder, scripts/build-kagera-story-map.mjs, because of the Kagera Salient outline.)
@@ -27,6 +28,18 @@ const PRESETS = {
     extra: [],
     rivers: ['Kagera', 'Rufiji', 'Ruvuma', 'Great Ruaha', 'Pangani'],
     exclude: [],
+  },
+  union: {
+    // The Union story: the Tanganyika coast, Zanzibar (Unguja) and Pemba in fine detail; Africa and Arabia (Oman) for context.
+    out: 'src/data/learn/union-map.json',
+    frame: { lon0: 28.8, lon1: 41.2, lat0: -12.2, lat1: -0.6 },
+    near: { lon0: 28, lon1: 42, lat0: -13, lat1: 0.5 },
+    continents: ['Africa'],
+    extra: ['SAU', 'YEM', 'OMN', 'ARE', 'QAT', 'KWT', 'BHR', 'JOR', 'ISR', 'PSE', 'IRQ'],
+    rivers: ['Rufiji', 'Pangani', 'Ruvuma'],
+    exclude: [],
+    // Countries drawn from the 1:10m file (ne_10m_admin_0_countries.geojson) so the islands keep their shape up close.
+    hires: ['TZA', 'KEN'],
   },
   tanzania: {
     // The story picker on /learn: Tanzania and its neighbours only.
@@ -61,8 +74,10 @@ const lines = (g) => (g.type === 'LineString' ? [g.coordinates] : g.coordinates)
 
 const out = { width: W, height: H, bounds: B, countries: [], lakes: [], rivers: [] };
 const extra = new Set(C.extra);
-for (const f of read('ne_50m_admin_0_countries.geojson').features) {
-  const id = f.properties.ADM0_A3;
+const hires = new Set(C.hires || []);
+const fine = hires.size ? Object.fromEntries(read('ne_10m_admin_0_countries.geojson').features.filter((f) => hires.has(f.properties.ADM0_A3)).map((f) => [f.properties.ADM0_A3, f])) : {};
+for (const f0 of read('ne_50m_admin_0_countries.geojson').features) {
+  const id = f0.properties.ADM0_A3; const f = fine[id] || f0;
   if ((!C.continents.includes(f.properties.CONTINENT) && !extra.has(id)) || (C.exclude || []).includes(id)) continue;
   // keep only the parts of a country that sit in or near Africa and Europe (Russia, France and others have far-flung parts)
   const d = polys(f.geometry).filter((p) => p[0].some(([lon, lat]) => lon > -30 && lon < 62 && lat > -40 && lat < 62)).filter((p) => !C.clip || p[0].some(near)).map((p) => ringPath(p[0])).join('');

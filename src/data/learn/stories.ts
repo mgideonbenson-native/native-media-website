@@ -7,7 +7,7 @@ export type Story = {
   slug: string; status: 'live' | 'idea';
   title: string; titleSw: string; years: string; place: string;
   lat: number; lon: number; area?: number;
-  summary: string; does?: string[]; href?: string; deeper?: string;
+  summary: string; minutes?: number; does?: string[]; href?: string; deeper?: string;
 };
 
 export const stories: Story[] = [
@@ -32,5 +32,12 @@ export const stories: Story[] = [
     does: ['Choose: money or people?', 'Test the Leadership Code', 'Move the villages, 1973–1976'],
     href: '/learn/arusha-declaration', deeper: '/learn/arusha-declaration/go-deeper',
   },
-  { slug: 'union', status: 'idea', title: 'The Union of Tanganyika and Zanzibar', titleSw: 'Muungano wa Tanganyika na Zanzibar', years: '1964', place: 'Zanzibar', lat: -6.1659, lon: 39.2026, summary: 'How two countries became the United Republic of Tanzania.' },
+  {
+    slug: 'union', status: 'live', title: 'The Union of Tanganyika and Zanzibar', titleSw: 'Muungano wa Tanganyika na Zanzibar', years: '1964', place: 'Zanzibar and Dar es Salaam',
+    lat: -6.1659, lon: 39.2026, area: 0.6,
+    minutes: 7,
+    summary: 'A revolution, the Cold War and two leaders: how two countries became one, and why the terms are still debated.',
+    does: ['Compare votes and seats, 1963', 'Hand the 11 Union matters to the Union', 'Build the name and the flag'],
+    href: '/learn/union-of-tanganyika-and-zanzibar', deeper: '/learn/union-of-tanganyika-and-zanzibar/go-deeper',
+  },
 ];

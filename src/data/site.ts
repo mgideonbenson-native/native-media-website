@@ -145,6 +145,8 @@ export const allPaths: { href: string; label: string }[] = [
   { label: 'The Maji Maji War: go deeper (teacher’s guide)', href: '/learn/maji-maji-war/go-deeper' },
   { label: 'The Arusha Declaration, 1967: an interactive story', href: '/learn/arusha-declaration' },
   { label: 'The Arusha Declaration: go deeper (teacher’s guide)', href: '/learn/arusha-declaration/go-deeper' },
+  { label: 'The Union of Tanganyika and Zanzibar, 1964: an interactive story', href: '/learn/union-of-tanganyika-and-zanzibar' },
+  { label: 'The Union of Tanganyika and Zanzibar: go deeper (teacher’s guide)', href: '/learn/union-of-tanganyika-and-zanzibar/go-deeper' },
 ].filter((p, i, a) => p.href !== '/' && a.findIndex((q) => q.href === p.href) === i);
 
 /** Inquiry categories used by the contact forms. */
@@ -179,7 +181,7 @@ export const builtPaths = new Set<string>([
   // Creative Data
   '/creative-data', '/creative-data/reports-snapshot', '/creative-data/follow-the-mineral', '/creative-data/eu-tanzania-roadshow', '/creative-data/hortilogistica-africa-2026', '/research-and-publications/tanzania-economic-update-2026',
   // African Intelligence: Learn
-  '/learn', '/learn/kagera-war', '/learn/kagera-war/go-deeper', '/learn/maji-maji-war', '/learn/maji-maji-war/go-deeper', '/learn/arusha-declaration', '/learn/arusha-declaration/go-deeper',
+  '/learn', '/learn/kagera-war', '/learn/kagera-war/go-deeper', '/learn/maji-maji-war', '/learn/maji-maji-war/go-deeper', '/learn/arusha-declaration', '/learn/arusha-declaration/go-deeper', '/learn/union-of-tanganyika-and-zanzibar', '/learn/union-of-tanganyika-and-zanzibar/go-deeper',
   // Training & Mentorship
   '/training-and-mentorship', '/training-and-mentorship/native-talks', '/training-and-mentorship/thought-leadership',
   // Site pages
