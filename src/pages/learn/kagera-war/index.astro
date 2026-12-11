@@ -19,6 +19,9 @@ const xy = ([lon, lat]: [number, number]) => [px(lon), py(lat)] as [number, numb
 
 const allPlaces: Record<string, { name: string; lat: number; lon: number; dx?: number; dy?: number; anchor?: string }> = {
   ...places, moshi: { name: 'Moshi', lat: -3.3349, lon: 37.3404, dx: 9, dy: 4 },
+  dar: { name: 'Dar es Salaam', lat: -6.8161, lon: 39.2803, dx: -9, dy: 4, anchor: 'end' },
+  songea: { name: 'Songea', lat: -10.6833, lon: 35.65, dx: 9, dy: 4 },
+  tabora: { name: 'Tabora', lat: -5.0167, lon: 32.8, dx: 9, dy: 4 },
 };
 const P = Object.fromEntries(Object.entries(allPlaces).map(([id, p]) => [id, { ...p, x: px(p.lon), y: py(p.lat) }]));
 const at = (v: string | [number, number]) => (typeof v === 'string' ? [P[v].x, P[v].y] : xy(v));
@@ -30,6 +33,8 @@ const curve = (a: string | [number, number], b: string | [number, number], bend 
   return `M${x1} ${y1}Q${(mx - (dy / len) * bend).toFixed(1)} ${(my + (dx / len) * bend).toFixed(1)} ${x2} ${y2}`;
 };
 
+// Where the story's other countries are (for flights and labels).
+const LBY: [number, number] = [17.5, 28.2]; const MOZ: [number, number] = [35.8, -15.2]; const SAU: [number, number] = [46.5, 25.8];
 // Arrows (layer id, side, path).
 const arrows: { l: string; side: 'tz' | 'ug'; d: string; dash?: boolean }[] = [
   { l: 'inv', side: 'ug', d: line([31.05, -0.95], [31.08, -1.2]) },
@@ -38,7 +43,10 @@ const arrows: { l: string; side: 'tz' | 'ug'; d: string; dash?: boolean }[] = [
   { l: 'retake', side: 'tz', d: line([31.42, -1.33], 'mutukula') },
   { l: 'south', side: 'tz', d: curve('mutukula', 'masaka', -18) },
   { l: 'south', side: 'tz', d: curve('mutukula', 'mbarara', 30) },
-  { l: 'libya', side: 'ug', d: curve([31.2, 4.4], 'entebbe', 60), dash: true },
+  { l: 'libya', side: 'ug', d: curve(LBY, 'entebbe', 260), dash: true },
+  { l: 'moz-plane', side: 'tz', d: curve(MOZ, [31.6, -1.6], -160), dash: true },
+  { l: 'amin-flight', side: 'ug', d: curve('kampala', LBY, -260), dash: true },
+  { l: 'amin-flight', side: 'ug', d: curve(LBY, SAU, -260), dash: true },
   { l: 'lk-push', side: 'ug', d: line('lukaya', lukaya.b201) },
   { l: 'lk-route lk-break', side: 'tz', d: line('masaka', 'lukaya') },
   { l: 'to-entebbe', side: 'tz', d: curve('lukaya', 'mpigi', 14) },
@@ -53,6 +61,56 @@ const arrows: { l: string; side: 'tz' | 'ug'; d: string; dash?: boolean }[] = [
 // Streams of troops heading for the front (mobilisation), as moving dashes.
 const streams = [curve([32.8, -4.6], 'kyaka', 40), curve([35.6, -4.4], 'mwanza', -30), curve('mwanza', 'bukoba', 30), curve([30.9, -4.4], 'kyaka', -20)];
 const L208 = { start: xy(lukaya.b208start), target: xy(lukaya.target) };
+// Icons on the map. `from` makes an icon travel to `at` when its layer appears; planes and jets turn to face their route.
+type Pt = string | [number, number];
+type Unit = { l: string; icon: 'soldier' | 'tank' | 'rocket' | 'jet' | 'cargo' | 'bomb' | 'blast' | 'radio' | 'bridge' | 'flag'; side: 'tz' | 'ug' | 'neutral'; at: Pt; from?: Pt; dur?: number; delay?: number; label?: { en: string; sw: string }; big?: boolean; lp?: 'left' | 'right' | 'below' };
+const units: Unit[] = [
+  { l: 'coup', icon: 'soldier', side: 'ug', at: [32.58, 0.42], label: { en: 'Military coup', sw: 'Mapinduzi ya kijeshi' } },
+  { l: 'jets', icon: 'jet', side: 'ug', at: [32.0, -1.55], from: [31.65, -0.5], dur: 1800 },
+  { l: 'jets', icon: 'jet', side: 'ug', at: [31.78, -1.62], from: [31.42, -0.55], dur: 1800, delay: 350 },
+  { l: 'jets', icon: 'bomb', side: 'ug', at: [31.8, -1.32], from: [31.8, -1.2], dur: 700, delay: 1300 },
+  { l: 'jets', icon: 'blast', side: 'neutral', at: [31.817, -1.333], delay: 1800 },
+  { l: 'ug-col', icon: 'tank', side: 'ug', at: [31.42, -1.17], from: [31.42, -0.9], dur: 2200, label: { en: 'Uganda Army', sw: 'Jeshi la Uganda' } },
+  { l: 'ug-col', icon: 'soldier', side: 'ug', at: [31.6, -1.14], from: [31.62, -0.9], dur: 2400, delay: 200 },
+  { l: 'ug-col', icon: 'soldier', side: 'ug', at: [31.12, -1.15], from: [31.05, -0.9], dur: 2400, delay: 400 },
+  { l: 'ug-flag', icon: 'flag', side: 'ug', at: [31.25, -1.24], label: { en: '“New border”', sw: '“Mpaka mpya”' } },
+  { l: 'towers', icon: 'radio', side: 'ug', at: [32.58, 0.6], label: { en: 'Radio Uganda', sw: 'Radio Uganda' }, big: true },
+  { l: 'towers', icon: 'radio', side: 'tz', at: [39.28, -6.45], label: { en: 'Radio Tanzania', sw: 'Radio Tanzania' }, big: true },
+  { l: 'tz-songea', icon: 'soldier', side: 'tz', at: [31.62, -1.5], from: 'songea', dur: 2800, label: { en: 'Southern Brigade', sw: 'Brigedi ya Kusini' } },
+  { l: 'tz-tabora', icon: 'soldier', side: 'tz', at: [31.3, -1.5], from: 'tabora', dur: 2400, delay: 500 },
+  { l: 'moz-plane', icon: 'cargo', side: 'tz', at: [31.6, -1.6], from: MOZ, dur: 3200, label: { en: '800 Mozambican soldiers', sw: 'Askari 800 wa Msumbiji' }, big: true },
+  { l: 'bridge', icon: 'bridge', side: 'tz', at: [31.42, -1.27], label: { en: 'Pontoon bridge', sw: 'Daraja la muda' } },
+  { l: 'tz-cross', icon: 'soldier', side: 'tz', at: [31.38, -1.04], from: [31.38, -1.38], dur: 2200, delay: 300 },
+  { l: 'tz-cross', icon: 'tank', side: 'tz', at: [31.56, -1.08], from: [31.5, -1.4], dur: 2400, delay: 600 },
+  { l: 'rockets', icon: 'rocket', side: 'tz', at: [31.3, -1.14], label: { en: 'Rocket launchers', sw: 'Virusha-roketi' } },
+  { l: 'rockets', icon: 'blast', side: 'neutral', at: [31.42, -0.9], delay: 500 },
+  { l: 'rockets', icon: 'blast', side: 'neutral', at: [31.6, -0.86], delay: 1100 },
+  { l: 'tz-south', icon: 'tank', side: 'tz', at: [31.76, -0.45], from: 'mutukula', dur: 2400 },
+  { l: 'tz-south', icon: 'soldier', side: 'tz', at: [30.78, -0.7], from: 'mutukula', dur: 2400, delay: 300 },
+  { l: 'libya-planes', icon: 'cargo', side: 'ug', at: [32.4, 0.25], from: LBY, dur: 3400, label: { en: 'Libyan troops', sw: 'Askari wa Libya' }, big: true },
+  { l: 'libya-planes', icon: 'cargo', side: 'ug', at: [32.1, 0.6], from: LBY, dur: 3400, delay: 700, big: true },
+  { l: 'lk-enemy', icon: 'tank', side: 'ug', at: [32.0, -0.12], label: { en: 'Uganda & Libya', sw: 'Uganda na Libya' }, lp: 'right' },
+  { l: 'lk-enemy', icon: 'rocket', side: 'ug', at: [31.92, 0.0] },
+  { l: 'lk-201', icon: 'soldier', side: 'tz', at: lukaya.b201, label: { en: '201st Brigade', sw: 'Brigedi ya 201' }, lp: 'left' },
+  { l: 'lk-208-done', icon: 'soldier', side: 'tz', at: lukaya.target, label: { en: '208th Brigade', sw: 'Brigedi ya 208' }, lp: 'right' },
+  { l: 'lk-break', icon: 'blast', side: 'neutral', at: [31.9, -0.1] },
+  { l: 'unlf-flag', icon: 'flag', side: 'neutral', at: [37.34, -3.1], label: { en: 'UNLF founded', sw: 'UNLF yaundwa' } },
+  { l: 'tz-entebbe', icon: 'tank', side: 'tz', at: [32.46, 0.12], from: 'mpigi', dur: 2200 },
+  { l: 'tz-kampala', icon: 'tank', side: 'tz', at: [32.58, 0.38], from: 'entebbe', dur: 2200, label: { en: 'Tanzanians and Ugandan rebels', sw: 'Watanzania na waasi wa Uganda' } },
+  { l: 'amin-flight', icon: 'cargo', side: 'neutral', at: LBY, from: 'kampala', dur: 2600, label: { en: 'Amin flees', sw: 'Amin anakimbia' }, big: true },
+  { l: 'amin-flight', icon: 'cargo', side: 'neutral', at: SAU, from: LBY, dur: 2400, delay: 2800, big: true },
+  { l: 'tz-north', icon: 'soldier', side: 'tz', at: [31.25, 3.3], from: 'kampala', dur: 2800 },
+  { l: 'tz-north', icon: 'tank', side: 'tz', at: [32.9, 2.55], from: 'kampala', dur: 2600, delay: 300 },
+  { l: 'flag-border', icon: 'flag', side: 'tz', at: [31.6, 3.55], label: { en: 'War over', sw: 'Vita vimekwisha' } },
+];
+const heading = (a: Pt, b: Pt) => { const [x1, y1] = at(a); const [x2, y2] = at(b); return Math.round((Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI + 90); };
+const U = units.map((u) => ({ ...u, xy: at(u.at), fromXY: u.from ? at(u.from) : null, rot: u.from && (u.icon === 'jet' || u.icon === 'cargo') ? heading(u.from, u.at) : 0 }));
+// Countries named in the story, highlighted with a label when they come up.
+const named = [
+  { id: 'LBY', l: 'c-LBY', at: [17.5, 25.2] as [number, number], t: { en: 'LIBYA', sw: 'LIBYA' } },
+  { id: 'MOZ', l: 'c-MOZ', at: [37.2, -17.6] as [number, number], t: { en: 'MOZAMBIQUE', sw: 'MSUMBIJI' } },
+  { id: 'SAU', l: 'c-SAU', at: [44.2, 22.6] as [number, number], t: { en: 'SAUDI ARABIA', sw: 'SAUDI ARABIA' } },
+];
 const lkPath = `M${L208.start.join(' ')}Q${px(31.62)} ${py(0.3)} ${L208.target.join(' ')}`;
 
 const labels = [
@@ -83,11 +141,23 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
         <clipPath id="c-drag"><rect data-drag-clip x={px(30.7)} y={border1.y} width={px(31.9) - px(30.7)} height="0"></rect></clipPath>
         <clipPath id="c-river"><rect x={px(30.84)} y={py(-0.98)} width={px(31.8) - px(30.84)} height={py(-1.36) - py(-0.98)}></rect></clipPath>
         <radialGradient id="g-glow"><stop offset="0" stop-color="#ed7d3e" stop-opacity="0.75"></stop><stop offset="1" stop-color="#ed7d3e" stop-opacity="0"></stop></radialGradient>
+        <!-- Icon set: 32 × 32, drawn in currentColor -->
+        <symbol id="i-soldier" viewBox="0 0 32 32"><circle cx="13" cy="6" r="3.2"></circle><path d="M8.5 7.6c1.1-2.6 7.9-2.6 9 0z"></path><path d="M10 11h6.2l1.6 7-2.6.3-.6 11h-2.4l-.8-8-.8 8H8.2l.4-11.2L7 16.5z"></path><path d="M16.8 12.2l9-6.4 1.2 1.6-9.2 6.5z"></path><path d="M16.4 14.5l3.8-.8.4 1.8-4 .8z"></path></symbol>
+        <symbol id="i-tank" viewBox="0 0 32 32"><path d="M3 19h26l-2.5 5.5H5.5z"></path><circle cx="8" cy="22" r="1.4" fill="#07090a"></circle><circle cx="13" cy="22" r="1.4" fill="#07090a"></circle><circle cx="18" cy="22" r="1.4" fill="#07090a"></circle><circle cx="23" cy="22" r="1.4" fill="#07090a"></circle><path d="M7 19l2-5h11l2 5z"></path><path d="M19.5 15.2H30v1.8H19.5z"></path><path d="M11 12.4h6v1.6h-6z"></path></symbol>
+        <symbol id="i-rocket" viewBox="0 0 32 32"><path d="M3 20h8v-5h4l2 5h12v4H3z"></path><circle cx="7" cy="25" r="2.3"></circle><circle cx="20" cy="25" r="2.3"></circle><circle cx="26" cy="25" r="2.3"></circle><path d="M14.5 16.5l13-8.5 1.3 2-13 8.5z"></path><path d="M14.5 13.5l12-7.8.9 1.4-12 7.8z"></path><path d="M27.4 6.2l2.4-1.2-.6 2.6z"></path></symbol>
+        <symbol id="i-jet" viewBox="0 0 32 32"><path d="M16 1.5c1.2 1.6 1.8 4 1.8 6.5v4.2l11 8.8v2.4l-11-4.2v6.4l3.4 2.8V31L16 29.6 10.8 31v-2.6l3.4-2.8v-6.4l-11 4.2V21l11-8.8V8c0-2.5.6-4.9 1.8-6.5z"></path></symbol>
+        <symbol id="i-cargo" viewBox="0 0 32 32"><path d="M16 1c1.3 0 2.1 1.6 2.1 3.6V12l12.4 4.2v2.6l-12.4-1.9V25l4 2.6V30L16 28.6 9.9 30v-2.4l4-2.6v-8.1L1.5 18.8v-2.6L13.9 12V4.6C13.9 2.6 14.7 1 16 1z"></path><rect x="6.5" y="13.6" width="2" height="3.6" rx="1"></rect><rect x="23.5" y="13.6" width="2" height="3.6" rx="1"></rect></symbol>
+        <symbol id="i-bomb" viewBox="0 0 32 32"><path d="M16 26c-3 0-4.6-3.4-4.6-8.2S13 8 16 8s4.6 5 4.6 9.8S19 26 16 26z"></path><path d="M12.6 8.5L11 3.5h10l-1.6 5z"></path><path d="M16 27v3" stroke="currentColor" stroke-width="2"></path></symbol>
+        <symbol id="i-blast" viewBox="0 0 32 32"><path d="M16 1l2.6 8.4L26 4.6l-3.4 8 8.4 1.4-7.4 4.4 5.6 6.6-8.4-1.4L20 31l-4-7.4L12 31l-.8-7.4-8.4 1.4 5.6-6.6L1 14l8.4-1.4-3.4-8 7.4 4.8z"></path><path d="M16 9.5l1.6 4.6 4.6-.6-3 3.8 3 3.8-4.6-.6L16 25l-1.6-4.5-4.6.6 3-3.8-3-3.8 4.6.6z" fill="#ffe2a8"></path></symbol>
+        <symbol id="i-radio" viewBox="0 0 32 32"><path d="M15 12h2l5 18h-2.4l-1.1-4h-5l-1.1 4H10z"></path><path d="M14 23.6h4l-.8-3h-2.4z" fill="#07090a"></path><circle cx="16" cy="9" r="2.4"></circle><path d="M10.5 3.5a8 8 0 0 0 0 11M21.5 3.5a8 8 0 0 1 0 11M7.5 1a12 12 0 0 0 0 16M24.5 1a12 12 0 0 1 0 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></symbol>
+        <symbol id="i-bridge" viewBox="0 0 32 32"><path d="M2 14h28v3H2z"></path><rect x="3" y="18" width="6" height="5" rx="2.5"></rect><rect x="13" y="18" width="6" height="5" rx="2.5"></rect><rect x="23" y="18" width="6" height="5" rx="2.5"></rect><path d="M1 26c3-1.6 4.5 1.6 7.5 0s4.5 1.6 7.5 0 4.5 1.6 7.5 0 4.5 1.6 7.5 0" fill="none" stroke="currentColor" stroke-width="1.6"></path></symbol>
+        <symbol id="i-flag" viewBox="0 0 32 32"><path d="M7 3h2.2v27H7z"></path><path d="M9.2 4.5c5-2 8 2 13.6 0 1.6-.6 3.4-.8 4.8-.4V16c-1.4-.4-3.2-.2-4.8.4-5.6 2-8.6-2-13.6 0z"></path></symbol>
       </defs>
-      <rect x={-W * 3} y={-H * 3} width={W * 7} height={H * 7} class="bg"></rect>
+      <rect x="-20000" y="-20000" width="40000" height="40000" class="bg"></rect>
       <g>{map.countries.map((c) => <path d={c.d} class:list={['ctry', `ctry--${c.id}`]}></path>)}</g>
       {map.countries.filter((c) => c.id === 'TZA' || c.id === 'UGA').map((c) => <path d={c.d} class:list={['hl', `hl--${c.id}`]} data-l={c.id === 'TZA' ? 'hl-tz' : 'hl-ug'}></path>)}
-      {map.countries.filter((c) => c.id === 'SDS').map((c) => <path d={c.d} class="hl hl--sds" data-l="sudan"></path>)}
+      {map.countries.filter((c) => c.id === 'SDS' || c.id === 'SDN').map((c) => <path d={c.d} class="hl hl--sds" data-l="sudan"></path>)}
+      {named.map((n) => map.countries.filter((c) => c.id === n.id).map((c) => <path d={c.d} class="hl hl--named" data-l={n.l}></path>))}
       <g>{map.lakes.map((l) => <path d={l.d} class="lake"></path>)}</g>
       <g>{map.rivers.map((r) => <path d={r.d} class="river"></path>)}</g>
       {map.rivers.filter((r) => r.name === 'Kagera').map((r) => <path d={r.d} class="river river--hi" data-l="river"></path>)}
@@ -109,10 +179,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
       <!-- Lukaya -->
       <circle class="lk-target" data-l="lk-target" cx={L208.target[0]} cy={L208.target[1]} r="16" data-target></circle>
       <path class="arr arr--tz" data-l="lk-208-done" d={lkPath} marker-end="url(#m-tz)" pathLength="1"></path>
-      <g class="unit unit--ug" data-l="lk-enemy" data-pin={`${P.lukaya.x} ${P.lukaya.y}`} transform={`translate(${P.lukaya.x} ${P.lukaya.y})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="-15" text-anchor="middle"><Bi t={{ en: 'Uganda & Libya', sw: 'Uganda na Libya' }} svg /></text></g>
-      <g class="unit unit--tz" data-l="lk-201" data-pin={`${xy(lukaya.b201).join(' ')}`} transform={`translate(${xy(lukaya.b201).join(' ')})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text x="-16" y="4" text-anchor="end"><Bi t={{ en: '201st Brigade', sw: 'Brigedi ya 201' }} svg /></text></g>
-      <g class="unit unit--tz unit--drag" data-l="lk-208" data-unit208 data-pin={`${L208.start.join(' ')}`} transform={`translate(${L208.start.join(' ')})`}><circle r="26" class="unit__hit"></circle><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="-15" text-anchor="middle"><Bi t={{ en: '208th Brigade', sw: 'Brigedi ya 208' }} svg /></text></g>
-      <g class="unit unit--tz" data-l="lk-208-done" data-pin={`${L208.target.join(' ')}`} transform={`translate(${L208.target.join(' ')})`}><rect x="-11" y="-8" width="22" height="16"></rect><path d="M-11 -8L11 8M11 -8L-11 8"></path><text y="-15" text-anchor="middle"><Bi t={{ en: '208th Brigade', sw: 'Brigedi ya 208' }} svg /></text></g>
+      <g class="unit unit--tz unit--drag ico ico--tz" data-l="lk-208" data-unit208 data-pin={`${L208.start.join(' ')}`} transform={`translate(${L208.start.join(' ')})`}><circle r="28" class="unit__hit"></circle><circle r="18" class="ico__bg"></circle><use href="#i-soldier" x="-13" y="-13" width="26" height="26"></use><text y="-25" text-anchor="middle" class="ico__t"><Bi t={{ en: '208th Brigade · drag me', sw: 'Brigedi ya 208 · niburute' }} svg /></text></g>
       <g data-l="lk-break" class="boom" transform={`translate(${P.lukaya.x} ${P.lukaya.y})`}><circle r="10"></circle><circle r="10"></circle><circle r="10"></circle></g>
       <g data-l="kampala-glow" class="glow" transform={`translate(${P.kampala.x} ${P.kampala.y})`}><circle r="40" fill="url(#g-glow)"></circle></g>
 
@@ -127,7 +194,18 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
           </g>
         ))}
       </g>
-      <rect x={-W * 3} y={-H * 3} width={W * 7} height={H * 7} class="dim" data-l="dim"></rect>
+      <rect x="-20000" y="-20000" width="40000" height="40000" class="dim" data-l="dim"></rect>
+      <g class="named">{named.map((n) => <g data-l={n.l} class="named__g" data-pin={at(n.at).join(' ')} transform={`translate(${at(n.at).join(' ')})`}><text class="named__t" text-anchor="middle"><Bi t={n.t} svg /></text></g>)}</g>
+      <g class="icons">
+        {U.map((u) => (
+          <g class:list={['ico', `ico--${u.side}`, `ico--${u.icon}`, { 'ico--big': u.big }]} data-l={u.l} data-pin={u.xy.join(' ')} data-home={u.xy.join(' ')} data-from={u.fromXY ? u.fromXY.join(' ') : undefined} data-dur={u.dur} data-delay={u.delay} data-rot={u.rot || undefined} transform={`translate(${u.xy.join(' ')})`}>
+            {u.icon === 'jet' || u.icon === 'cargo' || u.icon === 'bomb' || u.icon === 'blast' ? null : <circle r="18" class="ico__bg"></circle>}
+            {u.icon === 'radio' && <><circle r="20" class="ico__wave"></circle><circle r="20" class="ico__wave"></circle></>}
+            <use href={`#i-${u.icon}`} x={u.big ? -22 : -13} y={u.big ? -22 : -13} width={u.big ? 44 : 26} height={u.big ? 44 : 26}></use>
+            {u.label && (u.lp === 'left' ? <text x="-24" y="4" text-anchor="end" class="ico__t"><Bi t={u.label} svg /></text> : u.lp === 'right' ? <text x="24" y="4" text-anchor="start" class="ico__t"><Bi t={u.label} svg /></text> : <text y={u.big ? -28 : -25} text-anchor="middle" class="ico__t"><Bi t={u.label} svg /></text>)}
+          </g>
+        ))}
+      </g>
     </svg>
     <div class="sty__vig" aria-hidden="true"></div>
     <div class="sty__grain" aria-hidden="true"></div>
@@ -300,6 +378,28 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
   :global(.on[data-l]), :global(.on) { }
   :global(.sty__map .on:is(.river--hi, .newborder, .border1, .sal)) { opacity: 1; }
 
+  /* icons */
+  .ico { opacity: 0; transition: opacity 0.5s; pointer-events: none; color: #f5f5f0; }
+  :global(.ico.on) { opacity: 1; }
+  :global(.ico.broken) { opacity: 0.3; }
+  .ico--tz { color: #ed7d3e; } .ico--ug { color: #8fc1e3; } .ico--neutral { color: #f5f5f0; }
+  .ico use { fill: currentColor; }
+  .ico__bg { fill: rgba(7, 9, 10, 0.85); stroke: currentColor; stroke-width: 1.6; }
+  .ico__t { font-family: var(--font-display); font-weight: 800; font-size: 12.5px; fill: #f5f5f0; paint-order: stroke; stroke: #07090a; stroke-width: 3.6px; stroke-linejoin: round; }
+  .ico--jet use, .ico--cargo use { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.7)); }
+  .ico--blast { color: #ffb27a; }
+  .ico--blast use { transform-box: fill-box; transform-origin: center; }
+  :global(.ico--blast.on use) { animation: sty-blast 1.1s ease-out infinite; }
+  @keyframes sty-blast { 0% { transform: scale(0.4); opacity: 1; } 70% { transform: scale(1.5); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }
+  .ico__wave { fill: none; stroke: currentColor; stroke-width: 1.4; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  :global(.ico.on .ico__wave) { animation: sty-wave 2.2s ease-out infinite; }
+  :global(.ico.on .ico__wave:nth-child(2)) { animation-delay: 1.1s; }
+  @keyframes sty-wave { from { transform: scale(1); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
+  .named__t { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: 0.22em; fill: #f5f5f0; paint-order: stroke; stroke: #07090a; stroke-width: 4px; }
+  .named__g { opacity: 0; transition: opacity 0.6s; }
+  :global(.named__g.on) { opacity: 1; }
+  :global(.hl--named.on) { fill: rgba(245, 245, 240, 0.1); stroke: #f5f5f0; stroke-width: calc(1.6px / var(--z)); }
+
   .sty__vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 60% 45%, transparent 45%, rgba(7, 9, 10, 0.85) 100%); }
   .sty__grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.07; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 
@@ -392,6 +492,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
 
   @media (prefers-reduced-motion: reduce) {
     .arr, .sal, .river--hi, .newborder, .border1, .pl, .unit, .glow, .dim, .hl { transition: none; }
+    :global(.ico--blast.on use), :global(.ico.on .ico__wave),
     :global(.stream.on), :global(.arr--dash.on), :global(.boom.on circle), :global(.glow.on), :global(.lk-target.on), :global(.cap__t.in) { animation: none; }
   }
 </style>

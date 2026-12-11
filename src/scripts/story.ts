@@ -97,14 +97,37 @@ if (root) {
   let view = [0, 0, W, H];
   let anim = 0;
   const pins = () => $$<SVGGElement>('[data-pin]');
+  let pinScale = 1;
+  const setPin = (el: SVGGElement) => {
+    const [px, py] = el.dataset.pin!.split(' ').map(Number); const r = el.dataset.rot ? ` rotate(${el.dataset.rot})` : '';
+    el.setAttribute('transform', `translate(${px} ${py}) scale(${pinScale})${r}`);
+  };
+  // Icons that travel: from data-from to data-home when their layer appears.
+  const moves = new Map<SVGGElement, { t0: number; dur: number; a: number[]; b: number[] }>();
+  let moveRaf = 0;
+  const moveLoop = (t: number) => {
+    moves.forEach((m, el) => {
+      const p = Math.max(0, Math.min(1, (t - m.t0) / m.dur)); const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      el.dataset.pin = `${m.a[0] + (m.b[0] - m.a[0]) * e} ${m.a[1] + (m.b[1] - m.a[1]) * e}`; setPin(el);
+      if (p >= 1) moves.delete(el);
+    });
+    moveRaf = moves.size ? requestAnimationFrame(moveLoop) : 0;
+  };
+  const startMove = (el: SVGGElement) => {
+    const a = el.dataset.from!.split(' ').map(Number); const b = el.dataset.home!.split(' ').map(Number);
+    if (reduce) { el.dataset.pin = el.dataset.home!; setPin(el); return; }
+    el.dataset.pin = el.dataset.from!; setPin(el);
+    moves.set(el, { t0: performance.now() + Number(el.dataset.delay || 0), dur: Number(el.dataset.dur || 1800), a, b });
+    if (!moveRaf) moveRaf = requestAnimationFrame(moveLoop);
+  };
   const apply = (v: number[]) => {
     view = v;
     const [x, y, w, h] = v;
     const cw = map.clientWidth || window.innerWidth;
     map.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
     map.style.setProperty('--z', String(cw / w));
-    const sc = w / cw;
-    pins().forEach((el) => { const [px, py] = el.dataset.pin!.split(' ').map(Number); el.setAttribute('transform', `translate(${px} ${py}) scale(${sc})`); });
+    pinScale = w / cw;
+    pins().forEach(setPin);
   };
   /** The free part of the screen, outside the caption and the top bar, in screen pixels. */
   const safeArea = () => {
@@ -116,7 +139,9 @@ if (root) {
     return right.w * right.h > above.w * above.h && right.w > 260 ? right : above;
   };
   const viewFor = (spec: Beat['view']) => {
-    const sw = window.innerWidth, sh = window.innerHeight; const safe = safeArea();
+    const sw = window.innerWidth, sh = window.innerHeight; const raw = safeArea();
+    // keep icons and labels clear of the edges
+    const m = Math.min(44, raw.w * 0.12, raw.h * 0.12); const safe = { x: raw.x + m, y: raw.y + m, w: raw.w - 2 * m, h: raw.h - 2 * m };
     let x0 = 0, y0 = 0, x1 = W, y1 = H;
     if (spec && spec !== 'full') {
       const pts = spec.map(toXY); const xs = pts.map((p) => p[0]); const ys = pts.map((p) => p[1]);
@@ -214,7 +239,13 @@ if (root) {
   const render = (moveCamera = true) => {
     const { s, b, si } = steps[cur];
     const on = new Set([...s.on, ...(b.on ?? [])]);
-    layers.forEach(({ el, ids }) => el.classList.toggle('on', ids.some((i) => on.has(i))));
+    layers.forEach(({ el, ids }) => {
+      const was = el.classList.contains('on'); const now = ids.some((i) => on.has(i));
+      if (now && !was && el.dataset.delay && !el.dataset.from) el.style.transitionDelay = `${el.dataset.delay}ms`;
+      if (!now) el.style.transitionDelay = '';
+      el.classList.toggle('on', now);
+      if (el.dataset.from) { if (now && !was) startMove(el as SVGGElement); if (!now) { moves.delete(el as SVGGElement); el.dataset.pin = el.dataset.home!; } }
+    });
     $$('[data-l="lk-enemy"]').forEach((el) => el.classList.toggle('broken', on.has('lk-break')));
     $('[data-date]').textContent = (b.date ?? s.date)[lang];
     $('[data-place]').textContent = s.place[lang];

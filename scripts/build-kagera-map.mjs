@@ -2,7 +2,7 @@
  * Builds the base map for the Kagera War learning experience from Natural Earth (public domain).
  * Usage: node scripts/build-kagera-map.mjs <folder with ne_50m_admin_0_countries, ne_10m_lakes, ne_10m_rivers_lake_centerlines .geojson> [margin in degrees] [output file]
  * Output: SVG path strings in a 590 × 690 frame. Default output src/data/learn/kagera-map.json (margin 0.6°).
- * The story uses a wider margin so the map fills wide and tall screens: `... 3.2 src/data/learn/kagera-story-map.json`.
+ * (The story's map, which covers all of Africa, is built by scripts/build-kagera-story-map.mjs.)
  */
 import fs from 'node:fs';
 import path from 'node:path';

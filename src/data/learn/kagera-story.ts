@@ -69,8 +69,8 @@ export const scenes: Scene[] = [
     id: 'neighbours', name: { en: 'Two neighbours', sw: 'Majirani wawili' }, date: { en: '1971', sw: '1971' }, place: { en: 'Lake Victoria', sw: 'Ziwa Victoria' },
     on: ['names'], view: 'full', mood: 0, src: 'Roberts 2017, p. 155',
     beats: [
-      { text: { en: 'Two neighbours on Lake Victoria: Tanzania and Uganda.', sw: 'Majirani wawili kando ya Ziwa Victoria: Tanzania na Uganda.' }, on: ['hl-tz', 'hl-ug'] },
-      { text: { en: 'In 1971 Idi Amin seized power in Uganda in a military coup.', sw: 'Mwaka 1971 Idi Amin alitwaa madaraka Uganda kwa mapinduzi ya kijeshi.' }, on: ['hl-ug', 'pl-kampala'], view: ['kampala', 'masaka', 'jinja', 'mbarara', 'lira'] },
+      { text: { en: 'Two neighbours on Lake Victoria: Tanzania and Uganda.', sw: 'Majirani wawili kando ya Ziwa Victoria: Tanzania na Uganda.' }, on: ['hl-tz', 'hl-ug', 'africa'], view: [[-17, 36], [51, -34.5]] },
+      { text: { en: 'In 1971 Idi Amin seized power in Uganda in a military coup.', sw: 'Mwaka 1971 Idi Amin alitwaa madaraka Uganda kwa mapinduzi ya kijeshi.' }, on: ['hl-ug', 'pl-kampala', 'coup'], view: ['kampala', 'masaka', 'jinja', 'mbarara', 'lira'] },
       { text: { en: 'Tanzania’s President, Julius Nyerere, refused to recognise him. He gave the man Amin had overthrown, Milton Obote, a home in Tanzania.', sw: 'Rais wa Tanzania, Julius Nyerere, alikataa kumtambua. Akampa hifadhi Tanzania mtu aliyepinduliwa na Amin, Milton Obote.' }, on: ['hl-tz'] },
     ],
   },
@@ -95,33 +95,33 @@ export const scenes: Scene[] = [
     id: 'invasion', name: { en: 'Invasion', sw: 'Uvamizi' }, date: { en: '18 October 1978', sw: '18 Oktoba 1978' }, place: { en: 'Kagera', sw: 'Kagera' },
     on: ['names', 'border1', 'river', 'pl-bukoba', 'pl-mutukula', 'pl-kyaka'], view: [[30.85, -0.85], [31.9, -1.45]], mood: 0.7, src: 'Avirgan & Honey 1983, pp. 54, 61–62; Rice 2003, p. 11',
     beats: [
-      { text: { en: 'Ugandan jets bomb Bukoba. The damage is small, but the town panics.', sw: 'Ndege za kivita za Uganda zinashambulia Bukoba kwa mabomu. Uharibifu ni mdogo, lakini mji unaingiwa na hofu.' }, on: ['boom-bukoba'], fx: 'booms' },
-      { text: { en: 'About 3,000 Ugandan soldiers cross the border with tanks.', sw: 'Takriban askari 3,000 wa Uganda wanavuka mpaka wakiwa na vifaru.' }, date: { en: '30 October 1978', sw: '30 Oktoba 1978' }, on: ['inv'], fx: 'booms' },
-      { text: { en: 'They take everything up to the river. About 1,500 Tanzanian civilians are killed.', sw: 'Wanateka eneo lote hadi mtoni. Takriban raia 1,500 wa Tanzania wanauawa.' }, date: { en: '30 October 1978', sw: '30 Oktoba 1978' }, on: ['inv', 'sal-ug'] },
-      { text: { en: 'Uganda declares the river its new border.', sw: 'Uganda inatangaza kwamba mto huo sasa ni mpaka wake mpya.' }, date: { en: '1 November 1978', sw: '1 Novemba 1978' }, on: ['sal-ug', 'newborder'] },
+      { text: { en: 'Ugandan jets bomb Bukoba. The damage is small, but the town panics.', sw: 'Ndege za kivita za Uganda zinashambulia Bukoba kwa mabomu. Uharibifu ni mdogo, lakini mji unaingiwa na hofu.' }, on: ['boom-bukoba', 'jets'], fx: 'booms' },
+      { text: { en: 'About 3,000 Ugandan soldiers cross the border with tanks.', sw: 'Takriban askari 3,000 wa Uganda wanavuka mpaka wakiwa na vifaru.' }, date: { en: '30 October 1978', sw: '30 Oktoba 1978' }, on: ['inv', 'ug-col'], fx: 'booms' },
+      { text: { en: 'They take everything up to the river. About 1,500 Tanzanian civilians are killed.', sw: 'Wanateka eneo lote hadi mtoni. Takriban raia 1,500 wa Tanzania wanauawa.' }, date: { en: '30 October 1978', sw: '30 Oktoba 1978' }, on: ['inv', 'sal-ug', 'ug-col'] },
+      { text: { en: 'Uganda declares the river its new border.', sw: 'Uganda inatangaza kwamba mto huo sasa ni mpaka wake mpya.' }, date: { en: '1 November 1978', sw: '1 Novemba 1978' }, on: ['sal-ug', 'newborder', 'ug-flag'] },
     ],
   },
   {
     id: 'radio', name: { en: 'On the airwaves', sw: 'Hewani' }, date: { en: '1–2 November 1978', sw: '1–2 Novemba 1978' }, place: { en: 'Kampala and Dar es Salaam', sw: 'Kampala na Dar es Salaam' },
-    on: ['names', 'sal-ug', 'newborder', 'dim'], view: [[30.7, -0.6], [32.2, -1.6]], mood: 0.5, src: 'Avirgan & Honey 1983, p. 62; Kamazima 2004, p. 167; Moshiro 1990, p. 28',
+    on: ['names', 'sal-ug', 'newborder', 'dim', 'towers', 'pl-kampala', 'pl-dar'], view: ['kampala', 'dar'], mood: 0.5, src: 'Avirgan & Honey 1983, p. 62; Kamazima 2004, p. 167; Moshiro 1990, p. 28',
     beats: [
       { text: { en: 'Both sides fight on the radio too. Tune in to hear each one.', sw: 'Pande zote mbili zinapigana pia kupitia redio. Sikiliza kila upande.' }, interact: 'radio' },
     ],
   },
   {
     id: 'mobilise', name: { en: 'A nation mobilises', sw: 'Taifa lajiandaa' }, date: { en: 'November 1978', sw: 'Novemba 1978' }, place: { en: 'Tanzania', sw: 'Tanzania' },
-    on: ['names', 'sal-ug', 'newborder', 'hl-tz', 'pl-kyaka', 'pl-mwanza'], view: [[30.6, -0.6], [34.6, -3.6]], mood: 0.6, src: 'Lupogo 2001, p. 83; Cooper & Fontanellaz 2015, p. 27; Avirgan & Honey 1983, pp. 66–67',
+    on: ['names', 'sal-ug', 'newborder', 'hl-tz', 'pl-kyaka', 'pl-mwanza'], view: [[30.6, -0.6], [34.6, -3.6]], mood: 0.6, src: 'Lupogo 2001, p. 83; Cooper & Fontanellaz 2015, p. 27; Avirgan & Honey 1983, pp. 63–67',
     beats: [
-      { text: { en: 'Tanzania mobilises. In a few weeks its forces grow from under 40,000 to over 150,000.', sw: 'Tanzania inajiandaa kwa vita. Ndani ya wiki chache, majeshi yake yanaongezeka kutoka chini ya 40,000 hadi zaidi ya 150,000.' }, on: ['mob'], fx: 'rise' },
-      { text: { en: 'Mozambique sends 800 soldiers to help.', sw: 'Msumbiji inatuma askari 800 kusaidia.' }, on: ['mob'] },
+      { text: { en: 'Tanzania mobilises. In a few weeks its forces grow from under 40,000 to over 150,000.', sw: 'Tanzania inajiandaa kwa vita. Ndani ya wiki chache, majeshi yake yanaongezeka kutoka chini ya 40,000 hadi zaidi ya 150,000.' }, on: ['mob', 'tz-songea', 'tz-tabora', 'pl-songea', 'pl-tabora', 'pl-dar'], view: ['kyaka', 'songea', 'dar', 'bukoba'], fx: 'rise' },
+      { text: { en: 'Mozambique sends 800 soldiers to help. They are flown to Tanzania.', sw: 'Msumbiji inatuma askari 800 kusaidia. Wanasafirishwa kwa ndege hadi Tanzania.' }, on: ['c-MOZ', 'moz-plane'], view: ['kyaka', [41, -10.5], [32.5, -26.9]] },
     ],
   },
   {
     id: 'retake', name: { en: 'Kagera retaken', sw: 'Kagera yarejeshwa' }, date: { en: '19–23 November 1978', sw: '19–23 Novemba 1978' }, place: { en: 'Kagera River', sw: 'Mto Kagera' },
-    on: ['names', 'border1', 'river', 'pl-kyaka', 'pl-mutukula', 'pl-bukoba'], view: [[30.85, -0.85], [31.9, -1.45]], mood: 0.7, src: 'Avirgan & Honey 1983, p. 68; Lubega 2014a',
+    on: ['names', 'border1', 'river', 'pl-kyaka', 'pl-mutukula', 'pl-bukoba'], view: [[30.85, -0.85], [31.9, -1.45]], mood: 0.7, src: 'Avirgan & Honey 1983, p. 68; Lubega 2014a; Cooper & Fontanellaz 2015, p. 28',
     beats: [
-      { text: { en: 'Tanzanian engineers bridge the river. Three brigades cross.', sw: 'Wahandisi wa Tanzania wanajenga daraja la muda mtoni. Brigedi tatu zinavuka.' }, on: ['sal-ug', 'retake'], fx: 'booms' },
-      { text: { en: 'By January, every Ugandan soldier has been driven out of Kagera.', sw: 'Kufikia Januari, kila askari wa Uganda amefukuzwa Kagera.' }, date: { en: 'January 1979', sw: 'Januari 1979' }, on: ['sal-tz', 'retake'] },
+      { text: { en: 'Tanzanian engineers bridge the river. Three brigades cross.', sw: 'Wahandisi wa Tanzania wanajenga daraja la muda mtoni. Brigedi tatu zinavuka.' }, on: ['sal-ug', 'retake', 'bridge', 'tz-cross'], fx: 'booms' },
+      { text: { en: 'By January, every Ugandan soldier has been driven out of Kagera. Tanzanian rocket launchers pound the border.', sw: 'Kufikia Januari, kila askari wa Uganda amefukuzwa Kagera. Virusha-roketi vya Tanzania vinashambulia mpakani.' }, date: { en: 'January 1979', sw: 'Januari 1979' }, on: ['sal-tz', 'retake', 'rockets'], fx: 'booms' },
     ],
   },
   {
@@ -129,14 +129,14 @@ export const scenes: Scene[] = [
     on: ['names', 'sal-tz', 'retake', 'pl-mutukula'], view: ['mutukula', 'masaka', 'mbarara', 'lukaya'], mood: 0.7, src: 'Avirgan & Honey 1983, pp. 77–86',
     beats: [
       { text: { en: 'Amin will not drop his claim, and Africa’s regional body, the OAU, does not condemn him. Nyerere decides to go further.', sw: 'Amin hataki kuacha madai yake, na Umoja wa Nchi Huru za Afrika (OAU) haumlaani. Nyerere anaamua kwenda mbele zaidi.' } },
-      { text: { en: 'Tanzanian troops and Ugandan exiles take Masaka and Mbarara.', sw: 'Askari wa Tanzania pamoja na Waganda waliokuwa uhamishoni wanateka Masaka na Mbarara.' }, on: ['south', 'pl-masaka', 'pl-mbarara'], fx: 'booms' },
+      { text: { en: 'Tanzanian troops and Ugandan exiles take Masaka and Mbarara.', sw: 'Askari wa Tanzania pamoja na Waganda waliokuwa uhamishoni wanateka Masaka na Mbarara.' }, on: ['south', 'pl-masaka', 'pl-mbarara', 'tz-south'], fx: 'booms' },
     ],
   },
   {
     id: 'libya', name: { en: 'Libya joins in', sw: 'Libya yaingilia' }, date: { en: 'March 1979', sw: 'Machi 1979' }, place: { en: 'Entebbe', sw: 'Entebbe' },
     on: ['names', 'sal-tz', 'retake', 'south', 'pl-masaka', 'pl-mbarara', 'pl-entebbe', 'pl-kampala'], view: ['masaka', 'kampala', 'entebbe', [32.4, 1.6]], mood: 0.8, src: 'Avirgan & Honey 1983, p. 90; Pollack 2004, p. 374',
     beats: [
-      { text: { en: 'Amin’s ally, Libya’s leader Muammar Gaddafi, flies in more than 1,000 troops.', sw: 'Mshirika wa Amin, kiongozi wa Libya Muammar Gaddafi, anaingiza zaidi ya askari 1,000 kwa ndege.' }, on: ['libya'], fx: 'rise' },
+      { text: { en: 'Amin’s ally, Libya’s leader Muammar Gaddafi, flies in more than 1,000 troops.', sw: 'Mshirika wa Amin, kiongozi wa Libya Muammar Gaddafi, anaingiza zaidi ya askari 1,000 kwa ndege.' }, on: ['libya', 'c-LBY', 'libya-planes'], view: [[9.5, 33.2], [33.5, -0.6]], fx: 'rise' },
     ],
   },
   {
@@ -150,7 +150,7 @@ export const scenes: Scene[] = [
   },
   {
     id: 'moshi', name: { en: 'A government in waiting', sw: 'Serikali ya kusubiri' }, date: { en: '24–26 March 1979', sw: '24–26 Machi 1979' }, place: { en: 'Moshi, Tanzania', sw: 'Moshi, Tanzania' },
-    on: ['names', 'sal-tz', 'retake', 'south', 'lk-route', 'moshi', 'pl-masaka', 'pl-lukaya'], view: [[30.4, 1.0], [37.4, -3.4]], mood: 0.3, src: 'Avirgan & Honey 1983, pp. 96, 110–117',
+    on: ['names', 'sal-tz', 'retake', 'south', 'lk-route', 'moshi', 'unlf-flag', 'pl-masaka', 'pl-lukaya'], view: [[30.4, 1.0], [37.4, -3.4]], mood: 0.3, src: 'Avirgan & Honey 1983, pp. 96, 110–117',
     beats: [
       { text: { en: 'Nyerere pauses the advance. In Moshi, Ugandan exiles form a government-in-waiting: the Uganda National Liberation Front.', sw: 'Nyerere anasimamisha mashambulizi kwa muda. Mjini Moshi, Waganda waliokuwa uhamishoni wanaunda serikali ya kusubiri: Uganda National Liberation Front (UNLF).' } },
     ],
@@ -159,9 +159,9 @@ export const scenes: Scene[] = [
     id: 'kampala', name: { en: 'The fall of Kampala', sw: 'Kuanguka kwa Kampala' }, date: { en: '7 April 1979', sw: '7 Aprili 1979' }, place: { en: 'Kampala', sw: 'Kampala' },
     on: ['names', 'south', 'lk-route', 'pl-masaka', 'pl-lukaya', 'pl-entebbe', 'pl-kampala'], view: ['lukaya', 'entebbe', 'kampala', 'mpigi'], mood: 0.8, src: 'Avirgan & Honey 1983, pp. 121–123, 146; Pollack 2004, p. 372; Roberts 2017, p. 163; Lubega 2014a',
     beats: [
-      { text: { en: 'Tanzanian troops take Entebbe, cutting Amin off from Libyan help.', sw: 'Askari wa Tanzania wanateka Entebbe, wakimkatia Amin msaada wa Libya.' }, on: ['to-entebbe'], fx: 'booms' },
-      { text: { en: 'Kampala falls. On Radio Uganda, the rebels announce that Amin’s government is overthrown.', sw: 'Kampala inaanguka. Kupitia Radio Uganda, waasi wanatangaza kwamba serikali ya Amin imepinduliwa.' }, date: { en: '11 April 1979', sw: '11 Aprili 1979' }, on: ['to-entebbe', 'to-kampala', 'kampala-glow'], fx: 'chime' },
-      { text: { en: 'Amin flees, first to Libya, then to Saudi Arabia. Ugandans remember this as their Liberation War.', sw: 'Amin anakimbia, kwanza Libya, kisha Saudi Arabia. Waganda wanaikumbuka kama Vita vyao vya Ukombozi.' }, date: { en: 'April 1979', sw: 'Aprili 1979' }, on: ['to-entebbe', 'to-kampala', 'kampala-glow'] },
+      { text: { en: 'Tanzanian troops take Entebbe, cutting Amin off from Libyan help.', sw: 'Askari wa Tanzania wanateka Entebbe, wakimkatia Amin msaada wa Libya.' }, on: ['to-entebbe', 'tz-entebbe'], fx: 'booms' },
+      { text: { en: 'Kampala falls. On Radio Uganda, the rebels announce that Amin’s government is overthrown.', sw: 'Kampala inaanguka. Kupitia Radio Uganda, waasi wanatangaza kwamba serikali ya Amin imepinduliwa.' }, date: { en: '11 April 1979', sw: '11 Aprili 1979' }, on: ['to-entebbe', 'to-kampala', 'kampala-glow', 'tz-kampala'], fx: 'chime' },
+      { text: { en: 'Amin flees, first to Libya, then to Saudi Arabia. Ugandans remember this as their Liberation War.', sw: 'Amin anakimbia, kwanza Libya, kisha Saudi Arabia. Waganda wanaikumbuka kama Vita vyao vya Ukombozi.' }, date: { en: 'April 1979', sw: 'Aprili 1979' }, on: ['c-LBY', 'c-SAU', 'amin-flight'], view: [[10, 33.5], [50, -1]] },
     ],
   },
   {
@@ -169,7 +169,7 @@ export const scenes: Scene[] = [
     on: ['names', 'south', 'lk-route', 'to-entebbe', 'to-kampala', 'north', 'pl-kampala', 'pl-jinja', 'pl-lira', 'pl-karuma', 'pl-arua'], view: ['kampala', 'arua', 'lira', [32.0, 3.7]], mood: 0.4, src: 'Avirgan & Honey 1983, pp. 155, 180, 192–196',
     beats: [
       { text: { en: 'Through April and May, Tanzanian troops push north across Uganda.', sw: 'Katika Aprili na Mei, askari wa Tanzania wanasonga kaskazini kote Uganda.' }, date: { en: 'April–May 1979', sw: 'Aprili–Mei 1979' } },
-      { text: { en: 'They reach the Sudan border. The war is over.', sw: 'Wanafika mpaka wa Sudan. Vita vimekwisha.' }, on: ['sudan'], fx: 'chime' },
+      { text: { en: 'They reach the Sudan border. The war is over.', sw: 'Wanafika mpaka wa Sudan. Vita vimekwisha.' }, on: ['sudan', 'tz-north', 'flag-border'], fx: 'chime' },
     ],
   },
   {
