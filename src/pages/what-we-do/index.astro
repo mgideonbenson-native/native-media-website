@@ -26,6 +26,17 @@ import { pillars } from '../../data/site';
       </ul>
     </div>
   </section>
+  <section class="section theme-dark learn" aria-labelledby="learn-t">
+    <div class="wrap learn__in">
+      <div class="stack">
+        <span class="eyebrow">New · Part of African Intelligence</span>
+        <h2 class="h2" id="learn-t">African Intelligence: Learn</h2>
+        <p class="lede">Interactive lessons on African history for secondary school and university students. Every point is sourced, and disagreements between historians are shown, not hidden. The first lesson covers the Kagera War of 1978–1979.</p>
+        <a class="arrow-link" href="/learn">Explore African Intelligence: Learn <span aria-hidden="true">→</span></a>
+      </div>
+      <a class="btn" href="/learn/kagera-war">Start the Kagera War lesson <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
   <CtaBand />
 </BaseLayout>
 <style>
@@ -34,4 +45,8 @@ import { pillars } from '../../data/site';
   .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .chips li { font-family: var(--font-display); font-weight: 600; font-size: 0.85rem; padding: 0.45rem 0.9rem; border: 1px solid var(--line-light); border-radius: 999px; }
   @media (min-width: 900px) { .row { grid-template-columns: 0.9fr 1.1fr; } .row:nth-child(even) > :first-child { order: 2; } }
+  .learn { border-top: 1px solid var(--line-dark); }
+  .learn__in { display: grid; gap: 2rem; align-items: end; }
+  @media (min-width: 900px) { .learn__in { grid-template-columns: 1fr auto; gap: 4rem; } }
+  .learn .stack { display: grid; gap: 1rem; max-width: 46rem; }
 </style>

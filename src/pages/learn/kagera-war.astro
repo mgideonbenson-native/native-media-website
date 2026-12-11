@@ -1,0 +1,723 @@
+---
+/**
+ * African Intelligence: Learn — The Kagera War, 1978–1979 (an interactive history lesson).
+ * All content lives in src/data/learn/kagera-war.ts, where each point names its published source.
+ * Check citations against the bibliography with: node scripts/verify-learn-sources.mjs
+ * The base map is built from Natural Earth (public domain) by scripts/build-kagera-map.mjs.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Stat from '../../components/report/Stat.astro';
+import ReportNav from '../../components/report/ReportNav.astro';
+import map from '../../data/learn/kagera-map.json';
+import {
+  meta, stats, objectives, causes, accounts, accountsNote, places, steps, arrows, timeline, people,
+  consequences, losses, whyWon, justWar, sourcesToRead, media, memory, quiz, discussion, bibliography,
+} from '../../data/learn/kagera-war';
+
+const sections = [
+  { id: 'opening', label: 'The war in brief' },
+  { id: 'before', label: 'Before the war' },
+  { id: 'start', label: 'How did it start?' },
+  { id: 'campaign', label: 'The campaign map' },
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'people', label: 'Key people' },
+  { id: 'consequences', label: 'Consequences' },
+  { id: 'historians', label: 'How historians see it' },
+  { id: 'quiz', label: 'Test yourself' },
+  { id: 'classroom', label: 'For the classroom' },
+  { id: 'sources', label: 'Sources' },
+];
+const num = (id: string) => String(sections.findIndex((s) => s.id === id) + 1).padStart(2, '0');
+
+// ---- map projection (matches scripts/build-kagera-map.mjs)
+const { bounds: B, width: W, height: H } = map;
+const K = W / (B.lon1 - B.lon0);
+const px = (lon: number) => +((lon - B.lon0) * K).toFixed(1);
+const py = (lat: number) => +((B.lat1 - lat) * K).toFixed(1);
+const P = Object.fromEntries(Object.entries(places).map(([id, p]) => [id, { ...p, x: px(p.lon), y: py(p.lat) }]));
+// The first step in which each place, arrow and the salient appear.
+const firstStep = (test: (s: (typeof steps)[number]) => boolean) => steps.findIndex(test) + 1;
+const placeFirst = Object.fromEntries(Object.keys(places).map((id) => [id, firstStep((s) => s.places.includes(id))]));
+const arrowPaths = Object.entries(arrows).map(([id, a]) => {
+  const pts = a.via.map((v) => P[v]);
+  // Gentle curve through the points; stop short of the last marker so the arrowhead stays visible.
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join('');
+  return { id, side: a.side, d, first: firstStep((s) => (s.arrows ?? []).includes(id)) };
+});
+const sideLabel: Record<string, string> = { tz: 'Tanzania and allies', ug: 'Uganda and allies', rebel: 'Ugandan opposition', other: 'Witnesses' };
+const initials = (n: string) => n.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).slice(0, 2).map((w) => w[0]).join('');
+const scale100km = +(100 / 111.32 * K).toFixed(1);
+const citation = `Native Media (2026). “${meta.title}”. African Intelligence: Learn. https://nativemedia.co.tz/learn/kagera-war`;
+const labels = [
+  { t: 'UGANDA', x: px(32.55), y: py(1.25), cls: 'lab lab--c', anchor: 'middle' },
+  { t: 'TANZANIA', x: px(33.6), y: py(-2.82), cls: 'lab lab--c', anchor: 'middle' },
+  { t: 'KENYA', x: px(35.1), y: py(1.6), cls: 'lab lab--n', anchor: 'end' },
+  { t: 'RWANDA', x: px(29.95), y: py(-1.95), cls: 'lab lab--n', anchor: 'middle' },
+  { t: 'ZAIRE', x: px(29.75), y: py(2.15), cls: 'lab lab--n', anchor: 'start', sub: 'now DR Congo' },
+  { t: 'SUDAN', x: px(31.9), y: py(3.72), cls: 'lab lab--n', anchor: 'start', sub: 'now South Sudan' },
+  { t: 'Lake Victoria', x: px(33.05), y: py(-1.0), cls: 'lab lab--w', anchor: 'middle' },
+  { t: 'Kagera River', x: px(31.16), y: py(-1.46), cls: 'lab lab--r', anchor: 'start' },
+  { t: 'Kagera Salient', x: px(31.12), y: py(-1.12), cls: 'lab lab--sal', anchor: 'middle', sal: true },
+];
+// The part of the map each step zooms to: its places (plus the salient or the Sudan border), padded, in the map's shape.
+const viewFor = (st: (typeof steps)[number]) => {
+  const pts = st.places.map((id) => [P[id].x, P[id].y]);
+  if (st.salient) pts.push([px(30.85), py(-1.0)], [px(31.72), py(-1.26)]);
+  if (st.border) pts.push([px(31.0), py(3.75)], [px(33.6), py(3.6)]);
+  const xs = pts.map((p) => p[0]); const ys = pts.map((p) => p[1]);
+  const pad = 70; const minW = 250; const ar = W / H;
+  let x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  let w = Math.max(x1 - x0, minW), h = Math.max(y1 - y0, minW / ar);
+  if (w / h > ar) h = w / ar; else w = h * ar;
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  w = Math.min(w, W); h = Math.min(h, H);
+  const x = Math.max(0, Math.min(W - w, cx - w / 2)); const y = Math.max(0, Math.min(H - h, cy - h / 2));
+  return [x, y, w, h].map((v) => +v.toFixed(1));
+};
+const stepJson = JSON.stringify(steps.map((s) => ({ places: s.places, arrows: s.arrows ?? [], salient: !!s.salient, offMap: !!s.offMap, border: !!s.border, phase: s.phase, view: viewFor(s) })));
+const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The war', after: 'After the war' };
+---
+<BaseLayout title="The Kagera War, 1978–1979: an interactive history | African Intelligence: Learn | Native Media"
+  description="An interactive history lesson on the Kagera War (Uganda–Tanzania War) of 1978–1979: causes, an animated campaign map, timeline, key people, consequences and a quiz, with every point sourced."
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: meta.title, learningResourceType: 'Interactive lesson', educationalLevel: ['Secondary school', 'University'], inLanguage: 'en', about: { '@type': 'Event', name: 'Uganda–Tanzania War', alternateName: ['Kagera War', 'Vita vya Kagera', '1979 Liberation War'], startDate: '1978-10-09', endDate: '1979-06-03' }, provider: { '@type': 'Organization', name: 'Native Media' }, isBasedOn: meta.wikipedia.url }}>
+
+  <div class="rp kw" data-rp data-learn data-share-text="The Kagera War, 1978–1979: an interactive history lesson from African Intelligence: Learn.">
+    <ReportNav sections={sections} shareLabel="Share this lesson" navLabel="Lesson" />
+
+    <!-- 01 OPENING -->
+    <section class="op" id="opening" aria-labelledby="op-t" data-rp-section>
+      <canvas class="op__topo" data-topo aria-hidden="true"></canvas>
+      <div class="op__grain" aria-hidden="true"></div>
+      <div class="wrap op__inner">
+        <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><span aria-current="page">The Kagera War</span></li></ol></nav>
+        <div class="op__text">
+          <p class="eyebrow">African Intelligence: Learn · Interactive history</p>
+          <h1 id="op-t" class="op__h" tabindex="-1"><span>The Kagera</span> <span><em>War</em> 1978–79</span></h1>
+          <p class="op__sub">How a border invasion led to the fall of Idi Amin, and changed East Africa.</p>
+          <p class="op__intro">In October 1978, Ugandan troops invaded north-western Tanzania. Eight months later, the Tanzanian army and Ugandan exiles had taken Kampala and Amin had fled. Explore why it happened, follow the campaign on the map, meet the people involved and test what you have learned.</p>
+          <ul class="names" aria-label="Names for the war">
+            {meta.names.map((n) => <li><b>{n.name}</b>{n.local && <i lang="sw">{n.local}</i>}<span>{n.where}</span></li>)}
+          </ul>
+        </div>
+        <div class="op__stats">
+          {stats.map((s) => <Stat value={s.value} prefix={s.prefix} suffix={s.suffix} label={s.label} source={s.src} />)}
+        </div>
+        <div class="obj">
+          <p class="obj__k">By the end of this lesson you should be able to</p>
+          <ol>{objectives.map((o) => <li>{o}</li>)}</ol>
+          <p class="obj__m">For secondary school and university students · About 30–45 minutes · <span class="badge">First edition · historian review in progress</span></p>
+        </div>
+        <div class="op__actions">
+          <a class="btn" href="#before">Start the lesson <span aria-hidden="true">↓</span></a>
+          <a class="btn btn--ghost" href="#campaign">Go to the map</a>
+          <a class="btn btn--ghost" href="#quiz">Take the quiz</a>
+          <button type="button" class="btn btn--ghost" data-rp-share>Share <span aria-hidden="true">↗</span></button>
+          <p class="share-msg" data-rp-share-msg role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 BEFORE THE WAR -->
+    <section class="sec theme-dark" id="before" aria-labelledby="bf-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('before')}</span><div><p class="eyebrow">Causes</p><h2 id="bf-t">A border, a coup and a country under strain.</h2>
+          <p class="lede">Historians separate long-term causes, the conditions that made war possible, from short-term causes, the events that brought it closer. Read both columns, then ask which mattered more.</p></div></header>
+        <div class="causes">
+          {(['long', 'short'] as const).map((k) => (
+            <div class="causes__col">
+              <h3 class="causes__h"><span>{k === 'long' ? 'Long-term causes' : 'Short-term causes'}</span><small>{k === 'long' ? 'The conditions' : 'The triggers'}</small></h3>
+              <ol class="causes__list">
+                {causes.filter((c) => c.kind === k).map((c) => (
+                  <li class="cause">
+                    <span class="cause__y">{c.year}</span>
+                    <div><h4>{c.title}</h4><p>{c.text}</p><small class="srcline">{c.src}</small></div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
+        </div>
+        <div class="means">
+          <p class="means__k">The Kagera Salient</p>
+          <p>The colonial border between Uganda and Tanzania runs along the line of 1° south. The Kagera River runs up to about 29 km (18 miles) further south. The land in between, about 1,900 km², is the Kagera Salient. Uganda argued the river made a more logical border. You will see it on the map in section {num('campaign')}.</p>
+          <small class="srcline">Darnton 1978a</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 HOW DID IT START? -->
+    <section class="sec theme-charcoal" id="start" aria-labelledby="st-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('start')}</span><div><p class="eyebrow">A contested question</p><h2 id="st-t">Nobody agrees on how it started.</h2>
+          <p class="lede">The circumstances of the outbreak are unclear, and different accounts exist. Each one below comes from a different witness, with different reasons for telling it. Choose an account, read what it claims and who says it, then weigh the evidence.</p></div></header>
+        <div class="tabs" data-tabs>
+          <div class="tabs__list" role="tablist" aria-label="Accounts of how the war started">
+            {accounts.map((a, i) => <button type="button" role="tab" id={`t-${a.id}`} aria-controls={`p-${a.id}`} data-tab={a.id}>{String.fromCharCode(65 + i)} · {a.short}</button>)}
+          </div>
+          {accounts.map((a, i) => (
+            <div role="tabpanel" id={`p-${a.id}`} aria-labelledby={`t-${a.id}`} data-panel={a.id} class="panel acc">
+              <h3 class="h3"><span class="acc__l" aria-hidden="true">{String.fromCharCode(65 + i)}</span> {a.short}</h3>
+              <dl class="acc__dl">
+                <div><dt>The claim</dt><dd>{a.claim}</dd></div>
+                <div><dt>Who says so</dt><dd>{a.who}</dd></div>
+                <div class="acc__w"><dt>Weighing the evidence</dt><dd>{a.weigh}</dd></div>
+              </dl>
+              <small class="srcline">{a.src}</small>
+            </div>
+          ))}
+        </div>
+        <div class="grid2">
+          <div class="means"><p class="means__k">Also mentioned</p><p>{accountsNote.text}</p><small class="srcline">{accountsNote.src}</small></div>
+          <div class="think"><p class="think__k">Think about it</p><p>Which account do you find most convincing? For each one ask: who is telling it, when, and what did they gain from telling it that way? Most researchers lean towards account A, but the question is still open.</p><small class="srcline">Mambo &amp; Schofield 2007, pp. 312–313</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 THE CAMPAIGN MAP -->
+    <section class="sec theme-dark" id="campaign" aria-labelledby="cm-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('campaign')}</span><div><p class="eyebrow">The campaign, step by step</p><h2 id="cm-t">From the Kagera River to the Sudan border.</h2>
+          <p class="lede">Move through {steps.length} moments of the war. The map shows where each happened. Use the buttons, the slider or your arrow keys.</p></div></header>
+
+        <div class="cmp" data-campaign data-steps={stepJson}>
+          <figure class="cmp__map">
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="map-title map-desc" class="map" data-map data-step="0">
+              <title id="map-title">Map of Uganda and north-western Tanzania showing the Kagera War campaign</title>
+              <desc id="map-desc">Uganda lies north of Tanzania, with Lake Victoria between them. The Kagera Salient is the strip of Tanzania between the border and the Kagera River, west of the lake. The step description next to the map says what happened at each place.</desc>
+              <defs>
+                <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="rgba(237,125,62,0.18)"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(237,125,62,0.75)" stroke-width="2.2"></line></pattern>
+                <marker id="ah-tz" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ed7d3e"></path></marker>
+                <marker id="ah-ug" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fc1e3"></path></marker>
+              </defs>
+              <rect width={W} height={H} class="map__bg"></rect>
+              <g class="map__countries">{map.countries.map((c) => <path d={c.d} class:list={['ctry', `ctry--${c.id}`]} data-country={c.id}></path>)}</g>
+              <g class="map__lakes">{map.lakes.map((l) => <path d={l.d} class="lake"></path>)}</g>
+              <g class="map__rivers">{map.rivers.map((r) => <path d={r.d} class:list={['river', { 'river--kagera': r.name === 'Kagera' }]}></path>)}</g>
+              <path d={map.salient} class="salient" data-salient></path>
+              <g class="map__labels" aria-hidden="true">
+                {labels.map((l) => <g data-pin={`${l.x} ${l.y}`} transform={`translate(${l.x} ${l.y})`}><text class={l.cls} text-anchor={l.anchor} data-salient-label={l.sal ? '' : undefined}>{l.t}</text>{l.sub && <text class="lab lab--s" y="13" text-anchor={l.anchor}>{l.sub}</text>}</g>)}
+              </g>
+              <g class="map__arrows">
+                {arrowPaths.map((a) => <path d={a.d} class:list={['arr', `arr--${a.side}`]} data-arrow={a.id} data-first={a.first} marker-end={`url(#ah-${a.side === 'ug' ? 'ug' : 'tz'})`} pathLength="1"></path>)}
+              </g>
+              <g class="map__places">
+                {Object.entries(P).map(([id, p]) => (
+                  <g class="pl" data-place={id} data-first={placeFirst[id]} data-pin={`${p.x} ${p.y}`} transform={`translate(${p.x} ${p.y})`}>
+                    <circle r="9" class="pl__ring"></circle>
+                    <circle r="3.6" class="pl__dot"></circle>
+                    <text x={p.dx ?? 8} y={p.dy ?? 4} text-anchor={p.anchor ?? 'start'} class="pl__t">{p.name}</text>
+                  </g>
+                ))}
+              </g>
+              <g class="offmap" data-offmap data-ov="br" aria-hidden="true" transform={`translate(${W} ${H})`}><text x="-10" y="-44" text-anchor="end" class="offmap__t">Moshi is east of this map →</text><text x="-10" y="-30" text-anchor="end" class="offmap__s">about 400 km east of Mwanza</text></g>
+              <g class="map__scale" data-ov="bl" data-km={scale100km} aria-hidden="true" transform={`translate(0 ${H})`}><g transform="translate(14 -22)">
+                <line x1="0" y1="0" x2={scale100km} y2="0" data-km-a></line><line x1="0" y1="-4" x2="0" y2="4"></line><line x1={scale100km} y1="-4" x2={scale100km} y2="4" data-km-b></line>
+                <text x={scale100km / 2} y="-8" text-anchor="middle" data-km-t>100 km</text>
+              </g></g>
+              <g class="map__north" data-ov="tr" aria-hidden="true" transform={`translate(${W} 0)`}><g transform="translate(-22 26)"><path d="M0 -12L6 6L0 2L-6 6z"></path><text y="20" text-anchor="middle">N</text></g></g>
+            </svg>
+            <figcaption class="cmp__cap">
+              <span class="key"><i class="key__tz"></i>Tanzanian and allied advance</span>
+              <span class="key"><i class="key__ug"></i>Ugandan invasion</span>
+              <span class="key"><i class="key__sal"></i>Kagera Salient (approximate)</span>
+              <span class="cmp__note">Lines join places in the order they were taken; they are not exact troop routes. Borders as today. Map data: Natural Earth.</span>
+            </figcaption>
+          </figure>
+
+          <div class="cmp__side">
+            <div class="cmp__ctrl" data-ctrl hidden>
+              <button type="button" class="ctrl" data-prev aria-label="Previous step"><span aria-hidden="true">←</span></button>
+              <button type="button" class="ctrl ctrl--play" data-play aria-pressed="false"><span data-play-l>Play</span></button>
+              <button type="button" class="ctrl" data-next aria-label="Next step"><span aria-hidden="true">→</span></button>
+              <label class="ctrl__range"><span class="sr-only">Choose a step</span><input type="range" min="1" max={steps.length} value="1" step="1" data-range /></label>
+              <button type="button" class="ctrl ctrl--zoom" data-zoom aria-pressed="false">Whole map</button>
+              <span class="ctrl__pos" data-pos aria-hidden="true">01 / {String(steps.length).padStart(2, '0')}</span>
+            </div>
+            <div class="phases" data-phases hidden aria-hidden="true">
+              {[...new Set(steps.map((s) => s.phase))].map((ph) => <span data-phase={ph}>{ph}</span>)}
+            </div>
+            <ol class="ksteps" data-steps>
+              {steps.map((s, i) => (
+                <li class="kstep" id={`step-${i + 1}`} data-stepcard={i + 1}>
+                  <p class="step__d"><span class="step__n">{String(i + 1).padStart(2, '0')}</span> {s.date} <span class:list={['side', `side--${s.side}`]}>{sideLabel[s.side]}</span></p>
+                  <h3 class="step__t">{s.title}</h3>
+                  <p class="step__x">{s.text}</p>
+                  {s.contested && <p class="flag"><b>Sources differ:</b> {s.contested}</p>}
+                  {s.offMap && <p class="step__off">Location: {s.offMap}</p>}
+                  <small class="srcline">{s.src}</small>
+                </li>
+              ))}
+            </ol>
+            <p class="sr-only" data-live aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 TIMELINE -->
+    <section class="sec theme-charcoal" id="timeline" aria-labelledby="tl-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('timeline')}</span><div><p class="eyebrow">Timeline</p><h2 id="tl-t">The longer story, 1914 to 2007.</h2>
+          <p class="lede">The war lasted eight months, but its roots and its effects stretch across decades. Filter the timeline to focus on one period.</p></div></header>
+        <div class="filters" data-filter="tl" role="group" aria-label="Filter the timeline" hidden>
+          <button type="button" aria-pressed="true" data-f="all">All</button>
+          {Object.entries(eraLabel).map(([k, l]) => <button type="button" aria-pressed="false" data-f={k}>{l}</button>)}
+        </div>
+        <ol class="tl" data-filter-list="tl">
+          {timeline.map((t) => (
+            <li class:list={['tl__i', `tl__i--${t.era}`]} data-k={t.era}>
+              <span class="tl__d">{t.date}</span>
+              <div><p class="tl__t">{t.title}</p><small class="srcline">{eraLabel[t.era]} · {t.src}</small></div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <!-- 06 KEY PEOPLE -->
+    <section class="sec theme-dark" id="people" aria-labelledby="pp-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('people')}</span><div><p class="eyebrow">Key people</p><h2 id="pp-t">Who made the decisions.</h2>
+          <p class="lede">Presidents, commanders, rebels and the journalists who watched. Filter by side.</p></div></header>
+        <div class="filters" data-filter="pp" role="group" aria-label="Filter people by side" hidden>
+          <button type="button" aria-pressed="true" data-f="all">Everyone</button>
+          {Object.entries(sideLabel).map(([k, l]) => <button type="button" aria-pressed="false" data-f={k}>{l}</button>)}
+        </div>
+        <ul class="people" data-filter-list="pp">
+          {people.map((p) => (
+            <li class:list={['person', `person--${p.side}`]} data-k={p.side}>
+              <span class="person__m" aria-hidden="true">{initials(p.name)}</span>
+              <div>
+                <h3 class="person__n">{p.name}</h3>
+                <p class="person__r">{p.role} <span class="person__s">· {sideLabel[p.side]}</span></p>
+                <p class="person__x">{p.text}</p>
+                <small class="srcline">{p.src}</small>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- 07 CONSEQUENCES -->
+    <section class="sec theme-charcoal" id="consequences" aria-labelledby="cq-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('consequences')}</span><div><p class="eyebrow">Consequences</p><h2 id="cq-t">Victory, and a long bill to pay.</h2>
+          <p class="lede">Tanzania won the war but paid for it for decades. Uganda gained freedom from Amin but not peace. And Africa had to rethink one of its founding rules.</p></div></header>
+        <div class="tabs" data-tabs>
+          <div class="tabs__list" role="tablist" aria-label="Consequences by place">
+            {consequences.map((c) => <button type="button" role="tab" id={`t-cq-${c.id}`} aria-controls={`p-cq-${c.id}`} data-tab={`cq-${c.id}`}>{c.label}</button>)}
+          </div>
+          {consequences.map((c) => (
+            <div role="tabpanel" id={`p-cq-${c.id}`} aria-labelledby={`t-cq-${c.id}`} data-panel={`cq-${c.id}`} class="panel">
+              <h3 class="sr-only">Consequences for {c.label}</h3>
+              <ul class="cq">{c.items.map((it) => <li><h4>{it.title}</h4><p>{it.text}</p><small class="srcline">{it.src}</small></li>)}</ul>
+            </div>
+          ))}
+        </div>
+
+        <h3 class="h3 loss__h">The human cost</h3>
+        <p class="muted loss__i">Numbers from wars are hard to count and often disputed. Each row says who counted. Rows marked “sources differ” are contested.</p>
+        <div class="loss" role="table" aria-label="Deaths and losses in the Kagera War">
+          <div class="loss__r loss__r--h" role="row"><span role="columnheader">Group</span><span role="columnheader">Figure</span><span role="columnheader">Notes and sources</span></div>
+          {losses.map((l) => (
+            <div class="loss__r" role="row">
+              <span role="cell" class="loss__g">{l.group}</span>
+              <span role="cell" class="loss__f">{l.figure}{l.contested && <em class="flag-sm">Sources differ</em>}</span>
+              <span role="cell" class="loss__n">{l.note} <small class="srcline">{l.src}</small></span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 HOW HISTORIANS SEE IT -->
+    <section class="sec theme-dark" id="historians" aria-labelledby="hs-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('historians')}</span><div><p class="eyebrow">Interpretations</p><h2 id="hs-t">Why did Tanzania win, and was it right?</h2>
+          <p class="lede">History is not only what happened, but how people explain it. Compare these views, then read three short sources yourself.</p></div></header>
+
+        <h3 class="h3">Why did Tanzania win?</h3>
+        <ul class="views">{whyWon.map((v) => <li><p class="views__w">{v.who}</p><p>{v.view}</p><small class="srcline">{v.src}</small></li>)}</ul>
+
+        <div class="spacer"></div>
+        <h3 class="h3">A just war?</h3>
+        <p class="muted jw__i">{justWar.intro}</p>
+        <ul class="views views--3">{justWar.views.map((v) => <li><p class="views__w">{v.label}</p><p>{v.text}</p><small class="srcline">{v.src}</small></li>)}</ul>
+
+        <div class="spacer"></div>
+        <h3 class="h3">Read the sources</h3>
+        <ul class="quotes">
+          {sourcesToRead.map((s) => (
+            <li class="q">
+              <blockquote><p>“{s.quote}”</p></blockquote>
+              <p class="q__w">{s.who}</p>
+              <details class="explain"><summary>Question to discuss</summary><p>{s.ask}</p></details>
+              <small class="srcline">{s.src}</small>
+            </li>
+          ))}
+        </ul>
+        <div class="grid2">
+          <div class="means"><p class="means__k">The radio war</p><p>{media.text}</p><small class="srcline">{media.src}</small></div>
+          <div class="means"><p class="means__k">How the war is remembered</p><p>{memory.text}</p><small class="srcline">{memory.src}</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 QUIZ -->
+    <section class="sec theme-charcoal" id="quiz" aria-labelledby="qz-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('quiz')}</span><div><p class="eyebrow">Test yourself</p><h2 id="qz-t">{quiz.length} questions. How much do you remember?</h2>
+          <p class="lede">Choose an answer and check it. Each answer explains why, and links back to the part of the lesson that covers it. Nothing you choose is saved or sent anywhere.</p></div></header>
+        <div class="qz" data-quiz>
+          <p class="qz__score" data-score aria-live="polite" hidden>Score: <b data-score-n>0</b> of {quiz.length} · <span data-score-done>0</span> answered</p>
+          <ol class="qz__list">
+            {quiz.map((q, i) => (
+              <li class="qq" data-q={i} data-answer={q.answer}>
+                <fieldset>
+                  <legend><span class="qq__n">Question {i + 1}</span> <span class="qq__lv">{q.level}</span><span class="qq__q">{q.q}</span></legend>
+                  <div class="qq__opts">
+                    {q.options.map((o, j) => <label class="opt"><input type="radio" name={`q${i}`} value={j} /><span>{o}</span></label>)}
+                  </div>
+                  <button type="button" class="btn btn--sm qq__check" data-check hidden>Check answer</button>
+                  <div class="qq__fb" data-fb role="status" aria-live="polite" hidden></div>
+                  <details class="explain qq__nojs" data-nojs><summary>Show the answer</summary><p><b>{q.options[q.answer]}.</b> {q.why} <a href={`#${q.section}`}>Review this</a></p></details>
+                  <template data-why><b>{q.options[q.answer]}.</b> {q.why} <a href={`#${q.section}`}>Review this part of the lesson</a></template>
+                </fieldset>
+              </li>
+            ))}
+          </ol>
+          <div class="qz__end" data-end hidden>
+            <p class="qz__res" data-res></p>
+            <button type="button" class="btn btn--ghost" data-reset>Try again</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 CLASSROOM -->
+    <section class="sec theme-dark" id="classroom" aria-labelledby="cl-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('classroom')}</span><div><p class="eyebrow">For teachers and students</p><h2 id="cl-t">Questions for discussion and essays.</h2>
+          <p class="lede">Use these in class, for homework or as essay prompts. The secondary questions build understanding; the university questions ask you to evaluate evidence and argument.</p></div></header>
+        <div class="grid2">
+          <div class="disc"><p class="tag-l">Secondary school</p><ol>{discussion.secondary.map((d) => <li>{d}</li>)}</ol></div>
+          <div class="disc"><p class="tag-l tag-l--u">University</p><ol>{discussion.university.map((d) => <li>{d}</li>)}</ol></div>
+        </div>
+        <div class="cite">
+          <p class="cite__k">Cite this lesson</p>
+          <p class="cite__t" data-cite>{citation}</p>
+          <button type="button" class="btn btn--ghost btn--sm" data-copy-cite>Copy citation</button>
+          <span class="cite__msg" data-copy-msg role="status" aria-live="polite"></span>
+          <p class="cite__n">For essays and research, cite the original works listed under Sources, not this page alone.</p>
+        </div>
+        <div class="work">
+          <p>Are you a teacher, a school or a historian? We would like to hear how you use this lesson, and to work with historians who can review it.</p>
+          <a class="btn" href="/contact/general-inquiries">Get in touch <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 SOURCES -->
+    <section class="sec theme-charcoal" id="sources" aria-labelledby="sr-t" data-rp-section>
+      <div class="wrap">
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('sources')}</span><div><p class="eyebrow">Sources and method</p><h2 id="sr-t">Where every point comes from.</h2></div></header>
+        <div class="method">
+          <p><b>How we made this lesson.</b> Native Media built this first edition from the English Wikipedia article “{meta.wikipedia.title}” (<a href={meta.wikipedia.url} target="_blank" rel="noopener noreferrer">revision {meta.wikipedia.revision}<span class="sr-only"> (opens in a new tab)</span></a>, read {meta.wikipedia.read}). Every point on this page names the published work that article cites for it, shown in small print beneath the point. The wording is ours.</p>
+          <p><b>What we have not done yet.</b> We have not yet checked each point against the original books and articles. A review by a historian is in progress. If you find an error, please <a href="/contact/general-inquiries">tell us</a>.</p>
+          <p><b>Contested points</b> are marked “Sources differ”. Where sources disagree, we show both sides rather than choosing one.</p>
+          <p><b>The map</b> uses public-domain data from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth<span class="sr-only"> (opens in a new tab)</span></a>. It shows today’s borders, which match those of 1978–79. The Kagera Salient outline is approximate.</p>
+        </div>
+        <details class="biblio" open>
+          <summary>Works cited ({bibliography.length})</summary>
+          <ol>{bibliography.map((b) => <li><b>{b.key}</b> {b.ref}</li>)}</ol>
+        </details>
+        <p><a class="arrow-link" href="/learn">More from African Intelligence: Learn <span aria-hidden="true">→</span></a></p>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import '../../scripts/report-page';
+  import '../../scripts/learn-page';
+</script>
+
+<style>
+  /* ---------- shared (matches the interactive report pages) ---------- */
+  :global([data-rp] [hidden]) { display: none !important; }
+  .rp { --rp-cond: 78%; --tz: #ed7d3e; --ug: #8fc1e3; --rebel: #d6c26e; --other: #b9b9b2; }
+  .rp h2 { font-weight: 800; font-stretch: var(--rp-cond); font-size: clamp(2.2rem, 5.2vw, 4rem); line-height: 0.98; letter-spacing: -0.015em; text-wrap: balance; max-width: 22ch; }
+  .h3 { font-family: var(--font-display); font-weight: 800; font-size: var(--step-2); line-height: 1.1; margin: 0 0 1rem; }
+  .muted { color: var(--gray); }
+  .srcline { display: block; margin: 0.6rem 0 0; font-size: 0.76rem; color: var(--gray); }
+  .sec { padding-block: clamp(4rem, 8vw, 7rem); border-top: 1px solid var(--line-dark); }
+  .sec__head { display: grid; grid-template-columns: auto 1fr; gap: 1rem clamp(1rem, 3vw, 2.5rem); align-items: start; margin-bottom: clamp(2rem, 4vw, 3rem); }
+  .sec__head > div { display: grid; gap: 1rem; }
+  .sec__n { font-family: var(--font-display); font-weight: 800; font-stretch: 75%; font-size: clamp(3rem, 8vw, 6.5rem); line-height: 0.8; color: transparent; -webkit-text-stroke: 1.5px var(--brand); font-variant-numeric: tabular-nums; }
+  @media (max-width: 40rem) { .sec__head { grid-template-columns: 1fr; } .sec__n { font-size: 3rem; } }
+  .grid2 { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); margin-top: 1.6rem; align-items: start; }
+  .spacer { height: 2.4rem; }
+  .explain { margin-top: 0.8rem; border-top: 1px solid var(--line-dark); padding-top: 0.6rem; }
+  .explain summary, .biblio summary { cursor: pointer; font-family: var(--font-display); font-weight: 700; list-style: none; display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; }
+  .explain summary::-webkit-details-marker, .biblio summary::-webkit-details-marker { display: none; }
+  .explain summary::before, .biblio summary::before { content: '+'; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid var(--brand); color: var(--brand); font-weight: 400; flex: none; }
+  .explain[open] summary::before, .biblio[open] summary::before { content: '−'; }
+  .explain p { color: var(--gray); margin: 0.4rem 0 0; }
+  .means, .think { padding: 1.3rem; border-left: 3px solid var(--brand); background: rgba(237, 125, 62, 0.06); margin-top: 1.6rem; }
+  .grid2 .means, .grid2 .think { margin-top: 0; }
+  .think { border-left-color: var(--ug); background: rgba(143, 193, 227, 0.07); }
+  .means__k, .think__k { margin: 0 0 0.4rem; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .think__k { color: var(--ug); }
+  .means p, .think p { margin: 0; max-width: 60rem; }
+  .flag { margin: 0.7rem 0 0; padding: 0.55rem 0.75rem; border: 1px dashed rgba(214, 194, 110, 0.7); color: var(--paper); font-size: 0.9rem; }
+  .flag b, .flag-sm { color: var(--rebel); }
+  .flag-sm { display: block; font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 0.25rem; }
+  .badge { display: inline-block; padding: 0.2rem 0.5rem; border: 1px solid var(--rebel); color: var(--rebel); font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* ---------- opening ---------- */
+  .op { position: relative; overflow: hidden; background: var(--black); padding: calc(var(--header-h) + clamp(2.5rem, 6vw, 5rem)) 0 clamp(3rem, 6vw, 5rem); isolation: isolate; }
+  .op__topo { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; opacity: 0.9; }
+  .op__grain { position: absolute; inset: 0; z-index: -1; opacity: 0.08; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .op::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60rem 30rem at 85% 10%, rgba(237, 125, 62, 0.16), transparent 60%), linear-gradient(to bottom, transparent 60%, var(--black)); pointer-events: none; }
+  .op__inner { display: grid; gap: clamp(1.8rem, 4vw, 2.8rem); }
+  .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; color: var(--gray); }
+  .crumbs li + li::before { content: '/'; margin-right: 0.4rem; opacity: 0.6; }
+  .crumbs a { text-decoration: none; } .crumbs a:hover { color: var(--brand); } .crumbs [aria-current] { color: var(--paper); }
+  .op__text { display: grid; gap: 1.2rem; }
+  .op__h { margin: 0; font-weight: 800; font-stretch: 72%; text-transform: uppercase; font-size: clamp(3.2rem, 12vw, 9rem); line-height: 0.86; letter-spacing: -0.01em; }
+  .op__h span { display: block; }
+  .op__h span + span { color: var(--gray); }
+  .op__h em { font-style: normal; color: var(--brand); }
+  .op__sub { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--step-2); line-height: 1.2; max-width: 40rem; }
+  .op__intro { margin: 0; color: var(--gray); max-width: 46rem; font-size: 1.05rem; }
+  .names { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .names li { display: grid; padding: 0.6rem 0.9rem; border: 1px solid var(--line-dark); background: rgba(10, 10, 10, 0.6); }
+  .names b { font-family: var(--font-display); }
+  .names i { color: var(--brand); font-style: normal; }
+  .names span { font-size: 0.8rem; color: var(--gray); }
+  .op__stats { display: grid; gap: 1.5rem 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+  .obj { padding: 1.3rem 1.4rem; border: 1px solid var(--line-dark); background: rgba(26, 26, 26, 0.85); max-width: 60rem; }
+  .obj__k { margin: 0 0 0.6rem; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .obj ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.35rem; }
+  .obj__m { margin: 0.9rem 0 0; font-size: 0.88rem; color: var(--gray); display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .op__actions { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; }
+  .share-msg { margin: 0; flex-basis: 100%; font-size: 0.85rem; color: var(--gray); min-height: 1.2em; }
+
+  /* ---------- causes ---------- */
+  .causes { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: start; }
+  .causes__h { margin: 0 0 0.6rem; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding-bottom: 0.6rem; border-bottom: 2px solid var(--brand); font-family: var(--font-display); font-weight: 800; font-size: var(--step-2); }
+  .causes__h small { font-size: 0.8rem; font-weight: 600; color: var(--gray); }
+  .causes__list { list-style: none; margin: 0; padding: 0; }
+  .cause { display: grid; grid-template-columns: 6.6rem 1fr; gap: 1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line-dark); }
+  .cause__y { font-family: var(--font-display); font-weight: 800; color: var(--brand); font-size: 0.92rem; line-height: 1.3; }
+  .cause h4 { margin: 0 0 0.3rem; font-family: var(--font-display); font-size: 1.1rem; }
+  .cause p { margin: 0; }
+  @media (max-width: 30rem) { .cause { grid-template-columns: 1fr; gap: 0.3rem; } }
+
+  /* ---------- tabs ---------- */
+  .tabs__list { display: none; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.4rem; }
+  .tabs.is-ready > .tabs__list { display: flex; }
+  .tabs__list button { appearance: none; cursor: pointer; font-family: var(--font-display); font-weight: 700; font-size: 0.9rem; padding: 0.75rem 1rem; min-height: 2.9rem; background: transparent; color: var(--paper); border: 1px solid var(--line-dark); text-align: left; }
+  .tabs__list button:hover { border-color: var(--brand); }
+  .tabs__list button[aria-selected='true'] { background: var(--brand); border-color: var(--brand); color: var(--black); }
+  .panel + .panel { margin-top: 2.5rem; }
+  .tabs.is-ready > .panel + .panel { margin-top: 0; }
+  .acc { max-width: 62rem; }
+  .acc__l { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; background: var(--brand); color: var(--black); margin-right: 0.4rem; }
+  .acc__dl { margin: 0; display: grid; gap: 0; }
+  .acc__dl > div { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--line-dark); }
+  .acc__dl dt { font-family: var(--font-display); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gray); }
+  .acc__dl dd { margin: 0; }
+  .acc__w dt { color: var(--ug); }
+  @media (max-width: 40rem) { .acc__dl > div { grid-template-columns: 1fr; gap: 0.3rem; } }
+
+  /* ---------- campaign map ---------- */
+  .cmp { display: grid; gap: 1.5rem; align-items: start; }
+  @media (min-width: 62rem) { .cmp { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 2.5rem; } .cmp__map { position: sticky; top: calc(var(--header-h) + 1rem); } }
+  .cmp__map { margin: 0; }
+  .map { display: block; width: 100%; height: auto; max-height: calc(100vh - var(--header-h) - 7rem); background: #0d0f10; border: 1px solid var(--line-dark); }
+  @media (max-width: 61.99rem) { .map { max-height: 70vh; } }
+  .map__bg { fill: #0d0f10; }
+  .map { --z: 1; }
+  .ctry { fill: #1b1c1c; stroke: #3b3b38; stroke-width: calc(0.8px / var(--z)); stroke-linejoin: round; transition: stroke 0.4s, fill 0.4s; }
+  .ctry--UGA, .ctry--TZA { fill: #252625; stroke: #5d5d58; stroke-width: calc(1.1px / var(--z)); }
+  .lake { fill: #12283a; stroke: #20425b; stroke-width: calc(0.6px / var(--z)); }
+  .river { fill: none; stroke: #2b5674; stroke-width: calc(1.1px / var(--z)); stroke-linejoin: round; stroke-linecap: round; }
+  .river--kagera { stroke: #4b8fbd; stroke-width: calc(1.8px / var(--z)); }
+  .salient { fill: url(#hatch); stroke: var(--tz); stroke-width: calc(1.2px / var(--z)); stroke-dasharray: calc(3px / var(--z)) calc(2px / var(--z)); opacity: 0; transition: opacity 0.6s; }
+  .lab { font-family: var(--font-display); fill: #8d8d87; pointer-events: none; }
+  .lab--c { font-weight: 800; font-size: 17px; letter-spacing: 0.22em; fill: #9b9b95; text-anchor: middle; }
+  .lab--n { font-weight: 700; font-size: 11px; letter-spacing: 0.18em; fill: #6f6f6a; }
+  .lab--s { font-size: 9.5px; fill: #6f6f6a; }
+  .lab--w { font-style: italic; font-size: 13px; fill: #5f8fb2; text-anchor: middle; }
+  .lab--r { font-style: italic; font-size: 10px; fill: #5f8fb2; }
+  .lab--sal { font-weight: 700; font-size: 10px; fill: var(--tz); opacity: 0; transition: opacity 0.6s; text-anchor: middle; }
+  .arr { fill: none; stroke-width: calc(2.8px / var(--z)); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s var(--ease), opacity 0.5s; }
+  .arr--tz { stroke: var(--tz); }
+  .arr--ug { stroke: var(--ug); stroke-dasharray: 0.02 0.012; }
+  .pl__ring { fill: none; stroke: var(--paper); stroke-width: 1.4; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .pl__dot { fill: var(--paper); stroke: #0d0f10; stroke-width: 1.4; }
+  .pl__t { font-family: var(--font-display); font-weight: 700; font-size: 11.5px; fill: var(--paper); paint-order: stroke; stroke: #0d0f10; stroke-width: 3.2px; stroke-linejoin: round; }
+  .offmap { opacity: 0; transition: opacity 0.5s; }
+  .offmap__t { font-family: var(--font-display); font-weight: 700; font-size: 12px; fill: var(--rebel); }
+  .offmap__s { font-size: 10px; fill: var(--gray); }
+  .map__scale line { stroke: #8d8d87; stroke-width: 1.2; }
+  .map__scale text, .map__north text { font-size: 10px; fill: #8d8d87; font-family: var(--font-display); }
+  .map__north path { fill: #8d8d87; }
+  /* Without scripting the map shows the whole campaign. */
+  .map[data-step='0'] .salient, .map[data-step='0'] .lab--sal { opacity: 1; }
+  /* With scripting, the page script sets the states below. */
+  :global(.map.is-live .pl) { opacity: 0; transition: opacity 0.5s; }
+  :global(.map.is-live .pl.is-past) { opacity: 0.55; }
+  :global(.map.is-live .pl.is-past .pl__t) { font-weight: 600; font-size: 10px; }
+  :global(.map.is-live .pl.is-now) { opacity: 1; }
+  :global(.map.is-live .pl.is-now .pl__dot) { fill: var(--brand); }
+  :global(.map.is-live .pl.is-now .pl__ring) { animation: kw-pulse 1.8s ease-out infinite; stroke: var(--brand); }
+  :global(.map.is-live .arr) { opacity: 0; stroke-dashoffset: 1; }
+  :global(.map.is-live .arr.is-on) { opacity: 1; stroke-dashoffset: 0; }
+  :global(.map.is-live .arr--ug.is-on) { stroke-dasharray: 0.02 0.012; }
+  :global(.map.is-live.show-salient .salient), :global(.map.is-live.show-salient .lab--sal) { opacity: 1; }
+  :global(.map.is-live.show-offmap .offmap) { opacity: 1; }
+  :global(.map.is-live.show-border .ctry--SDS) { stroke: var(--brand); stroke-width: calc(2.2px / var(--z)); fill: #2a211b; }
+  @keyframes kw-pulse { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(2.1); opacity: 0; } }
+  .cmp__cap { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; margin-top: 0.7rem; font-size: 0.8rem; color: var(--gray); }
+  .key { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .key i { display: inline-block; width: 1.4rem; height: 0.5rem; }
+  .key__tz { background: var(--tz); height: 3px !important; }
+  .key__ug { background: repeating-linear-gradient(90deg, var(--ug) 0 5px, transparent 5px 8px); height: 3px !important; }
+  .key__sal { background: repeating-linear-gradient(45deg, rgba(237, 125, 62, 0.8) 0 2px, rgba(237, 125, 62, 0.2) 2px 5px); height: 0.8rem !important; }
+  .cmp__note { flex-basis: 100%; }
+  .cmp__ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+  .ctrl { appearance: none; cursor: pointer; min-width: 3rem; min-height: 3rem; padding: 0 0.9rem; border: 1px solid var(--line-dark); background: var(--charcoal); color: var(--paper); font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+  .ctrl:hover { border-color: var(--brand); }
+  .ctrl--zoom { font-size: 0.85rem; }
+  .ctrl--play[aria-pressed='true'], .ctrl--zoom[aria-pressed='true'] { background: var(--brand); color: var(--black); border-color: var(--brand); }
+  .ctrl__range { flex: 1 1 8rem; display: flex; align-items: center; min-height: 3rem; }
+  .ctrl__range input { width: 100%; accent-color: var(--brand); min-height: 2rem; }
+  .ctrl__pos { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--brand); }
+  .phases { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 1rem; }
+  .phases span { font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.3rem 0.55rem; border: 1px solid var(--line-dark); color: var(--gray); }
+  .phases span.is-on { border-color: var(--brand); color: var(--brand); }
+  .ksteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .kstep { padding: 1.2rem 0; border-top: 1px solid var(--line-dark); }
+  .step__d { margin: 0 0 0.4rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-family: var(--font-display); font-weight: 700; color: var(--paper); font-size: 0.95rem; }
+  .step__n { color: var(--brand); font-variant-numeric: tabular-nums; }
+  .step__t { margin: 0 0 0.5rem; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.4rem, 2.6vw, 2rem); line-height: 1.05; }
+  .step__x { margin: 0; font-size: 1.02rem; }
+  .step__off { margin: 0.6rem 0 0; color: var(--rebel); font-size: 0.9rem; }
+  .side { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.18rem 0.45rem; border: 1px solid currentColor; }
+  .side--tz { color: var(--tz); } .side--ug { color: var(--ug); } .side--rebel { color: var(--rebel); } .side--other { color: var(--other); }
+  /* With scripting: one step card at a time. */
+  :global(.cmp.is-live .kstep) { display: none; border-top: 2px solid var(--brand); padding-top: 1.2rem; }
+  :global(.cmp.is-live .kstep.is-now) { display: block; animation: kw-in 0.45s var(--ease); }
+  @keyframes kw-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- filters ---------- */
+  .filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.4rem; }
+  .filters button { appearance: none; cursor: pointer; font-family: var(--font-display); font-weight: 700; font-size: 0.88rem; padding: 0.65rem 0.95rem; min-height: 2.75rem; background: transparent; color: var(--paper); border: 1px solid var(--line-dark); }
+  .filters button:hover { border-color: var(--brand); }
+  .filters button[aria-pressed='true'] { background: var(--paper); color: var(--black); border-color: var(--paper); }
+
+  /* ---------- timeline ---------- */
+  .tl { list-style: none; margin: 0; padding: 0 0 0 1.2rem; border-left: 2px solid var(--line-dark); display: grid; gap: 0; max-width: 60rem; }
+  .tl__i { position: relative; display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; padding: 0.9rem 0; }
+  .tl__i::before { content: ''; position: absolute; left: calc(-1.2rem - 6px); top: 1.25rem; width: 10px; height: 10px; border-radius: 50%; background: var(--gray); }
+  .tl__i--war::before { background: var(--brand); }
+  .tl__i--after::before { background: var(--ug); }
+  .tl__d { font-family: var(--font-display); font-weight: 800; color: var(--paper); font-variant-numeric: tabular-nums; }
+  .tl__i--war .tl__d { color: var(--brand); }
+  .tl__t { margin: 0; font-size: 1.02rem; }
+  .tl__i .srcline { margin-top: 0.25rem; }
+  @media (max-width: 36rem) { .tl__i { grid-template-columns: 1fr; gap: 0.2rem; } }
+
+  /* ---------- people ---------- */
+  .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  .person { display: grid; grid-template-columns: 3.4rem 1fr; gap: 1rem; padding: 1.2rem; border: 1px solid var(--line-dark); background: var(--charcoal); align-content: start; }
+  .person__m { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 50%; font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; color: var(--black); background: var(--tz); }
+  .person--ug .person__m { background: var(--ug); } .person--rebel .person__m { background: var(--rebel); } .person--other .person__m { background: var(--other); }
+  .person__n { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; line-height: 1.15; }
+  .person__r { margin: 0.2rem 0 0.5rem; font-size: 0.88rem; color: var(--gray); }
+  .person__s { white-space: nowrap; }
+  .person__x { margin: 0; font-size: 0.96rem; }
+
+  /* ---------- consequences ---------- */
+  .cq { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+  .cq li { padding: 1.2rem; border-top: 2px solid var(--brand); background: rgba(10, 10, 10, 0.45); }
+  .cq h4 { margin: 0 0 0.4rem; font-family: var(--font-display); font-size: 1.15rem; }
+  .cq p { margin: 0; }
+  .loss__h { margin-top: 3rem; }
+  .loss__i { margin: -0.4rem 0 1rem; max-width: 52rem; }
+  .loss { display: grid; border-top: 1px solid var(--line-dark); }
+  .loss__r { display: grid; grid-template-columns: 14rem 12rem 1fr; gap: 1rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line-dark); align-items: start; }
+  .loss__r--h { font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gray); }
+  .loss__g { font-weight: 700; }
+  .loss__f { font-family: var(--font-display); font-weight: 800; color: var(--brand); font-size: 1.1rem; }
+  .loss__n .srcline { margin-top: 0.25rem; }
+  @media (max-width: 52rem) { .loss__r { grid-template-columns: 1fr; gap: 0.2rem; } .loss__r--h { display: none; } }
+
+  /* ---------- historians ---------- */
+  .views { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .views li { padding: 1.1rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
+  .views p { margin: 0; }
+  .views__w { font-family: var(--font-display); font-weight: 700; color: var(--brand); margin-bottom: 0.4rem !important; font-size: 0.95rem; }
+  .jw__i { margin: -0.4rem 0 1rem; max-width: 52rem; }
+  .quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+  .q { padding: 1.3rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
+  .q blockquote { margin: 0; }
+  .q blockquote p { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; line-height: 1.3; }
+  .q__w { margin: 0.7rem 0 0; font-size: 0.88rem; color: var(--gray); }
+
+  /* ---------- quiz ---------- */
+  .qz__score { position: sticky; top: calc(var(--header-h) + 0.5rem); z-index: 5; margin: 0 0 1rem; padding: 0.7rem 1rem; background: var(--black); border: 1px solid var(--line-dark); font-family: var(--font-display); font-weight: 700; display: inline-block; }
+  .qz__score b { color: var(--brand); }
+  .qz__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem; max-width: 52rem; }
+  .qq fieldset { margin: 0; padding: 1.3rem; border: 1px solid var(--line-dark); background: rgba(10, 10, 10, 0.45); min-width: 0; }
+  .qq legend { display: contents; }
+  .qq__n { font-family: var(--font-display); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brand); }
+  .qq__lv { margin-left: 0.5rem; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gray); border: 1px solid var(--line-dark); padding: 0.1rem 0.4rem; }
+  .qq__q { display: block; margin: 0.5rem 0 0.9rem; font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; line-height: 1.2; }
+  .qq__opts { display: grid; gap: 0.5rem; }
+  .opt { display: flex; gap: 0.75rem; align-items: center; min-height: 3rem; padding: 0.6rem 0.85rem; border: 1px solid var(--line-dark); cursor: pointer; }
+  .opt:hover { border-color: var(--brand); }
+  .opt input { width: 1.15rem; height: 1.15rem; accent-color: var(--brand); flex: none; }
+  .opt:has(input:checked) { border-color: var(--paper); }
+  :global(.opt.is-right) { border-color: #6fcf97 !important; background: rgba(111, 207, 151, 0.1); }
+  :global(.opt.is-wrong) { border-color: #eb8a8a !important; background: rgba(235, 138, 138, 0.1); }
+  .qq__check { margin-top: 0.9rem; }
+  .qq__fb { margin-top: 0.9rem; padding: 0.9rem 1rem; border-left: 3px solid var(--brand); background: rgba(237, 125, 62, 0.07); }
+  :global(.qq__fb .res) { display: block; font-family: var(--font-display); font-weight: 800; margin-bottom: 0.3rem; }
+  :global(.qq__fb .res--ok) { color: #6fcf97; } :global(.qq__fb .res--no) { color: #eb8a8a; }
+  :global(.qq__fb a) { color: var(--brand); }
+  :global(.js) .qq__nojs { display: none; }
+  .qz__end { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+  .qz__res { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--step-2); }
+  .btn--sm { padding: 0.6rem 0.9rem; font-size: 0.85rem; }
+
+  /* ---------- classroom ---------- */
+  .disc { padding: 1.3rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
+  .disc ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.7rem; }
+  .tag-l { display: inline-block; margin: 0 0 1rem; padding: 0.35rem 0.6rem; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; background: var(--brand); color: var(--black); }
+  .tag-l--u { background: var(--ug); }
+  .cite { display: grid; gap: 0.6rem; justify-items: start; padding: 1.2rem; margin-top: 1.6rem; background: var(--charcoal); border: 1px solid var(--line-dark); max-width: 60rem; }
+  .cite__k { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .cite__t { margin: 0; }
+  .cite__msg { font-size: 0.85rem; color: var(--gray); min-height: 1.2em; }
+  .cite__n { margin: 0; font-size: 0.85rem; color: var(--gray); }
+  .work { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; padding: 1.3rem; border: 1px solid var(--brand); max-width: 60rem; }
+  .work p { margin: 0; max-width: 40rem; }
+
+  /* ---------- sources ---------- */
+  .method { display: grid; gap: 0.8rem; max-width: 60rem; }
+  .method p { margin: 0; }
+  .method a { color: var(--brand); }
+  .biblio { margin: 1.6rem 0; max-width: 60rem; border-top: 1px solid var(--line-dark); padding-top: 0.6rem; }
+  .biblio ol { margin: 0.6rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.45rem; font-size: 0.9rem; color: var(--gray); }
+  .biblio b { color: var(--paper); font-weight: 700; margin-right: 0.3rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .arr, .salient, .lab--sal, .offmap { transition: none; }
+    :global(.map.is-live .pl.is-now .pl__ring) { animation: none; opacity: 0.8; transform: scale(1.4); }
+    :global(.cmp.is-live .kstep.is-now) { animation: none; }
+  }
+</style>

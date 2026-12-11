@@ -1,0 +1,109 @@
+---
+/**
+ * African Intelligence: Learn — the landing page for Native Media's interactive history lessons.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
+import map from '../../data/learn/kagera-map.json';
+import { steps, quiz, people } from '../../data/learn/kagera-war';
+
+const { width: W, height: H } = map;
+const principles = [
+  { n: '01', t: 'Every point is sourced', x: 'Each fact names the published history it comes from, so students can follow it to the original.' },
+  { n: '02', t: 'Disagreements are shown', x: 'Where historians or witnesses disagree, we mark it and show both sides instead of picking one.' },
+  { n: '03', t: 'Built to explore', x: 'Maps you can step through, timelines you can filter, people to meet and a quiz to test what you learned.' },
+  { n: '04', t: 'Reviewed by historians', x: 'Every lesson is checked by a historian. Lessons still under review say so clearly.' },
+];
+const ideas = ['The Maji Maji War, 1905–1907', 'The Battle of Adwa, 1896', 'Dar es Salaam, capital of African liberation', 'The Arusha Declaration, 1967', 'The Union of Tanganyika and Zanzibar, 1964', 'Great Zimbabwe'];
+---
+<BaseLayout title="African Intelligence: Learn | Interactive African history | Native Media"
+  description="African Intelligence: Learn is Native Media’s home for interactive history lessons for secondary school and university students. Start with the Kagera War, 1978–1979.">
+  <PageHero eyebrow="What we do · African Intelligence" title="African Intelligence: Learn"
+    lede="Interactive lessons on African history for secondary school students, university students and anyone curious. We turn the best published histories into experiences you can explore: maps, timelines, people, sources and quizzes."
+    crumbs={[{ label: 'Home', href: '/' }, { label: 'What We Do', href: '/what-we-do' }, { label: 'African Intelligence: Learn' }]}>
+    <a class="btn" href="/learn/kagera-war">Start with the Kagera War <span aria-hidden="true">→</span></a>
+  </PageHero>
+
+  <section class="section theme-dark lesson-sec" aria-labelledby="l-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Lesson 01 · Now available</p><h2 id="l-t">The Kagera War, 1978–1979.</h2></div>
+      <a class="lesson" href="/learn/kagera-war">
+        <div class="lesson__map" aria-hidden="true">
+          <svg viewBox={`0 0 ${W} ${H}`}>
+            <rect width={W} height={H} fill="#0d0f10"></rect>
+            {map.countries.map((c) => <path d={c.d} class:list={['c', { 'c--key': c.id === 'UGA' || c.id === 'TZA' }]}></path>)}
+            {map.lakes.map((l) => <path d={l.d} class="lk"></path>)}
+            {map.rivers.map((r) => <path d={r.d} class="rv"></path>)}
+            <path d={map.salient} class="sal"></path>
+          </svg>
+        </div>
+        <div class="lesson__text">
+          <p class="lesson__k">Uganda–Tanzania · Interactive history</p>
+          <h3 class="lesson__t">How a border invasion led to the fall of Idi Amin.</h3>
+          <p class="muted">In October 1978 Ugandan troops invaded north-western Tanzania. Eight months later Amin had fled. Follow the war across {steps.length} steps on an animated map, weigh five competing accounts of how it began, meet {people.length} key people, and test yourself with {quiz.length} questions.</p>
+          <ul class="lesson__tags"><li>Secondary school</li><li>University</li><li>About 30–45 minutes</li><li class="rev">Historian review in progress</li></ul>
+          <span class="arrow-link">Open the lesson <span aria-hidden="true">→</span></span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <section class="section theme-light" aria-labelledby="p-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">How we make lessons</p><h2 id="p-t">History you can check.</h2>
+        <p class="lede">African Intelligence tells the stories shaping Africa today. Learn adds the stories that shaped it, made for classrooms and for anyone who wants to understand the continent better.</p></div>
+      <ol class="pr">{principles.map((p) => <li><span class="pr__n">{p.n}</span><h3>{p.t}</h3><p>{p.x}</p></li>)}</ol>
+    </div>
+  </section>
+
+  <section class="section theme-dark" aria-labelledby="n-t">
+    <div class="wrap next">
+      <div>
+        <p class="eyebrow">What could come next</p>
+        <h2 id="n-t">Stories we are exploring.</h2>
+        <p class="lede">These are ideas, not promises. Tell us which you would use, or which story your students need.</p>
+        <ul class="ideas">{ideas.map((i) => <li>{i}</li>)}</ul>
+      </div>
+      <div class="next__cta">
+        <h3>Teachers, schools and historians</h3>
+        <p class="muted">We would like to hear how you use these lessons, and to work with historians who can review them before they reach classrooms.</p>
+        <a class="btn" href="/contact/general-inquiries">Get in touch <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .lesson-sec { border-bottom: 1px solid var(--line-dark); }
+  .lesson { display: grid; gap: 0; text-decoration: none; color: inherit; border: 1px solid var(--line-dark); background: var(--charcoal); transition: border-color 0.25s var(--ease); }
+  .lesson:hover, .lesson:focus-visible { border-color: var(--brand); }
+  @media (min-width: 52rem) { .lesson { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } }
+  .lesson__map { background: #0d0f10; border-bottom: 1px solid var(--line-dark); }
+  @media (min-width: 52rem) { .lesson__map { border-bottom: 0; border-right: 1px solid var(--line-dark); } }
+  .lesson__map svg { display: block; width: 100%; height: auto; max-height: 26rem; }
+  .c { fill: #1b1c1c; stroke: #3b3b38; stroke-width: 0.8; }
+  .c--key { fill: #252625; stroke: #5d5d58; stroke-width: 1.1; }
+  .lk { fill: #12283a; }
+  .rv { fill: none; stroke: #2b5674; stroke-width: 1.2; }
+  .sal { fill: rgba(237, 125, 62, 0.55); stroke: #ed7d3e; stroke-width: 1.4; }
+  .lesson__text { display: grid; gap: 1rem; align-content: center; padding: clamp(1.4rem, 4vw, 3rem); }
+  .lesson__k { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .lesson__t { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1.02; letter-spacing: -0.01em; }
+  .lesson__text p { margin: 0; }
+  .lesson__tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .lesson__tags li { font-family: var(--font-display); font-weight: 600; font-size: 0.8rem; padding: 0.35rem 0.75rem; border: 1px solid var(--line-dark); border-radius: 999px; }
+  .lesson__tags .rev { border-color: #d6c26e; color: #d6c26e; }
+  .pr { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .pr li { display: grid; gap: 0.5rem; align-content: start; padding-top: 1rem; border-top: 2px solid var(--brand); }
+  .pr__n { font-family: var(--font-display); font-weight: 800; color: var(--brand-ink); }
+  .pr h3 { margin: 0; font-size: 1.25rem; }
+  .pr p { margin: 0; color: var(--gray-ink); }
+  .next { display: grid; gap: 2.5rem; align-items: start; }
+  @media (min-width: 52rem) { .next { grid-template-columns: 1.3fr 1fr; gap: 4rem; } }
+  .next > div:first-child { display: grid; gap: 1rem; }
+  .ideas { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .ideas li { font-family: var(--font-display); font-weight: 600; font-size: 0.9rem; padding: 0.5rem 0.9rem; border: 1px dashed var(--line-dark); }
+  .next__cta { display: grid; gap: 1rem; justify-items: start; padding: 1.5rem; border: 1px solid var(--brand); }
+  .next__cta h3 { margin: 0; font-size: 1.3rem; }
+  .next__cta p { margin: 0; }
+</style>

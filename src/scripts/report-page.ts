@@ -190,3 +190,5 @@ if (root) {
     window.addEventListener('resize', () => { clearTimeout(t); t = window.setTimeout(draw, 200); });
   }
 }
+
+export {};

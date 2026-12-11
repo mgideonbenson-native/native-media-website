@@ -146,6 +146,13 @@ const disciplines = ['Narrative engineering', 'Research & publications', 'Africa
         </div>
       </div>}
     </div>
+    <div class="wrap">
+      <a class="learn-strip reveal" href="/learn/kagera-war">
+        <span class="tag tag--brand">New · African Intelligence: Learn</span>
+        <span class="learn-strip__t">The Kagera War, 1978–1979: an interactive history lesson for students</span>
+        <span class="learn-strip__a" aria-hidden="true">→</span>
+      </a>
+    </div>
   </section>
 
   <!-- 10. TRAINING & MENTORSHIP -->
@@ -254,6 +261,10 @@ const disciplines = ['Narrative engineering', 'Research & publications', 'Africa
   .more { margin-top: 2.5rem; }
 
   /* AFRICAN INTELLIGENCE */
+  .learn-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; margin-top: clamp(2.5rem, 5vw, 4rem); padding: 1.2rem 1.4rem; border: 1px solid var(--line-dark); text-decoration: none; color: var(--paper); transition: border-color 0.25s var(--ease); }
+  .learn-strip:hover, .learn-strip:focus-visible { border-color: var(--brand); }
+  .learn-strip__t { flex: 1 1 18rem; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; }
+  .learn-strip__a { color: var(--brand); font-size: 1.3rem; }
   .ai { background: radial-gradient(60rem 30rem at 85% 0%, rgba(237, 125, 62, 0.16), transparent 60%), var(--black); border-top: 1px solid var(--line-dark); }
   .ai__grid { display: grid; gap: 3rem; align-items: center; }
   .ai__copy { display: grid; gap: 1.4rem; }

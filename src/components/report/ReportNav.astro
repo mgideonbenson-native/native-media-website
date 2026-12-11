@@ -3,13 +3,13 @@
  * Report navigation: a numbered rail on wide screens, a "Contents" drawer on smaller ones,
  * plus back-to-top, share and download. Section state comes from the page script (data-rp-*).
  */
-interface Props { sections: { id: string; label: string }[]; pdf: string; pdfName: string; pdfLabel?: string }
-const { sections, pdf, pdfName, pdfLabel = 'Download the original (PDF)' } = Astro.props;
-// A PDF on another site opens in a new tab; one we host downloads.
-const external = /^https?:/.test(pdf);
+interface Props { sections: { id: string; label: string }[]; pdf?: string; pdfName?: string; pdfLabel?: string; shareLabel?: string; navLabel?: string }
+const { sections, pdf, pdfName, pdfLabel = 'Download the original (PDF)', shareLabel = 'Share this report', navLabel = 'Report' } = Astro.props;
+// A PDF on another site opens in a new tab; one we host downloads. Pages without a PDF show no download button.
+const external = !!pdf && /^https?:/.test(pdf);
 const pad = (n: number) => String(n).padStart(2, '0');
 ---
-<nav class="rail" aria-label="Report sections" data-rp-rail>
+<nav class="rail" aria-label={`${navLabel} sections`} data-rp-rail>
   <ol>
     {sections.map((s, i) => <li><a href={`#${s.id}`} data-rp-link={s.id}><span class="rail__n">{pad(i + 1)}</span><span class="rail__l">{s.label}</span></a></li>)}
   </ol>
@@ -21,14 +21,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
   <button type="button" class="dock__top" data-rp-top aria-label="Back to top"><span aria-hidden="true">↑</span></button>
 </div>
 
-<dialog class="drawer" data-rp-drawer aria-label="Report contents">
+<dialog class="drawer" data-rp-drawer aria-label={`${navLabel} contents`}>
   <div class="drawer__head"><p class="eyebrow">Contents</p><button type="button" class="drawer__x" data-rp-close aria-label="Close contents">✕</button></div>
   <ol class="drawer__list">
     {sections.map((s, i) => <li><a href={`#${s.id}`} data-rp-link={s.id} data-rp-close><span>{pad(i + 1)}</span>{s.label}</a></li>)}
   </ol>
   <div class="drawer__actions">
-    <button type="button" class="btn btn--ghost" data-rp-share>Share this report</button>
-    {external ? <a class="btn btn--ghost" href={pdf} target="_blank" rel="noopener noreferrer">{pdfLabel} <span aria-hidden="true">↗</span></a> : <a class="btn btn--ghost" href={pdf} download={pdfName}>{pdfLabel}</a>}
+    <button type="button" class="btn btn--ghost" data-rp-share>{shareLabel}</button>
+    {!pdf ? null : external ? <a class="btn btn--ghost" href={pdf} target="_blank" rel="noopener noreferrer">{pdfLabel} <span aria-hidden="true">↗</span></a> : <a class="btn btn--ghost" href={pdf} download={pdfName}>{pdfLabel}</a>}
     <p class="drawer__msg" data-rp-share-msg role="status" aria-live="polite"></p>
   </div>
 </dialog>
