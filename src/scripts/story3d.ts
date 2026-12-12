@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 type Cam = { at: [number, number]; dist: number; az: number; tilt: number };
-type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; h?: Float32Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number; ex?: number };
+type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; h?: Float32Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number; ex?: number; base?: number };
 
 const root = document.querySelector<HTMLElement>('[data-story]');
 const host = root?.querySelector<HTMLElement>('[data-three]');
@@ -97,11 +97,24 @@ if (root && host) {
     const { nx, ny } = G; const d = G.data!; const h = new Float32Array(nx * ny);
     if (G.ex === undefined) { for (let k = 0; k < d.length; k++) h[k] = dec(d[k]) * EX; G.h = h; return; }
     // own exaggeration: measured from the grid's mean height, blended into the coarser terrain over the outer 15%
-    let sum = 0, n = 0; for (let k = 0; k < d.length; k++) if (d[k]) { sum += dec(d[k]); n++; } const base = n ? sum / n : 0;
+    let sum = 0, n = 0; for (let k = 0; k < d.length; k++) if (d[k]) { sum += dec(d[k]); n++; }
+    // the blend runs inside the coarser grid's cells that lie wholly within this grid (the hole cut in the coarser mesh);
+    // outside that hole this grid follows the coarser terrain exactly, so the two meshes never part
+    const cx = (G.lon0 + G.lon1) / 2, cy = (G.lat0 + G.lat1) / 2;
+    const P = grids.slice(0, gi).reverse().find((F) => cx >= F.lon0 && cx <= F.lon1 && cy >= F.lat0 && cy <= F.lat1);
+    let h0 = G.lon0, h1 = G.lon1, v0 = G.lat0, v1 = G.lat1;
+    if (P) {
+      const dx = (P.lon1 - P.lon0) / (P.nx - 1), dy = (P.lat1 - P.lat0) / (P.ny - 1);
+      h0 = P.lon0 + Math.ceil((G.lon0 - P.lon0) / dx - 1e-6) * dx; h1 = P.lon0 + Math.floor((G.lon1 - P.lon0) / dx + 1e-6) * dx;
+      v1 = P.lat1 - Math.ceil((P.lat1 - G.lat1) / dy - 1e-6) * dy; v0 = P.lat1 - Math.floor((P.lat1 - G.lat0) / dy + 1e-6) * dy;
+    }
+    // inside a coarser grid with the same kind of exaggeration, share its base height so the two surfaces agree
+    const base = P?.ex !== undefined && P.base !== undefined ? P.base : n ? sum / n : 0; G.base = base;
+    const rampW = Math.min(G.lon1 - G.lon0, G.lat1 - G.lat0) * 0.15;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i; const lon = G.lon0 + (i / (nx - 1)) * (G.lon1 - G.lon0), lat = G.lat1 - (j / (ny - 1)) * (G.lat1 - G.lat0);
-      const own = base * EX + (dec(d[k]) - base) * G.ex; const edge = Math.min(i, nx - 1 - i, j, ny - 1 - j) / (Math.min(nx, ny) * 0.15);
-      const w = Math.min(1, edge); const s2 = w * w * (3 - 2 * w); const under = elevAt(lon, lat, gi);
+      const own = base * EX + (dec(d[k]) - base) * G.ex; const edge = Math.min(lon - h0, h1 - lon, lat - v0, v1 - lat) / rampW;
+      const w = Math.max(0, Math.min(1, edge)); const s2 = w * w * (3 - 2 * w); const under = elevAt(lon, lat, gi);
       h[k] = gi > 0 ? under + (own - under) * s2 : own;
     }
     G.h = h;
@@ -133,7 +146,7 @@ if (root && host) {
     const idx = new Uint32Array((nx - 1) * (ny - 1) * 6); let p = 0;
     // finer grids with their own exaggeration: the cells fully under them are left out of a second index, used while they show
     const over = grids.slice(order + 1).filter((F) => F.ex !== undefined); const holed: number[] = [];
-    const inside = (lon: number, lat: number) => over.some((F) => lon > F.lon0 && lon < F.lon1 && lat > F.lat0 && lat < F.lat1);
+    const e = 1e-7; const inside = (lon: number, lat: number) => over.some((F) => lon >= F.lon0 - e && lon <= F.lon1 + e && lat >= F.lat0 - e && lat <= F.lat1 + e);
     const la = (u: number) => G.lon0 + (u / (nx - 1)) * (G.lon1 - G.lon0), lt = (u: number) => G.lat1 - (u / (ny - 1)) * (G.lat1 - G.lat0);
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
       const a = j * nx + i, b = a + 1, cc = a + nx, dd = cc + 1; idx.set([a, cc, b, b, cc, dd], p); p += 6;
@@ -143,7 +156,7 @@ if (root && host) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, polygonOffset: order === 0, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, polygonOffset: order === 0 || over.length > 0, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
     if (G.tex) {
       mat.color.set('#000'); // dark until the image arrives, so the plain ramp never flashes
       new THREE.TextureLoader().load(G.tex, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.color.set('#fff'); mat.needsUpdate = true; });
