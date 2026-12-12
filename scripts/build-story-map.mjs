@@ -53,6 +53,19 @@ const PRESETS = {
     // Coarser detail near (map units): the frame is large.
     tol: [2.2, 16],
   },
+  africa: {
+    // The story picker on /learn: the whole of Africa (Tanzania's stories are zoomed into on the page).
+    out: 'src/data/learn/africa-map.json',
+    frame: { lon0: -19.0, lon1: 53.0, lat0: -35.5, lat1: 38.5 },
+    near: { lon0: -20, lon1: 54, lat0: -36, lat1: 39 },
+    continents: ['Africa'],
+    extra: ['YEM', 'OMN', 'SAU', 'ARE', 'QAT', 'KWT', 'BHR', 'JOR', 'ISR', 'PSE', 'LBN', 'SYR', 'IRQ', 'IRN', 'TUR', 'CYP', 'ESP', 'PRT', 'ITA', 'GRC', 'FRA', 'MLT'],
+    rivers: ['Nile', 'Congo', 'Niger', 'Zambezi', 'Kagera', 'Rufiji', 'Ruvuma'],
+    exclude: [],
+    tol: [4.5, 18],
+    lakeRank: 3, // only the larger lakes
+    prec: 0, // whole map units (about 1 km) are plenty at this scale
+  },
   tanzania: {
     // The story picker on /learn: Tanzania and its neighbours only.
     out: 'src/data/learn/tanzania-map.json',
@@ -74,7 +87,8 @@ const B = C.frame; const K = 100;
 const W = Math.round((B.lon1 - B.lon0) * K); const H = Math.round((B.lat1 - B.lat0) * K);
 const N = C.near;
 const near = ([lon, lat]) => lon > N.lon0 && lon < N.lon1 && lat > N.lat0 && lat < N.lat1;
-const xy = ([lon, lat]) => [+((lon - B.lon0) * K).toFixed(1), +((B.lat1 - lat) * K).toFixed(1)];
+const P = C.prec ?? 1; // decimals kept in map units
+const xy = ([lon, lat]) => [+((lon - B.lon0) * K).toFixed(P), +((B.lat1 - lat) * K).toFixed(P)];
 const ringPath = (ring, close = true) => {
   const pts = [];
   for (const c of ring) { const p = xy(c); const l = pts[pts.length - 1]; const tol = near(c) ? (C.tol ? C.tol[0] : 0.6) : (C.tol ? C.tol[1] : 16); if (!l || Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) > tol) pts.push(p); }
@@ -99,7 +113,7 @@ for (const f of read('ne_10m_lakes.geojson').features) {
   const ps = polys(f.geometry);
   const isNear = ps.some((p) => p[0].some(near));
   const big = !C.clip && f.properties.scalerank === 0 && ps.some((p) => p[0].some(([lon, lat]) => lon > -20 && lon < 55 && lat > -36 && lat < 60));
-  if (!(isNear && (f.properties.scalerank ?? 9) <= 8) && !big) continue;
+  if (!(isNear && (f.properties.scalerank ?? 9) <= (C.lakeRank ?? 8)) && !big) continue;
   out.lakes.push({ name: f.properties.name || '', d: ps.map((p) => ringPath(p[0])).join('') });
 }
 for (const f of read('ne_10m_rivers_lake_centerlines.geojson').features) {

@@ -1,10 +1,11 @@
 ---
 /**
- * African Intelligence: Learn — the landing page. Visitors choose a story on an interactive map of Tanzania.
- * Stories: src/data/learn/stories.ts. Map: src/data/learn/tanzania-map.json (Natural Earth; scripts/build-story-map.mjs tanzania).
+ * African Intelligence: Learn — the landing page. Visitors choose a story on an interactive map of Africa.
+ * Tanzania's stories are grouped into one pin; tapping it zooms the map into Tanzania (and "All of Africa" zooms back out).
+ * Stories: src/data/learn/stories.ts. Map: src/data/learn/africa-map.json (Natural Earth; scripts/build-story-map.mjs africa).
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import map from '../../data/learn/tanzania-map.json';
+import map from '../../data/learn/africa-map.json';
 import { stories } from '../../data/learn/stories';
 
 const { width: W, height: H, bounds: B } = map;
@@ -19,7 +20,19 @@ const principles = [
   { n: '03', t: 'Built to explore', x: 'Short screens, animated maps and hands-on moments, in English and Kiswahili. A “Go deeper” guide is there for teachers.' },
   { n: '04', t: 'Reviewed by historians', x: 'Every story is checked by a historian. Stories still under review say so clearly.' },
 ];
-const beyond = ['Great Zimbabwe', 'Mansa Musa and the Mali Empire'];
+const beyond: string[] = [];
+const tz = stories.filter((s) => s.iso === 'TZA');
+const liveIso = new Set(live.map((s) => s.iso)); const ideaIso = new Set(ideas.map((s) => s.iso));
+// the two views, as SVG viewBoxes in map units (100 per degree)
+const VIEW_AF = [0, 0, W, H];
+const VIEW_TZ = [px(28.8), py(-0.6), 1240, 1160];
+const TZ_C = { lon: 34.9, lat: -6.3 }; // where the Tanzania group sits on the Africa view
+const afLabels = [
+  { t: 'Atlantic Ocean', lon: -12, lat: 2, c: 'water' }, { t: 'Indian Ocean', lon: 47, lat: -12, c: 'water' },
+  { t: 'Mediterranean Sea', lon: 18, lat: 34.4, c: 'water' }, { t: 'Red Sea', lon: 38.5, lat: 20.5, c: 'water' },
+  { t: 'TANZANIA', lon: 34.9, lat: -8.9 }, { t: 'ETHIOPIA', lon: 39.5, lat: 8.2 }, { t: 'ZIMBABWE', lon: 29.8, lat: -18.6 }, { t: 'MALI', lon: -2.5, lat: 18.8 },
+  { t: 'SAHARA', lon: 8, lat: 24, c: 'faint' }, { t: 'CONGO BASIN', lon: 22, lat: -1, c: 'faint' },
+];
 const labels = [
   { t: 'TANZANIA', lon: 34.9, lat: -6.2, c: 'big' },
   { t: 'KENYA', lon: 38.6, lat: -1.3 }, { t: 'UGANDA', lon: 32.3, lat: -0.85 }, { t: 'RWANDA', lon: 29.9, lat: -1.95 },
@@ -30,33 +43,39 @@ const labels = [
 ];
 ---
 <BaseLayout title="African Intelligence: Learn | Interactive African history | Native Media"
-  description="Interactive stories from Tanzanian and African history, for students and anyone curious. Choose a story on the map: the Kagera War, the Maji Maji War, the Arusha Declaration, the Union, Dar es Salaam as capital of African liberation, the Battle of Adwa in 3D and more. In English and Kiswahili.">
+  description="Interactive stories from Tanzanian and African history, for students and anyone curious. Choose a story on the map of Africa: the Kagera War, the Maji Maji War, the Arusha Declaration, the Union, Dar es Salaam as capital of African liberation, the Battle of Adwa in 3D and more. In English and Kiswahili.">
   <section class="lx theme-dark" aria-labelledby="lx-h">
     <div class="wrap lx__in">
       <div class="lx__head">
         <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/what-we-do">What We Do</a></li><li><span aria-current="page">African Intelligence: Learn</span></li></ol></nav>
         <p class="eyebrow">What we do · African Intelligence</p>
         <h1 id="lx-h">African Intelligence: Learn</h1>
-        <p class="lede">Short interactive stories from Tanzanian and African history, in English and Kiswahili. Choose a story on the map.</p>
+        <p class="lede">Short interactive stories from Tanzanian and African history, in English and Kiswahili. Choose a story on the map of Africa; tap Tanzania to see its stories.</p>
       </div>
 
       <div class="lx__grid" data-lx>
-        <div class="lx__map">
-          <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" class="tzmap">
-            <rect width={W} height={H} class="tz-bg"></rect>
-            {map.countries.map((c) => <path d={c.d} class:list={['tz-c', { 'tz-c--tz': c.id === 'TZA' }]}></path>)}
-            {map.lakes.map((l) => <path d={l.d} class="tz-l"></path>)}
-            {map.rivers.map((r) => <path d={r.d} class="tz-r"></path>)}
-            {live.filter((s) => !s.beyond).map((s) => <circle cx={px(s.lon)} cy={py(s.lat)} r={(s.area ?? 1) * 100} class="tz-area" data-area={s.slug}></circle>)}
-            {labels.map((l) => <text x={px(l.lon)} y={py(l.lat)} class:list={['tz-t', l.c && `tz-t--${l.c}`]} text-anchor="middle">{l.t}</text>)}
+        <div class="lx__map" data-zoom="af" data-view-af={VIEW_AF.join(' ')} data-view-tz={VIEW_TZ.join(' ')} data-w={W} data-h={H}>
+          <svg viewBox={VIEW_AF.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden="true" class="tzmap" data-afmap>
+            <rect x="-2000" y="-2000" width={W + 4000} height={H + 4000} class="tz-bg"></rect>
+            {map.countries.map((c) => <path d={c.d} class:list={['tz-c', { 'tz-c--tz': c.id === 'TZA', 'tz-c--live': liveIso.has(c.id) && c.id !== 'TZA', 'tz-c--idea': ideaIso.has(c.id) && !liveIso.has(c.id) }]} vector-effect="non-scaling-stroke"></path>)}
+            {map.lakes.map((l) => <path d={l.d} class="tz-l" vector-effect="non-scaling-stroke"></path>)}
+            {map.rivers.map((r) => <path d={r.d} class="tz-r" vector-effect="non-scaling-stroke"></path>)}
+            {live.filter((s) => s.iso === 'TZA').map((s) => <circle cx={px(s.lon)} cy={py(s.lat)} r={(s.area ?? 1) * 100} class="tz-area" data-area={s.slug} vector-effect="non-scaling-stroke"></circle>)}
+            <g class="lab-af">{afLabels.map((l) => <text x={px(l.lon)} y={py(l.lat)} class:list={['tz-t', l.c && `tz-t--${l.c}`]} text-anchor="middle">{l.t}</text>)}</g>
+            <g class="lab-tz">{labels.map((l) => <text x={px(l.lon)} y={py(l.lat)} class:list={['tz-t', l.c && `tz-t--${l.c}`]} text-anchor="middle">{l.t}</text>)}</g>
           </svg>
+          <button type="button" class="pin pin--cluster" data-cluster data-x={px(TZ_C.lon)} data-y={py(TZ_C.lat)} style={`left:${pct(px(TZ_C.lon), W)};top:${pct(py(TZ_C.lat), H)}`} aria-pressed="false" aria-label={`Tanzania: ${tz.length} stories. Zoom in to choose one`}>
+            <span class="pin__dot" aria-hidden="true">{tz.length}</span>
+            <span class="pin__l">Tanzania<small>{tz.length} stories · tap to zoom in</small></span>
+          </button>
           {stories.map((s, i) => (
-            <button type="button" class:list={['pin', `pin--${s.status}`, { 'pin--left': px(s.lon) / W > 0.6, 'pin--beyond': s.beyond }]} style={s.beyond ? `left:${pct(Math.min(W * 0.8, Math.max(W * 0.2, px(s.lon))), W)};top:3.5%` : `left:${pct(px(s.lon), W)};top:${pct(py(s.lat), H)}`} data-pin-s={s.slug} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="lx-panel">
-              <span class="pin__dot" aria-hidden="true">{s.beyond && '↑'}</span>
-              <span class="pin__l">{s.title}<small>{s.beyond ? `${s.beyond} · ${s.years}` : s.status === 'live' ? s.years : 'Idea'}</small></span>
+            <button type="button" class:list={['pin', `pin--${s.status}`, { 'pin--tz': s.iso === 'TZA', 'pin--left': s.iso === 'TZA' ? px(s.lon) - VIEW_TZ[0] > VIEW_TZ[2] * 0.6 : px(s.lon) / W > 0.62 }]} style={`left:${pct(px(s.lon), W)};top:${pct(py(s.lat), H)}`} data-x={px(s.lon)} data-y={py(s.lat)} data-pin-s={s.slug} data-iso={s.iso} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="lx-panel">
+              <span class="pin__dot" aria-hidden="true"></span>
+              <span class="pin__l">{s.title}<small>{s.status === 'live' ? `${s.iso === 'TZA' ? '' : `${s.country} · `}${s.years}` : 'Idea'}</small></span>
             </button>
           ))}
-          <p class="lx__key"><span><i class="k k--live"></i> Story ready to explore</span>{ideas.length > 0 && <span><i class="k k--idea"></i> Idea we are exploring</span>}</p>
+          <button type="button" class="lx__back" data-back-af hidden>← All of Africa</button>
+          <p class="lx__key"><span><i class="k k--live"></i> Story ready to explore</span><span><i class="k k--cl">{tz.length}</i> Group of stories: tap to zoom in</span>{ideas.length > 0 && <span><i class="k k--idea"></i> Idea we are exploring</span>}</p>
         </div>
 
         <div class="lx__panel" id="lx-panel" aria-live="polite">
@@ -84,7 +103,7 @@ const labels = [
               )}
             </article>
           ))}
-          <p class="lx__hint">Tap a pin on the map to see each story.</p>
+          <p class="lx__hint">Tap a pin on the map to see each story. Tap the Tanzania group to zoom in.</p>
         </div>
       </div>
     </div>
@@ -131,14 +150,37 @@ const labels = [
 </BaseLayout>
 
 <script>
-  // Choose a story: pins on the map show its card. Works with mouse, touch and keyboard.
+  // Choose a story on the Africa map. Pins show their card; the Tanzania group zooms the map into Tanzania.
+  // Works with mouse, touch and keyboard. Without scripting, every card is listed under the map.
   const root = document.querySelector<HTMLElement>('[data-lx]');
-  if (root) {
+  const mapBox = document.querySelector<HTMLElement>('.lx__map');
+  const svg = document.querySelector<SVGSVGElement>('[data-afmap]');
+  if (root && mapBox && svg) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const pins = [...root.querySelectorAll<HTMLButtonElement>('[data-pin-s]')];
     const cards = [...root.querySelectorAll<HTMLElement>('[data-card]')];
     const areas = [...root.querySelectorAll<SVGElement>('[data-area]')];
+    const cluster = root.querySelector<HTMLButtonElement>('[data-cluster]')!;
+    const backBtn = root.querySelector<HTMLButtonElement>('[data-back-af]')!;
+    const views = { af: mapBox.dataset.viewAf!.split(' ').map(Number), tz: mapBox.dataset.viewTz!.split(' ').map(Number) };
+    let view = views.af.slice(); let zoom: 'af' | 'tz' = 'af'; let raf = 0;
+    // put each pin over its place, for the current viewBox (the SVG keeps its proportions, centred)
+    const place = () => {
+      const cw = svg.clientWidth, ch = svg.clientHeight; const [vx, vy, vw, vh] = view;
+      const k = Math.min(cw / vw, ch / vh); const ox = (cw - vw * k) / 2, oy = (ch - vh * k) / 2;
+      [...pins, cluster].forEach((p) => { p.style.left = `${ox + (Number(p.dataset.x) - vx) * k}px`; p.style.top = `${oy + (Number(p.dataset.y) - vy) * k}px`; });
+    };
+    const setView = (v: number[]) => { view = v; svg.setAttribute('viewBox', v.join(' ')); place(); };
+    const zoomTo = (z: 'af' | 'tz') => {
+      if (z === zoom) return; zoom = z; mapBox.dataset.zoom = z; backBtn.hidden = z === 'af';
+      cancelAnimationFrame(raf); const from = view.slice(), to = views[z]; const t0 = performance.now(); const dur = reduce ? 0 : 750;
+      const step = (t: number) => { const p = dur ? Math.min(1, (t - t0) / dur) : 1; const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; setView(from.map((f, i) => f + (to[i] - f) * e)); if (p < 1) raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
+    };
     const select = (slug: string, focusCard = false) => {
+      const iso = pins.find((p) => p.dataset.pinS === slug)?.dataset.iso;
       pins.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.pinS === slug)));
+      cluster.setAttribute('aria-pressed', String(iso === 'TZA'));
       cards.forEach((c) => { c.hidden = c.dataset.card !== slug; });
       areas.forEach((a) => a.classList.toggle('on', a.dataset.area === slug));
       if (focusCard) root.querySelector<HTMLElement>(`[data-card="${slug}"] .btn, [data-card="${slug}"] a`)?.focus({ preventScroll: true });
@@ -147,7 +189,12 @@ const labels = [
       p.addEventListener('click', () => select(p.dataset.pinS!));
       p.addEventListener('mouseenter', () => { if (matchMedia('(hover: hover)').matches) select(p.dataset.pinS!); });
     });
+    cluster.addEventListener('click', () => { zoomTo('tz'); const first = pins.find((p) => p.dataset.iso === 'TZA'); if (first) { select(first.dataset.pinS!); setTimeout(() => first.focus({ preventScroll: true }), reduce ? 0 : 760); } });
+    backBtn.addEventListener('click', () => { zoomTo('af'); cluster.focus({ preventScroll: true }); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && zoom === 'tz') { zoomTo('af'); cluster.focus({ preventScroll: true }); } });
+    new ResizeObserver(place).observe(svg);
     root.classList.add('is-ready');
+    place();
     select(pins[0].dataset.pinS!);
   }
 </script>
@@ -165,13 +212,20 @@ const labels = [
   @media (min-width: 60rem) { .lx__grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 2.5rem; } .lx__panel { position: sticky; top: calc(var(--header-h) + 1rem); } }
 
   .lx__map { position: relative; overflow-x: clip; }
-  .tzmap { display: block; width: 100%; height: auto; border: 1px solid var(--line-dark); background: #0b0d0e; }
+  .tzmap { display: block; width: 100%; height: auto; aspect-ratio: 72 / 74; max-height: min(78vh, 52rem); border: 1px solid var(--line-dark); background: #0b1a26; }
   .tz-bg { fill: #0b1a26; }
-  .tz-c { fill: #17181a; stroke: #3a3a36; stroke-width: 1.4; stroke-linejoin: round; }
-  .tz-c--tz { fill: #232422; stroke: #ed7d3e; stroke-width: 2.2; }
-  .tz-l { fill: #0f2536; stroke: #1f4560; stroke-width: 1; }
-  .tz-r { fill: none; stroke: #2c5d80; stroke-width: 1.6; }
-  .tz-area { fill: rgba(237, 125, 62, 0.08); stroke: rgba(237, 125, 62, 0.35); stroke-width: 2; stroke-dasharray: 8 6; transition: fill 0.3s, stroke 0.3s; }
+  .tz-c { fill: #17181a; stroke: #3a3a36; stroke-width: 0.8px; stroke-linejoin: round; }
+  .tz-c--tz, .tz-c--live { fill: #2a2420; stroke: #ed7d3e; stroke-width: 1.4px; }
+  .tz-c--idea { fill: #1d1d1c; stroke: #8a8a83; stroke-dasharray: 3 3; }
+  .tz-l { fill: #0f2536; stroke: #1f4560; stroke-width: 0.8px; }
+  .tz-r { fill: none; stroke: #2c5d80; stroke-width: 1px; }
+  .tz-area { fill: rgba(237, 125, 62, 0.08); stroke: rgba(237, 125, 62, 0.35); stroke-width: 1.2px; stroke-dasharray: 5 4; transition: fill 0.3s, stroke 0.3s, opacity 0.4s; }
+  [data-zoom='af'] .tz-area { opacity: 0; }
+  .lab-af, .lab-tz { transition: opacity 0.4s; }
+  [data-zoom='af'] .lab-tz, [data-zoom='tz'] .lab-af { opacity: 0; }
+  .lab-af .tz-t { font-size: 150px; letter-spacing: 0.15em; }
+  .lab-af .tz-t--water { font-size: 150px; letter-spacing: 0.02em; }
+  .tz-t--faint { fill: #3c3c38; letter-spacing: 0.4em !important; }
   :global(.tz-area.on) { fill: rgba(237, 125, 62, 0.2); stroke: #ed7d3e; }
   .tz-t { font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: 0.2em; fill: #5d5d58; pointer-events: none; }
   .tz-t--big { font-size: 40px; letter-spacing: 0.3em; fill: #6f6f69; }
@@ -181,7 +235,12 @@ const labels = [
   .pin__dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px rgba(237, 125, 62, 0.25), 0 0 0 1.5px #07090a inset; transition: transform 0.2s var(--ease); }
   .pin--live .pin__dot { animation: lx-pulse 2.2s ease-out infinite; }
   @keyframes lx-pulse { 0% { box-shadow: 0 0 0 0 rgba(237, 125, 62, 0.6), 0 0 0 1.5px #07090a inset; } 100% { box-shadow: 0 0 0 16px rgba(237, 125, 62, 0), 0 0 0 1.5px #07090a inset; } }
-  .pin--beyond .pin__dot { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; color: #07090a; font-weight: 800; font-size: 0.95rem; line-height: 1; }
+  .pin--cluster .pin__dot { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; color: #07090a; font-family: var(--font-display); font-weight: 800; font-size: 0.95rem; line-height: 1; animation: lx-pulse 2.2s ease-out infinite; }
+  [data-zoom='af'] .pin--tz, [data-zoom='tz'] .pin--cluster { opacity: 0; visibility: hidden; pointer-events: none; }
+  .pin { transition: opacity 0.35s, visibility 0.35s; }
+  .lx__back { position: absolute; top: 0.7rem; right: 0.7rem; appearance: none; cursor: pointer; min-height: 2.75rem; padding: 0.5rem 0.9rem; background: rgba(7, 9, 10, 0.9); color: var(--paper); border: 1px solid var(--brand); font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; }
+  .lx__back:hover { background: var(--brand); color: var(--black); }
+  .k--cl { flex: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; line-height: 1; background: var(--brand); color: var(--black); font-size: 0.62rem; font-weight: 800; font-style: normal; }
   .tag3 { background: var(--brand); color: var(--black) !important; border-color: var(--brand) !important; font-weight: 800; }
   .pin--idea .pin__dot { width: 0.8rem; height: 0.8rem; background: transparent; border: 2px solid #b9b9b2; box-shadow: none; }
   .pin:hover .pin__dot, .pin[aria-pressed='true'] .pin__dot { transform: scale(1.3); }
@@ -193,10 +252,10 @@ const labels = [
   .pin--idea:hover .pin__l, .pin--idea:focus-visible .pin__l, .pin--idea[aria-pressed='true'] .pin__l { opacity: 1; }
   .pin[aria-pressed='true'] .pin__l { border-color: var(--brand); }
   .pin:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 50%; }
-  @media (max-width: 40rem) { .pin__l { font-size: 0.72rem; padding: 0.25rem 0.4rem; } .pin--live:not([aria-pressed='true']) .pin__l small { display: none; } }
+  @media (max-width: 40rem) { .pin__l { font-size: 0.72rem; padding: 0.25rem 0.4rem; } .pin--live:not([aria-pressed='true']) .pin__l small { display: none; } .pin--cluster .pin__l { left: auto; right: calc(50% + 1.2rem); text-align: right; } .lx__back { font-size: 0.78rem; padding: 0.4rem 0.7rem; } }
   .lx__key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0.7rem 0 0; font-size: 0.82rem; color: var(--gray); }
   .lx__key span { display: inline-flex; align-items: center; gap: 0.45rem; }
-  .k { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; }
+  .k { flex: none; display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; }
   .k--live { background: var(--brand); } .k--idea { border: 2px solid #b9b9b2; }
 
   .lx__panel { display: grid; gap: 0.8rem; }
@@ -242,5 +301,5 @@ const labels = [
   .next__cta { display: grid; gap: 1rem; justify-items: start; padding: 1.5rem; border: 1px solid var(--brand); }
   .next__cta h3 { margin: 0; font-size: 1.3rem; }
   .next__cta p { margin: 0; }
-  @media (prefers-reduced-motion: reduce) { .pin--live .pin__dot { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .pin--live .pin__dot, .pin--cluster .pin__dot { animation: none; } .pin, .lab-af, .lab-tz, .tz-area { transition: none; } }
 </style>
