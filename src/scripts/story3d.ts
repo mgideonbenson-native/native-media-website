@@ -215,7 +215,9 @@ if (root && host) {
         let material = m.material as THREE.MeshStandardMaterial;
         if (material.name === 'team') { material = material.clone(); material.color.set(TEAM[side] || TEAM.neutral); }
         material.flatShading = true;
-        const im = new THREE.InstancedMesh(m.geometry, material, n); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.visible = false;
+        // bake the part's own position, turn and size into its shape (Blender exports often carry an offset on the node)
+        m.updateWorldMatrix(true, false); const geom = m.geometry.clone(); geom.applyMatrix4(m.matrixWorld);
+        const im = new THREE.InstancedMesh(geom, material, n); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.visible = false;
         scene.add(im); parts.push(im);
       });
       formations.push({ lab, parts, n, offs, face: lab.el.dataset.face ? pair(lab.el.dataset.face) : undefined, off: lab.el.dataset.off, scale: Number(lab.el.dataset.scale || 1), lastLon: lab.lon, lastLat: lab.lat, moving: 0, smoke: 'smoke' in lab.el.dataset });

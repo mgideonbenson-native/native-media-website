@@ -39,7 +39,7 @@ def ball(r, loc, m, seg=8, scale=(1, 1, 1)):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=max(4, seg // 2), radius=r, location=loc); o = bpy.context.object; o.scale = scale; bpy.ops.object.transform_apply(scale=True); return add(o, m)
 def export(name):
     for o in bpy.data.objects: o.select_set(True)
-    bpy.context.view_layer.objects.active = bpy.data.objects[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = name; bpy.ops.object.shade_flat()
+    bpy.context.view_layer.objects.active = bpy.data.objects[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = name; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); bpy.ops.object.shade_flat()
     path = os.path.join(out, f'{name}.glb')
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_materials='EXPORT', export_normals=True, export_texcoords=False, export_animations=False)
     print('wrote', path, os.path.getsize(path), 'bytes')
