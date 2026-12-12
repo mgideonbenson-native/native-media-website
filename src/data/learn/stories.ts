@@ -40,4 +40,11 @@ export const stories: Story[] = [
     does: ['Compare votes and seats, 1963', 'Hand the 11 Union matters to the Union', 'Build the name and the flag'],
     href: '/learn/union-of-tanganyika-and-zanzibar', deeper: '/learn/union-of-tanganyika-and-zanzibar/go-deeper',
   },
+  {
+    slug: 'liberation', status: 'live', title: 'Dar es Salaam, capital of African liberation', titleSw: 'Dar es Salaam, makao ya ukombozi wa Afrika', years: '1961–1994', place: 'Dar es Salaam and Morogoro',
+    lat: -7.6, lon: 38.4, area: 0.5, minutes: 7,
+    summary: 'How a young, poor country made its capital a home for Africa’s freedom movements, and what it cost.',
+    does: ['Match each movement to its country', 'Lay the TAZARA railway, 1970–1975', 'Watch southern Africa become free, 1975–1994'],
+    href: '/learn/dar-es-salaam-capital-of-liberation', deeper: '/learn/dar-es-salaam-capital-of-liberation/go-deeper',
+  },
 ];

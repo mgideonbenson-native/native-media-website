@@ -41,6 +41,18 @@ const PRESETS = {
     // Countries drawn from the 1:10m file (ne_10m_admin_0_countries.geojson) so the islands keep their shape up close.
     hires: ['TZA', 'KEN'],
   },
+  liberation: {
+    // Dar es Salaam, capital of African liberation: Tanzania and southern Africa (Angola to Mozambique, down to the Cape).
+    out: 'src/data/learn/liberation-map.json',
+    frame: { lon0: 10.0, lon1: 42.0, lat0: -35.5, lat1: 2.0 },
+    near: { lon0: 8, lon1: 44, lat0: -36, lat1: 4 },
+    continents: ['Africa'],
+    extra: ['SAU', 'YEM', 'OMN'],
+    rivers: ['Zambezi', 'Limpopo', 'Ruvuma', 'Rufiji', 'Cunene', 'Orange'],
+    exclude: [],
+    // Coarser detail near (map units): the frame is large.
+    tol: [2.2, 16],
+  },
   tanzania: {
     // The story picker on /learn: Tanzania and its neighbours only.
     out: 'src/data/learn/tanzania-map.json',
@@ -65,7 +77,7 @@ const near = ([lon, lat]) => lon > N.lon0 && lon < N.lon1 && lat > N.lat0 && lat
 const xy = ([lon, lat]) => [+((lon - B.lon0) * K).toFixed(1), +((B.lat1 - lat) * K).toFixed(1)];
 const ringPath = (ring, close = true) => {
   const pts = [];
-  for (const c of ring) { const p = xy(c); const l = pts[pts.length - 1]; const tol = near(c) ? 0.6 : 16; if (!l || Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) > tol) pts.push(p); }
+  for (const c of ring) { const p = xy(c); const l = pts[pts.length - 1]; const tol = near(c) ? (C.tol ? C.tol[0] : 0.6) : (C.tol ? C.tol[1] : 16); if (!l || Math.abs(l[0] - p[0]) + Math.abs(l[1] - p[1]) > tol) pts.push(p); }
   if (pts.length < (close ? 3 : 2)) return '';
   return 'M' + pts.map((p) => p.join(' ')).join('L') + (close ? 'Z' : '');
 };

@@ -1,0 +1,298 @@
+---
+/**
+ * African Intelligence: Learn — Dar es Salaam, capital of African liberation (1961–1994): an interactive story (full screen, tap to advance).
+ * Words: src/data/learn/liberation-story.ts (English and Kiswahili; bibliography in liberation.ts).
+ * Map: src/data/learn/liberation-map.json (Natural Earth, public domain; scripts/build-story-map.mjs liberation).
+ * Behaviour: src/scripts/story.ts; shared styles: src/styles/story.css. Teacher's guide: /learn/dar-es-salaam-capital-of-liberation/go-deeper.
+ */
+import StoryLayout from '../../../layouts/StoryLayout.astro';
+import Bi from '../../../components/Bi.astro';
+import map from '../../../data/learn/liberation-map.json';
+import { scenes, ui, question } from '../../../data/learn/liberation-story';
+
+const { bounds: B, width: W, height: H } = map;
+const px = (lon: number) => +((lon - B.lon0) * 100).toFixed(1);
+const py = (lat: number) => +((B.lat1 - lat) * 100).toFixed(1);
+type Pt = string | [number, number];
+const places: Record<string, { name: string; lat: number; lon: number; dx?: number; dy?: number; anchor?: string }> = {
+  dar: { name: 'Dar es Salaam', lat: -6.8161, lon: 39.2803, dx: 9, dy: 14 },
+  moro: { name: 'Morogoro (Mazimbu)', lat: -6.853, lon: 37.657, dx: -9, dy: 4, anchor: 'end' },
+  kili: { name: 'Kilimanjaro', lat: -3.0674, lon: 37.3556, dx: 9, dy: 4 },
+  addis: { name: 'Addis Ababa', lat: 9.03, lon: 38.74, dx: 9, dy: 4 },
+  kapiri: { name: 'Kapiri Mposhi', lat: -13.97, lon: 28.68, dx: -9, dy: 4, anchor: 'end' },
+};
+const P = Object.fromEntries(Object.entries(places).map(([id, p]) => [id, { ...p, x: px(p.lon), y: py(p.lat) }]));
+const at = (v: Pt) => (typeof v === 'string' ? [P[v].x, P[v].y] : [px(v[0]), py(v[1])]) as [number, number];
+const curve = (a: Pt, b: Pt, bend = 30) => {
+  const [x1, y1] = at(a); const [x2, y2] = at(b);
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; const dx = x2 - x1, dy = y2 - y1; const len = Math.hypot(dx, dy) || 1;
+  return `M${x1} ${y1}Q${(mx - (dy / len) * bend).toFixed(1)} ${(my + (dx / len) * bend).toFixed(1)} ${x2} ${y2}`;
+};
+const C = Object.fromEntries(map.countries.map((c) => [c.id, c.d]));
+
+// Where each movement fought, and when its country became free (for the timeline: 1974 = 0, 1994 = 1).
+const lands = [
+  { id: 'MOZ', mv: 'frelimo', at: [36.5, -16.0] as [number, number], year: 1975, name: { en: 'Mozambique 1975', sw: 'Msumbiji 1975' } },
+  { id: 'AGO', mv: 'mpla', at: [17.5, -12.3] as [number, number], year: 1975, name: { en: 'Angola 1975', sw: 'Angola 1975' } },
+  { id: 'ZWE', mv: 'zapu', at: [29.8, -19.0] as [number, number], year: 1980, name: { en: 'Zimbabwe 1980', sw: 'Zimbabwe 1980' } },
+  { id: 'NAM', mv: 'swapo', at: [17.5, -22.0] as [number, number], year: 1990, name: { en: 'Namibia 1990', sw: 'Namibia 1990' } },
+  { id: 'ZAF', mv: 'anc', at: [24.5, -29.5] as [number, number], year: 1994, name: { en: 'South Africa 1994', sw: 'Afrika Kusini 1994' } },
+];
+const yearT = (y: number) => +(((y - 1974) / 21) - 0.35 + 0.001).toFixed(3);
+
+// The TAZARA line (approximate), Dar es Salaam to Kapiri Mposhi, as dots that appear year by year.
+const route: [number, number][] = [[39.28, -6.82], [38.6, -7.1], [37.8, -7.45], [36.95, -7.95], [36.3, -8.4], [35.8, -8.8], [35.2, -8.85], [34.8, -8.9], [34.1, -8.95], [33.45, -8.95], [32.8, -9.3], [32.2, -9.9], [31.2, -10.2], [31.3, -11.0], [31.45, -11.8], [30.8, -12.6], [30.2, -13.2], [29.4, -13.6], [28.68, -13.97]];
+const dots: { xy: [number, number]; t: number }[] = [];
+for (let i = 0; i < route.length - 1; i++) {
+  const a = at(route[i]); const b = at(route[i + 1]); const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 22));
+  for (let k = 0; k < n; k++) dots.push({ xy: [+(a[0] + ((b[0] - a[0]) * k) / n).toFixed(1), +(a[1] + ((b[1] - a[1]) * k) / n).toFixed(1)], t: 0 });
+}
+dots.push({ xy: at(route[route.length - 1]), t: 0 });
+dots.forEach((d, i) => { d.t = +((i / (dots.length - 1)) * 0.98 - 0.35 + 0.001).toFixed(3); });
+const routeD = 'M' + route.map((r) => at(r).join(' ')).join('L');
+
+type Side = 'tz' | 'zn' | 'rv' | 'neutral';
+type Icon = 'torch' | 'people' | 'parliament' | 'scroll' | 'flag' | 'coin' | 'plane' | 'candle' | 'train' | 'book' | 'school';
+type Unit = { l: string; icon: Icon; side: Side; at: Pt; from?: Pt; dur?: number; delay?: number; label?: { en: string; sw: string }; big?: boolean; lp?: 'left' | 'right' };
+const units: Unit[] = [
+  { l: 'torch', icon: 'torch', side: 'tz', at: 'kili', big: true, label: { en: 'Uhuru Torch, 9 December 1961', sw: 'Mwenge wa Uhuru, 9 Desemba 1961' }, lp: 'right' },
+  { l: 'port', icon: 'people', side: 'neutral', at: [39.05, -6.65], big: true, label: { en: '273,000 people (1967)', sw: 'Watu 273,000 (1967)' }, lp: 'left' },
+  { l: 'oau', icon: 'parliament', side: 'neutral', at: 'addis', big: true, label: { en: 'OAU founded, May 1963', sw: 'OAU yaanzishwa, Mei 1963' }, lp: 'right' },
+  { l: 'committee', icon: 'scroll', side: 'tz', at: [39.28, -6.82], big: true, label: { en: 'OAU Liberation Committee', sw: 'Kamati ya Ukombozi ya OAU' }, lp: 'left' },
+  { l: 'frelimo-hq', icon: 'flag', side: 'zn', at: [39.12, -6.78], big: true, label: { en: 'FRELIMO founded, 1962', sw: 'FRELIMO yaanzishwa, 1962' }, lp: 'left' },
+  { l: 'struggle', icon: 'flag', side: 'zn', at: [39.6, -12.0], big: true, label: { en: 'FRELIMO’s armed struggle', sw: 'Mapambano ya silaha ya FRELIMO' }, lp: 'left' },
+  { l: 'rhodesia', icon: 'flag', side: 'rv', at: [30.0, -18.6], big: true, label: { en: 'Rhodesia: white minority rule', sw: 'Rhodesia: utawala wa wazungu wachache' }, lp: 'left' },
+  { l: 'aid-cut', icon: 'coin', side: 'neutral', at: [39.28, -6.82], big: true, label: { en: 'British aid lost', sw: 'Misaada ya Uingereza yapotea' }, lp: 'left' },
+  { l: 'oil', icon: 'plane', side: 'tz', at: [28.9, -15.0], from: [39.28, -6.82], dur: 3200, label: { en: 'Oil airlift to Zambia', sw: 'Mafuta kwa ndege hadi Zambia' }, lp: 'left' },
+  { l: 'mondlane', icon: 'candle', side: 'neutral', at: [39.28, -6.82], big: true, label: { en: 'Eduardo Mondlane, 1920–1969', sw: 'Eduardo Mondlane, 1920–1969' }, lp: 'left' },
+  { l: 'anc-moro', icon: 'flag', side: 'tz', at: [37.66, -6.6], big: true, label: { en: 'ANC headquarters in exile', sw: 'Makao makuu ya ANC ugenini' }, lp: 'right' },
+  { l: 'conference', icon: 'people', side: 'neutral', at: [37.66, -7.1], delay: 300, label: { en: 'Morogoro Conference, 1969', sw: 'Mkutano wa Morogoro, 1969' }, lp: 'right' },
+  { l: 'copper', icon: 'train', side: 'rv', at: [28.0, -12.8], big: true, label: { en: 'Zambia’s copper', sw: 'Shaba ya Zambia' }, lp: 'left' },
+  ...([[37.0, -7.95], [34.4, -8.9], [31.4, -10.9]] as [number, number][]).map((p, i): Unit => ({ l: 'workers', icon: 'people', side: 'tz', at: p, delay: i * 250, label: i === 0 ? { en: 'Chinese and African workers', sw: 'Wafanyakazi wa China na Afrika' } : undefined, lp: 'right' })),
+  { l: 'rodney', icon: 'book', side: 'tz', at: [39.0, -6.65], big: true, label: { en: 'Walter Rodney, 1972', sw: 'Walter Rodney, 1972' }, lp: 'left' },
+  { l: 'pac', icon: 'people', side: 'tz', at: [39.0, -7.05], big: true, label: { en: 'Sixth Pan-African Congress, 1974', sw: 'Mkutano wa Sita wa Umajumui wa Afrika, 1974' }, lp: 'left' },
+  { l: 'school', icon: 'school', side: 'tz', at: [37.66, -6.85], big: true, label: { en: 'ANC school, Mazimbu', sw: 'Shule ya ANC, Mazimbu' }, lp: 'left' },
+  { l: 'builders', icon: 'people', side: 'tz', at: [38.1, -7.2], label: { en: 'Tanzanian builders', sw: 'Wajenzi Watanzania' }, lp: 'right' },
+  ...([[39.28, -6.82], [28.28, -15.42], [25.91, -24.65], [27.48, -29.31]] as [number, number][]).map((p, i): Unit => ({ l: 'frontline', icon: 'flag', side: 'tz', at: p, delay: i * 250, label: i === 0 ? { en: 'Frontline States', sw: 'Nchi za Mstari wa Mbele' } : undefined, lp: 'right' })),
+  { l: 'mandela', icon: 'people', side: 'tz', at: [28.19, -25.75], big: true, label: { en: 'President Mandela, 1994', sw: 'Rais Mandela, 1994' }, lp: 'right' },
+];
+const U = units.map((u) => ({ ...u, xy: at(u.at), fromXY: u.from ? at(u.from) : null }));
+const labels = [
+  { t: { en: 'TANZANIA', sw: 'TANZANIA' }, x: px(34.9), y: py(-6.0), cls: 'lab lab--c', l: 'names' },
+  { t: { en: 'Indian Ocean', sw: 'Bahari ya Hindi' }, x: px(42.5), y: py(-12.0), cls: 'lab lab--w', l: 'names' },
+  { t: { en: 'Atlantic Ocean', sw: 'Bahari ya Atlantiki' }, x: px(8.0), y: py(-20.0), cls: 'lab lab--w', l: 'names' },
+  { t: { en: 'ZAMBIA', sw: 'ZAMBIA' }, x: px(26.5), y: py(-13.2), cls: 'lab lab--n', l: 'names-south zambia' },
+  { t: { en: 'MOZAMBIQUE', sw: 'MSUMBIJI' }, x: px(37.2), y: py(-14.6), cls: 'lab lab--n', l: 'names-south' },
+  { t: { en: 'ANGOLA', sw: 'ANGOLA' }, x: px(17.6), y: py(-11.0), cls: 'lab lab--n', l: 'names-south' },
+  { t: { en: 'RHODESIA', sw: 'RHODESIA' }, x: px(29.8), y: py(-20.4), cls: 'lab lab--n lab--old', l: 'names-south' },
+  { t: { en: 'SOUTH WEST AFRICA', sw: 'AFRIKA KUSINI MAGHARIBI' }, x: px(17.6), y: py(-23.6), cls: 'lab lab--n lab--old', l: 'names-south' },
+  { t: { en: 'SOUTH AFRICA', sw: 'AFRIKA KUSINI' }, x: px(24.0), y: py(-31.0), cls: 'lab lab--n', l: 'names-south' },
+  { t: { en: 'ZIMBABWE', sw: 'ZIMBABWE' }, x: px(29.8), y: py(-20.4), cls: 'lab lab--n lab--new', l: 'all-free' },
+  { t: { en: 'NAMIBIA', sw: 'NAMIBIA' }, x: px(17.6), y: py(-23.6), cls: 'lab lab--n lab--new', l: 'all-free' },
+  { t: { en: 'Ruvuma', sw: 'Ruvuma' }, x: px(38.4), y: py(-11.15), cls: 'lab lab--r', l: 'ruvuma' },
+];
+const sceneJson = JSON.stringify(scenes);
+const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p]) => [k, [p.x, p.y]])));
+---
+<StoryLayout title="Dar es Salaam, capital of African liberation: an interactive story | African Intelligence: Learn | Native Media"
+  description="A seven-minute interactive story of how Dar es Salaam became a home for Africa's freedom movements, 1961–1994: the OAU Liberation Committee, FRELIMO, the ANC at Morogoro, the TAZARA railway and the Frontline States. In English and Kiswahili."
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: 'Dar es Salaam, capital of African liberation: an interactive story', learningResourceType: 'Interactive story', educationalLevel: ['Secondary school', 'University'], inLanguage: ['en', 'sw'], timeRequired: 'PT7M', provider: { '@type': 'Organization', name: 'Native Media' } }}>
+  <div class="sty sty--lb" data-story data-lang="en" data-scenes={sceneJson} data-places={placeJson} data-w={W} data-h={H} data-lon0={B.lon0} data-lat1={B.lat1}>
+    <svg class="sty__map" data-map viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <!-- Icon set: 32 × 32, drawn in currentColor -->
+        <symbol id="i-torch" viewBox="0 0 32 32"><path d="M16 1c4 4 5 7.6 2.6 10.4C17.8 9 16.6 8 15 7.4c.6 2-1 3.6-2.6 4.2C11 9 12.4 4.6 16 1z"></path><path d="M10 13h12l-2 4h-8z"></path><path d="M13.4 17h5.2l-1.2 14h-2.8z"></path></symbol>
+        <symbol id="i-people" viewBox="0 0 32 32"><circle cx="9" cy="8" r="3.4"></circle><circle cx="23" cy="8" r="3.4"></circle><circle cx="16" cy="6" r="3.8"></circle><path d="M3 24c0-6 2.6-9.6 6-9.6s6 3.6 6 9.6z"></path><path d="M17 24c0-6 2.6-9.6 6-9.6s6 3.6 6 9.6z"></path><path d="M9 26c0-7 3-11 7-11s7 4 7 11z"></path><path d="M2 27h28v3H2z"></path></symbol>
+        <symbol id="i-parliament" viewBox="0 0 32 32"><path d="M6 14c0-5.6 4.4-10 10-10s10 4.4 10 10z"></path><path d="M15.2 1h1.6v3h-1.6z"></path><path d="M3 15h26v3H3zM5 19h3v8H5zM11 19h3v8h-3zM18 19h3v8h-3zM24 19h3v8h-3zM2 28h28v3H2z"></path></symbol>
+        <symbol id="i-scroll" viewBox="0 0 32 32"><path d="M8 4h17a3 3 0 0 1 3 3v2h-4v18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2h4V7a3 3 0 0 1 1-3z"></path><path d="M11 10h10M11 14h10M11 18h8M11 22h6" stroke="#07090a" stroke-width="1.6" stroke-linecap="round"></path></symbol>
+        <symbol id="i-flag" viewBox="0 0 32 32"><path d="M7 3h2.2v27H7z"></path><path d="M9.2 4.5c5-2 8 2 13.6 0 1.6-.6 3.4-.8 4.8-.4V16c-1.4-.4-3.2-.2-4.8.4-5.6 2-8.6-2-13.6 0z"></path></symbol>
+        <symbol id="i-coin" viewBox="0 0 32 32"><ellipse cx="16" cy="22" rx="11" ry="4"></ellipse><ellipse cx="16" cy="14" rx="11" ry="4"></ellipse><ellipse cx="16" cy="9" rx="11" ry="4"></ellipse><path d="M5 9v13M27 9v13" stroke="currentColor" stroke-width="1.5"></path><path d="M3 29L29 3" stroke="#e04b4b" stroke-width="3"></path></symbol>
+        <symbol id="i-plane" viewBox="0 0 32 32"><path d="M14.6 2h2.8l1.6 11L30 18v3l-11-2.4-.6 7.4 3.6 2.6V31L16 29.6 10 31v-2.4l3.6-2.6-.6-7.4L2 21v-3l11-5z"></path></symbol>
+        <symbol id="i-candle" viewBox="0 0 32 32"><path d="M16 2c3 4 3.4 7 0 9.4-3.4-2.4-3-5.4 0-9.4z"></path><path d="M12 13h8v15h-8z"></path><path d="M7 28h18v3H7z"></path></symbol>
+        <symbol id="i-train" viewBox="0 0 32 32"><path d="M7 3h18a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"></path><path d="M7 7h18v7H7z" fill="#07090a"></path><circle cx="10" cy="19.5" r="2" fill="#07090a"></circle><circle cx="22" cy="19.5" r="2" fill="#07090a"></circle><path d="M9 25l-3 5h3l2-3h10l2 3h3l-3-5z"></path></symbol>
+        <symbol id="i-book" viewBox="0 0 32 32"><path d="M2 6c5-1.6 10-1 14 2v20c-4-3-9-3.6-14-2z"></path><path d="M30 6c-5-1.6-10-1-14 2v20c4-3 9-3.6 14-2z" opacity="0.75"></path></symbol>
+        <symbol id="i-school" viewBox="0 0 32 32"><path d="M16 3l13 8H3z"></path><path d="M5 12h22v17H5z"></path><path d="M13 20h6v9h-6zM7.5 15h4v4h-4zM20.5 15h4v4h-4z" fill="#07090a"></path></symbol>
+      </defs>
+      <rect x="-20000" y="-20000" width="40000" height="40000" class="bg"></rect>
+      <g>{map.countries.map((c) => <path d={c.d} class:list={['ctry', { 'ctry--TZA': c.id === 'TZA' }]}></path>)}</g>
+      <path d={C.TZA} class="hl hl--TZA" data-l="tz"></path>
+      <path d={C.ZMB} class="hl hl--zm" data-l="zambia"></path>
+      {lands.map((c) => <path d={C[c.id]} class="hl hl--unfree" data-l="unfree"></path>)}
+      <path d={C.ZWE} class="hl hl--rh" data-l="rhodesia"></path>
+      {lands.map((c) => <path d={C[c.id]} class:list={['hl', 'hl--free', `free-${c.id}`]} data-l="all-free"></path>)}
+      <g>{map.lakes.map((l) => <path d={l.d} class="lake"></path>)}</g>
+      <g>{map.rivers.map((r) => <path d={r.d} class:list={['river', { 'river--ruv': r.name === 'Ruvuma' }]}></path>)}</g>
+      <path d={curve('addis', 'dar', 120)} class="arr arr--tz" data-l="oau-arc" pathLength="1"></path>
+      <path d={curve([28.0, -26.2], 'moro', 260)} class="arr arr--ug arr--dash" data-l="soweto-arc" pathLength="1"></path>
+      {lands.map((c) => <path d={curve('dar', c.at, 80)} class={`arr arr--tz mvarc mvarc--${c.mv}`} pathLength="1"></path>)}
+      <path d={curve([28.0, -12.8], [34.84, -19.83], -60)} class="arr arr--ug arr--dash" data-l="copper" pathLength="1"></path>
+      <path d={curve([28.0, -12.8], [31.02, -29.86], 120)} class="arr arr--ug arr--dash" data-l="copper" pathLength="1"></path>
+      <path d={routeD} class="route" data-l="track"></path>
+      <g class="tks">{dots.map((d) => <g class="tk" data-l="track" data-ga="track" data-a={d.xy.join(' ')} data-b={d.xy.join(' ')} data-t={d.t} data-pin={d.xy.join(' ')} transform={`translate(${d.xy.join(' ')})`}><rect x="-5" y="-5" width="10" height="10"></rect></g>)}</g>
+
+      <g class="labels">
+        {labels.map((l) => <g class="lb" data-l={l.l} data-pin={`${l.x} ${l.y}`} transform={`translate(${l.x} ${l.y})`}><text class={l.cls} text-anchor="middle"><Bi t={l.t} svg /></text></g>)}
+      </g>
+      <g class="places">
+        {Object.entries(P).map(([id, p]) => (
+          <g class="pl" data-l={`pl-${id}`} data-pin={`${p.x} ${p.y}`} transform={`translate(${p.x} ${p.y})`}>
+            <circle r="3.6" class="pl__dot"></circle>
+            <text x={p.dx ?? 8} y={p.dy ?? 4} text-anchor={p.anchor ?? 'start'} class="pl__t">{p.name}</text>
+          </g>
+        ))}
+      </g>
+      <rect x="-20000" y="-20000" width="40000" height="40000" class="dim" data-l="dim"></rect>
+      <g class="icons">
+        {lands.map((c) => (
+          <g class={`ico ico--tz ico--flag fr fr--${c.id}`} data-l="freeflags" data-ga="free" data-a={at(c.at).join(' ')} data-b={at(c.at).join(' ')} data-t={yearT(c.year)} data-pin={at(c.at).join(' ')} transform={`translate(${at(c.at).join(' ')})`}>
+            <circle r="18" class="ico__bg"></circle><use href="#i-flag" x="-13" y="-13" width="26" height="26"></use>
+            <text y="-25" text-anchor="middle" class="ico__t"><Bi t={c.name} svg /></text>
+          </g>
+        ))}
+        {U.map((u) => (
+          <g class:list={['ico', `ico--${u.side}`, `ico--${u.icon}`, { 'ico--big': u.big }]} data-l={u.l} data-pin={u.xy.join(' ')} data-home={u.xy.join(' ')} data-from={u.fromXY ? u.fromXY.join(' ') : undefined} data-dur={u.dur} data-delay={u.delay} transform={`translate(${u.xy.join(' ')})`}>
+            <circle r={u.big ? 24 : 18} class="ico__bg"></circle>
+            <use href={`#i-${u.icon}`} x={u.big ? -18 : -13} y={u.big ? -18 : -13} width={u.big ? 36 : 26} height={u.big ? 36 : 26}></use>
+            {u.label && (u.lp === 'left' ? <text x="-28" y="4" text-anchor="end" class="ico__t"><Bi t={u.label} svg /></text> : u.lp === 'right' ? <text x="28" y="4" text-anchor="start" class="ico__t"><Bi t={u.label} svg /></text> : <text y={u.big ? -30 : -25} text-anchor="middle" class="ico__t"><Bi t={u.label} svg /></text>)}
+          </g>
+        ))}
+      </g>
+    </svg>
+    <div class="sty__vig" aria-hidden="true"></div>
+    <div class="sty__grain" aria-hidden="true"></div>
+
+    <header class="hud" data-hud hidden>
+      <div class="hud__when"><p class="hud__date" data-date></p><p class="hud__place" data-place></p></div>
+      <div class="hud__ctl">
+        <span class="hud__ch" data-chapter aria-hidden="true"></span>
+        <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
+        <button type="button" class="ic" data-mute aria-pressed="false"><span class="sr-only"><Bi t={{ en: 'Sound', sw: 'Sauti' }} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></button>
+        <a class="ic" href="/learn" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+      </div>
+      <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
+    </header>
+    <div class="srcpop" id="src-pop" data-src-pop hidden><p class="srcpop__k"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></p><p data-src></p><p class="srcpop__n" data-note></p><p class="srcpop__n"><Bi t={ui.quoteNote} /></p><p class="srcpop__n" data-sw-note><Bi t={{ en: '', sw: 'Tafsiri ya Kiswahili bado inakaguliwa.' }} /></p><a href="/learn/dar-es-salaam-capital-of-liberation/go-deeper#sources"><Bi t={{ en: 'All sources', sw: 'Vyanzo vyote' }} /> →</a></div>
+
+    <section class="cap" data-cap hidden aria-label="Story">
+      <p class="cap__ch" data-cap-ch></p>
+      <p class="cap__t" data-text aria-live="polite"></p>
+
+      <div class="ia rv mv" data-ia="movements" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.movQ} /></p>
+        <div class="rv__list">
+          {ui.movs.map((m) => <button type="button" class="rv__row" data-rv={m.k} aria-pressed="false"><span><b>{m.n}</b></span><b class="rv__a"><Bi t={m.c} /> <small>(<Bi t={m.ruler} />)</small></b></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.movDone} /> <small>ANC 1969</small></p>
+      </div>
+
+      <div class="ia" data-ia="track" hidden>
+        <label class="ia__lab"><span><Bi t={ui.trackHint} /> <b class="yr" data-gather-year data-labels={ui.trackYears.en} data-labels-sw={ui.trackYears.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.trackDone} /> <small>Brautigam 2010, p. 40; NYT 1975</small></p>
+        <p class="ia__note"><Bi t={ui.trackNote} /></p>
+      </div>
+
+      <div class="ia" data-ia="free" hidden>
+        <label class="ia__lab"><span><Bi t={ui.freeHint} /> <b class="yr" data-gather-year data-labels={ui.freeYears.en} data-labels-sw={ui.freeYears.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.freeDone} /> <small>Wikipedia 2026d; Arnold 2010, pp. 126–127</small></p>
+      </div>
+
+      <div class="ia" data-ia="question" hidden>
+        <div class="qopts" role="group">
+          {question.options.map((o, i) => <button type="button" class="qopt" data-opt={i} aria-pressed="false"><Bi t={o} /><small>{o.src}</small></button>)}
+        </div>
+        <p class="qans" data-qans hidden aria-live="polite"><Bi t={question.answer} /></p>
+      </div>
+
+      <nav class="cap__nav" aria-label="Story navigation">
+        <button type="button" class="nav nav--back" data-back><span aria-hidden="true">←</span><span class="sr-only"><Bi t={{ en: 'Back', sw: 'Rudi' }} /></span></button>
+        <span class="cap__pos" data-pos aria-hidden="true"></span>
+        <button type="button" class="nav nav--next" data-next><Bi t={{ en: 'Next', sw: 'Endelea' }} /> <span aria-hidden="true">→</span></button>
+      </nav>
+    </section>
+
+
+    <section class="ttl" data-title aria-labelledby="ttl-h">
+      <p class="ttl__sub"><Bi t={ui.sub} /></p>
+      <h1 id="ttl-h" class="ttl__h"><Bi t={ui.title} /><span class="ttl__y">1961–1994</span></h1>
+      <p class="ttl__tag"><Bi t={ui.tagline} /></p>
+      <div class="ttl__lang" role="group" aria-label="Language / Lugha">
+        <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
+      </div>
+      <button type="button" class="btn ttl__go" data-begin><Bi t={{ en: 'Begin', sw: 'Anza' }} /> <span aria-hidden="true">→</span></button>
+      <p class="ttl__hint"><Bi t={{ en: 'Tap or press space to continue. Swipe or press ← to go back.', sw: 'Gusa au bonyeza space kuendelea. Telezesha au bonyeza ← kurudi.' }} /></p>
+      <p class="ttl__by">African Intelligence: Learn · Native Media</p>
+      <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/dar-es-salaam-capital-of-liberation/go-deeper">Read the full guide instead</a>.</p></noscript>
+    </section>
+
+    <section class="fin" data-end hidden aria-labelledby="fin-h">
+      <p class="ttl__sub">African Intelligence: Learn</p>
+      <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
+      <p class="fin__t"><Bi t={{ en: 'The movements and where they fought, key people, a timeline from 1961 to 1994, how historians judge Tanzania’s role, and questions for the classroom.', sw: 'Vuguvugu na walipopigania, watu muhimu, matukio kuanzia 1961 hadi 1994, jinsi wanahistoria wanavyopima nafasi ya Tanzania, na maswali ya darasani.' }} /></p>
+      <div class="fin__a">
+        <a class="btn" href="/learn/dar-es-salaam-capital-of-liberation/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>
+        <button type="button" class="btn btn--ghost" data-share><Bi t={{ en: 'Share', sw: 'Shiriki' }} /></button>
+      </div>
+      <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
+      <a class="fin__more" href="/learn"><Bi t={{ en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' }} /> →</a>
+      <details class="fin__tx">
+        <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
+        <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
+      </details>
+    </section>
+  </div>
+</StoryLayout>
+
+<script>
+  import '../../../scripts/story';
+</script>
+
+<style>
+  .ctry--TZA { fill: #1c1d1c; stroke: #55554f; }
+  .hl--TZA.on { fill: rgba(237, 125, 62, 0.13); stroke: rgba(237, 125, 62, 0.9); }
+  .hl--zm.on { fill: rgba(140, 207, 126, 0.1); stroke: rgba(140, 207, 126, 0.8); }
+  .hl--unfree.on { fill: rgba(224, 106, 90, 0.13); stroke: rgba(224, 106, 90, 0.7); }
+  .hl--rh.on { fill: rgba(224, 106, 90, 0.3); stroke: #e8836f; }
+  .hl--free.on { fill: rgba(140, 207, 126, 0.22); stroke: rgba(140, 207, 126, 0.95); }
+  /* the timeline: a country turns green when its flag appears */
+  :global(.sty:has(.fr--MOZ.on.moved)) .free-MOZ, :global(.sty:has(.fr--AGO.on.moved)) .free-AGO, :global(.sty:has(.fr--ZWE.on.moved)) .free-ZWE,
+  :global(.sty:has(.fr--NAM.on.moved)) .free-NAM, :global(.sty:has(.fr--ZAF.on.moved)) .free-ZAF { fill: rgba(140, 207, 126, 0.22); stroke: rgba(140, 207, 126, 0.95); }
+  .fr { opacity: 0; transition: opacity 0.5s; }
+  :global(.fr.on.moved) { opacity: 1; }
+  /* the movements: a line from Dar es Salaam to each country as it is tapped */
+  :global(.sty:has([data-rv='frelimo'][aria-pressed='true'])) .mvarc--frelimo, :global(.sty:has([data-rv='mpla'][aria-pressed='true'])) .mvarc--mpla,
+  :global(.sty:has([data-rv='zapu'][aria-pressed='true'])) .mvarc--zapu, :global(.sty:has([data-rv='swapo'][aria-pressed='true'])) .mvarc--swapo,
+  :global(.sty:has([data-rv='anc'][aria-pressed='true'])) .mvarc--anc { stroke-dashoffset: 0; opacity: 1; }
+  :global(.sty:has([data-ia='movements'][hidden])) .mvarc { opacity: 0; }
+  .route { fill: none; stroke: rgba(245, 245, 240, 0.18); stroke-width: calc(2px / var(--z)); stroke-dasharray: calc(4px / var(--z)) calc(4px / var(--z)); opacity: 0; transition: opacity 0.6s; }
+  :global(.route.on) { opacity: 1; }
+  .tk { opacity: 0; transition: opacity 0.3s; }
+  .tk rect { fill: #ed7d3e; stroke: #07090a; stroke-width: 1.5; }
+  :global(.tk.on.moved) { opacity: 1; }
+  .river--ruv { stroke: #5aa6db; }
+  .lb { opacity: 0; transition: opacity 0.8s; }
+  :global(.lb.on) { opacity: 1; }
+  :global(.sty:has(.lb .lab--new)) .lab--new { fill: #8ccf7e; }
+  :global(.sty:has([data-l='all-free'].on)) .lb .lab--old { opacity: 0; }
+  .ico--zn { color: #5aa6db; }
+  .ico--rv { color: #e8836f; }
+  .ico--candle { color: #e9d9a6; }
+  .rv__list { display: grid; gap: 0.4rem; margin-top: 0.4rem; }
+  .rv__row { appearance: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; text-align: left; min-height: 2.75rem; padding: 0.45rem 0.8rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; font-size: 0.95rem; }
+  .rv__row:hover { border-color: #ed7d3e; }
+  .rv__row b { font-family: var(--font-display); }
+  .rv__a { color: #ed7d3e; opacity: 0; text-align: right; font-size: 0.88rem; }
+  .rv__a small { color: #9a9a94; font-weight: 400; }
+  .rv__row::after { content: '?'; font-family: var(--font-display); font-weight: 800; color: #ed7d3e; }
+  .rv__row[aria-pressed='true']::after { content: none; }
+  .rv__row[aria-pressed='true'] .rv__a { opacity: 1; }
+  .ia__done small { display: block; margin-top: 0.3rem; font-weight: 400; font-size: 0.72rem; color: #9a9a94; }
+  .yr { color: #f5f5f0; margin-left: 0.4rem; }
+  .ia__note { margin: 0.5rem 0 0; font-size: 0.78rem; color: #9a9a94; }
+</style>

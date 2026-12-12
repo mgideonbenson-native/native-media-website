@@ -304,9 +304,10 @@ if (root) {
   });
 
   // Gather (generic): a slider that moves map markers from data-a to data-b (for example, homes into villages).
+  // Markers with data-ga="<moment name>" belong to that moment only; an empty data-ga belongs to every gather moment.
   $$('[data-ia]').forEach((box) => {
     const range = box.querySelector<HTMLInputElement>('[data-gather-range]'); if (!range) return;
-    const name = box.dataset.ia!; const items = $$<SVGGElement>('[data-ga]'); const yr = box.querySelector<HTMLElement>('[data-gather-year]'); const gd = box.querySelector<HTMLElement>('[data-gather-done]');
+    const name = box.dataset.ia!; const items = $$<SVGGElement>('[data-ga]').filter((el) => !el.dataset.ga || el.dataset.ga === name); const yr = box.querySelector<HTMLElement>('[data-gather-year]'); const gd = box.querySelector<HTMLElement>('[data-gather-done]');
     const set = (v: number) => {
       const t = v / 100;
       items.forEach((el) => {
