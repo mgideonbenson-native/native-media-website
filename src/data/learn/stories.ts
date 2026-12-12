@@ -56,7 +56,13 @@ export const stories: Story[] = [
     does: ['Compare the two versions of Article 17', 'Gather Menelik’s army from every province', 'Follow the Italian night march in 3D'],
     href: '/learn/battle-of-adwa', deeper: '/learn/battle-of-adwa/go-deeper',
   },
-  { slug: 'great-zimbabwe', status: 'idea', title: 'Great Zimbabwe', titleSw: 'Zimbabwe Kuu', years: '11th–15th centuries', place: 'Masvingo, Zimbabwe', lat: -20.27, lon: 30.93, iso: 'ZWE', country: 'Zimbabwe', summary: 'The stone city at the heart of a southern African trading kingdom.' },
+  {
+    slug: 'great-zimbabwe', status: 'live', title: 'Great Zimbabwe', titleSw: 'Zimbabwe Kuu', years: '1000–1600', place: 'Masvingo, Zimbabwe',
+    lat: -20.27, lon: 30.93, iso: 'ZWE', country: 'Zimbabwe', minutes: 7, tags: ['3D'],
+    summary: 'A city of stone on a granite hill, gold for the Indian Ocean, and the colonial fight over who built it. Fly over the real ruins in 3D.',
+    does: ['Take gold and ivory down the Save to Sofala', 'Compare two readings of the stone walls', 'Test the colonial myths about who built it'],
+    href: '/learn/great-zimbabwe', deeper: '/learn/great-zimbabwe/go-deeper',
+  },
   {
     slug: 'mali-empire', status: 'live', title: 'Mansa Musa and the Mali Empire', titleSw: 'Mansa Musa na Dola ya Mali', years: '1324', place: 'Timbuktu, Mali',
     lat: 16.77, lon: -3.0, iso: 'MLI', country: 'Mali', minutes: 7, tags: ['3D'],

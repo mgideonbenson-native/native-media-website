@@ -1,0 +1,314 @@
+---
+/**
+ * African Intelligence: Learn — Great Zimbabwe: an interactive 3D story (full screen, tap to advance).
+ * Words: src/data/learn/great-zimbabwe-story.ts (English and Kiswahili; bibliography in great-zimbabwe.ts).
+ * 3D terrain: public/learn/great-zimbabwe/region.bin (lon 22..42, lat −27..−7, z7) and site.bin (the ruins, z14), built with
+ * scripts/build-terrain.mjs from AWS Terrain Tiles (Mapzen; sources include NASA SRTM).
+ * Colour: region.jpg from NASA Blue Marble (scripts/build-satellite.mjs); site.jpg from Sentinel-2 cloudless 2016 by EOX
+ * (scripts/build-s2.mjs; CC BY 4.0, contains modified Copernicus Sentinel data 2016).
+ * The site grid has its own height exaggeration (`ex` 1.5) so the stone walls stand on the real hill at true scale.
+ * 3D models: public/learn/great-zimbabwe/models/*.glb, made in Blender by scripts/gz-models.py. The Great Enclosure and the
+ * Hill Complex are placed from satellite images at about their real size; their plans are simplified. Everything else is illustrative.
+ * Rivers are drawn from approximate points along their courses (Natural Earth, simplified; the Runde by hand). Routes are illustrative.
+ * Teacher's guide: /learn/great-zimbabwe/go-deeper.
+ */
+import StoryLayout from '../../../layouts/StoryLayout.astro';
+import Bi from '../../../components/Bi.astro';
+import { scenes, ui, question, INTRO, GE, HILL } from '../../../data/learn/great-zimbabwe-story';
+
+const terrain = [
+  { src: '/learn/great-zimbabwe/region.bin', lon0: 22, lon1: 42, lat0: -27, lat1: -7, nx: 501, ny: 501, tex: '/learn/great-zimbabwe/region.jpg' },
+  { src: '/learn/great-zimbabwe/site.bin', lon0: 30.905, lon1: 30.965, lat0: -20.295, lat1: -20.245, nx: 601, ny: 501, tex: '/learn/great-zimbabwe/site.jpg', ex: 1.5 },
+];
+type G = [number, number];
+type Side = 'et' | 'it' | 'neutral';
+type Icon = 'gold' | 'ivory' | 'boat' | 'scroll' | 'bird' | 'cattle' | 'tower' | 'house' | 'flag' | 'people' | 'bowl';
+type Model = 'great_enclosure' | 'hill_complex' | 'hut' | 'small_zimbabwe' | 'bird' | 'trader_ivory' | 'trader_gold' | 'herder' | 'cattle' | 'canoe' | 'dhow';
+type Lab = { l: string; at: G; h?: number; icon?: Icon; side?: Side; t: { en: string; sw: string }; lp?: 'left' | 'right'; from?: G; dur?: number; delay?: number; big?: boolean;
+  ga?: string; a?: G; b?: G; path?: G[]; tt?: number; span?: number; cls?: string; model?: Model; n?: number; face?: G; off?: string; spread?: number; scale?: number };
+const NONE = { en: '', sw: '' };
+const M = 1 / 320; // site models are in metres; the engine's model unit is 0.32 km
+
+const GZ: G = [30.934, -20.27];
+const SOFALA: G = [34.72, -20.16];
+const KILWA: G = [39.512, -8.957];
+const MAPUNGUBWE: G = [29.239, -22.194];
+const KHAMI: G = [28.378, -20.158];
+const MUTAPA: G = [31.0, -16.5]; // the Mutapa state's heartland, north of the plateau: approximate
+const VALLEY: G = [30.9356, -20.2699];
+// metres east / north of a point → [lon, lat]
+const off = (p: G, e: number, n: number): G => [p[0] + e / (111320 * Math.cos((p[1] * Math.PI) / 180)), p[1] + n / 110570];
+
+// rivers (approximate; simplified from Natural Earth, the Runde by hand)
+const ZAMBEZI: G[] = [[24.27, -11.38], [23.9, -12.5], [23.4, -13.6], [22.9, -14.6], [23.1, -15.7], [23.5, -16.4], [24.02, -17.03], [24.24, -17.48], [24.9, -17.53], [25.33, -17.84], [25.68, -17.81], [25.92, -18.0], [26.21, -17.88], [26.7, -18.07], [27.02, -17.96], [27.5, -17.6], [28.3, -16.9], [28.76, -16.53], [28.86, -16.39], [28.88, -16.02], [29.41, -15.71], [29.84, -15.61], [30.8, -15.64], [31.5, -15.7], [32.2, -15.6], [32.71, -15.58], [33.0, -15.59], [34.02, -16.63], [34.86, -16.97], [35.11, -17.57], [35.61, -18.03], [36.0, -18.4], [36.3, -18.8]];
+const LIMPOPO: G[] = [[26.96, -23.74], [27.13, -23.52], [27.55, -23.36], [27.61, -23.22], [27.75, -23.22], [28.2, -22.67], [28.91, -22.45], [29.05, -22.22], [29.66, -22.13], [30.33, -22.34], [31.15, -22.32], [31.57, -22.46], [32.22, -23.1], [32.62, -24.09], [32.89, -24.44], [33.59, -24.77], [33.65, -25.01], [33.53, -25.19]];
+const SAVE: G[] = [[31.12, -18.55], [31.61, -18.78], [31.71, -19.03], [31.98, -19.13], [32.39, -19.77], [32.27, -20.59], [32.14, -20.93], [32.31, -21.23], [32.53, -21.37], [33.07, -21.6], [33.53, -21.4], [34.33, -21.31], [34.46, -21.17], [35.11, -20.95]];
+const RUNDE: G[] = [[29.9, -19.95], [30.4, -20.35], [30.95, -20.85], [31.5, -21.15], [32.31, -21.23]];
+// illustrative trade route: overland to the Save, downriver, then up the coast to Sofala
+const TO_COAST: G[] = [GZ, [31.5, -20.6], [32.27, -20.59], [32.14, -20.93], [32.31, -21.23], [32.53, -21.37], [33.07, -21.6], [33.53, -21.4], [34.33, -21.31], [34.46, -21.17], [34.95, -20.85], [34.85, -20.45], SOFALA];
+const TO_KILWA: G[] = [SOFALA, [35.2, -19.9], [36.6, -18.6], [38.2, -17.6], [40.1, -16.4], [41.0, -15.0], [40.9, -12.5], [40.1, -10.2], [39.6, -9.1], KILWA];
+
+const labs: Lab[] = [
+  // places
+  { l: 'pl-gz', at: GZ, t: { en: 'Great Zimbabwe', sw: 'Zimbabwe Kuu' }, cls: 'pl3 pl3--gap' },
+  { l: 'pl-sofala', at: SOFALA, t: { en: 'Sofala', sw: 'Sofala' }, cls: 'pl3 pl3--gap' },
+  { l: 'pl-kilwa', at: KILWA, t: { en: 'Kilwa', sw: 'Kilwa' }, cls: 'pl3', lp: 'left' },
+  { l: 'pl-mapungubwe', at: MAPUNGUBWE, t: { en: 'Mapungubwe', sw: 'Mapungubwe' }, cls: 'pl3', lp: 'left' },
+  { l: 'pl-khami', at: KHAMI, t: { en: 'Khami', sw: 'Khami' }, cls: 'pl3 pl3--gap', lp: 'left' },
+  { l: 'pl-mutapa', at: MUTAPA, t: { en: 'Mutapa state (approximate)', sw: 'Dola ya Mutapa (takriban)' }, cls: 'pl3 pl3--gap' },
+  // names
+  { l: 'names', at: [26.0, -16.9], t: { en: 'Zambezi', sw: 'Zambezi' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [28.6, -22.9], t: { en: 'Limpopo', sw: 'Limpopo' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [32.75, -19.9], t: { en: 'Save', sw: 'Save' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [30.9, -21.15], t: { en: 'Runde', sw: 'Runde' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [38.5, -22.5], t: { en: 'Indian Ocean', sw: 'Bahari ya Hindi' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [23.6, -21.5], t: { en: 'KALAHARI', sw: 'KALAHARI' }, cls: 'nm3' },
+  { l: 'plateau', at: [30.0, -18.7], t: { en: 'ZIMBABWE PLATEAU', sw: 'UWANDA WA ZIMBABWE' }, cls: 'nm3 nm3--big nm3--or' },
+  // the plateau: cattle and small zimbabwes (illustrative positions)
+  { l: 'cattle', at: [30.75, -20.05], icon: 'cattle', side: 'neutral', t: { en: 'Cattle and grain', sw: 'Ng’ombe na nafaka' }, lp: 'left', model: 'cattle', n: 8, spread: 6, scale: 3 },
+  { l: 'cattle', at: [30.82, -20.0], t: NONE, side: 'et', model: 'herder', n: 2, spread: 6, scale: 3, cls: 'm3' },
+  ...([[29.4, -19.4], [31.9, -18.7], [28.9, -20.5], [32.3, -20.0], [30.1, -18.4], [31.3, -21.0], [29.9, -20.9]] as G[]).map((p, i): Lab => ({ l: 'zimbabwes', at: p, t: i === 0 ? { en: 'Smaller zimbabwes', sw: 'Zimbabwe ndogo' } : NONE, icon: i === 0 ? 'tower' : undefined, side: 'neutral', lp: 'left', model: 'small_zimbabwe', scale: 6, cls: i === 0 ? undefined : 'm3' })),
+  // the site (models in metres, placed from satellite images)
+  { l: 'hill', at: HILL, t: NONE, side: 'neutral', model: 'hill_complex', scale: M, cls: 'm3' },
+  { l: 'ge', at: GE, t: NONE, side: 'neutral', model: 'great_enclosure', scale: M, cls: 'm3' },
+  { l: 'valley', at: VALLEY, t: NONE, side: 'neutral', model: 'hut', n: 12, spread: 0.022, scale: M, cls: 'm3' },
+  { l: 'houses', at: [30.9318, -20.2712], t: NONE, side: 'neutral', model: 'hut', n: 18, spread: 0.03, scale: M, cls: 'm3' },
+  { l: 'houses', at: [30.9385, -20.2688], t: NONE, side: 'neutral', model: 'hut', n: 16, spread: 0.03, scale: M, cls: 'm3' },
+  { l: 'houses', at: [30.9372, -20.2745], t: NONE, side: 'neutral', model: 'hut', n: 12, spread: 0.03, scale: M, cls: 'm3' },
+  { l: 'hill-l', at: off(HILL, -20, 10), h: 0.06, icon: 'tower', side: 'et', t: { en: 'Hill Complex · 1000s–1200s', sw: 'Majengo ya Kilimani · miaka ya 1000–1200' }, lp: 'right' },
+  { l: 'ge-l', at: GE, h: 0.03, icon: 'tower', side: 'et', big: true, t: { en: 'Great Enclosure · 1200s–1400s', sw: 'Ua Mkuu · miaka ya 1200–1400' }, lp: 'right' },
+  { l: 'valley-l', at: VALLEY, h: 0.02, icon: 'house', side: 'neutral', t: { en: 'Valley ruins · 1300s–1500s', sw: 'Magofu ya Bondeni · miaka ya 1300–1500' }, lp: 'left' },
+  { l: 'wall-l', at: off(GE, 33, 25), h: 0.014, icon: 'tower', side: 'neutral', t: { en: 'Outer wall: up to 11 m high, no mortar', sw: 'Ukuta wa nje: hadi mita 11, bila chokaa' }, lp: 'left' },
+  { l: 'tower-l', at: off(GE, 27, 9), h: 0.011, icon: 'tower', side: 'et', t: { en: 'Conical Tower: 9 m', sw: 'Mnara wa Koni: mita 9' }, lp: 'right' },
+  { l: 'east-l', at: off(HILL, 38, 2), h: 0.012, icon: 'bird', side: 'et', big: true, t: { en: 'Eastern Enclosure', sw: 'Ua wa Mashariki' }, lp: 'right' },
+  { l: 'bird', at: off(HILL, 40, -1), t: NONE, side: 'neutral', model: 'bird', scale: 0.012, face: off(HILL, 40, -60), cls: 'm3' },
+  { l: 'pegado', at: off(HILL, 0, -30), h: 0.03, icon: 'scroll', side: 'neutral', big: true, t: { en: '“Symbaoe … signifies court” · Pegado, 1531', sw: '“Symbaoe … maana yake ni baraza” · Pegado, 1531' }, lp: 'left' },
+  // trade
+  { l: 'shift', at: GZ, icon: 'gold', side: 'et', big: true, from: MAPUNGUBWE, dur: 3000, t: { en: 'Trade centre moves north, c. 1300', sw: 'Kitovu cha biashara kinahamia kaskazini, takriban 1300' }, lp: 'right' },
+  { l: 'traders', at: GZ, icon: 'gold', side: 'et', big: true, t: { en: 'Gold', sw: 'Dhahabu' }, ga: 'trade', path: TO_COAST, tt: 0, span: 0.8, lp: 'right', model: 'trader_gold', n: 3, spread: 4, scale: 4 },
+  { l: 'traders', at: GZ, icon: 'ivory', side: 'et', t: { en: 'Ivory', sw: 'Pembe za ndovu' }, ga: 'trade', path: TO_COAST, tt: 0.15, span: 0.8, lp: 'left', model: 'trader_ivory', n: 3, spread: 4, scale: 4 },
+  { l: 'traders', at: [32.3, -20.6], t: NONE, side: 'neutral', model: 'canoe', n: 2, spread: 5, scale: 5, face: [32.2, -21.0], cls: 'm3' },
+  { l: 'ocean', at: [41.0, -14.6], icon: 'bowl', side: 'it', big: true, from: SOFALA, dur: 3200, t: { en: 'Porcelain, beads and coins', sw: 'Kauri, shanga na sarafu' }, lp: 'right' },
+  { l: 'dhow', at: [40.4, -16.0], t: NONE, side: 'neutral', model: 'dhow', scale: 14, face: KILWA, cls: 'm3' },
+  // decline
+  { l: 'mutota', at: MUTAPA, icon: 'people', side: 'et', big: true, from: GZ, dur: 3600, t: { en: 'North, “in search of salt”: oral tradition', sw: 'Kaskazini, “kutafuta chumvi”: mapokeo simulizi' }, lp: 'right' },
+  // today
+  { l: 'bird-flag', at: off(HILL, 0, 40), h: 0.05, icon: 'flag', side: 'et', big: true, t: { en: 'Zimbabwe, 1980', sw: 'Zimbabwe, 1980' }, lp: 'right' },
+];
+const routes = [
+  { l: 'names', color: '#7cb2d8', pts: ZAMBEZI },
+  { l: 'names', color: '#7cb2d8', pts: LIMPOPO },
+  { l: 'names', color: '#7cb2d8', pts: SAVE },
+  { l: 'names', color: '#7cb2d8', pts: RUNDE },
+  { l: 'shift', color: '#e9d9a6', pts: [MAPUNGUBWE, GZ] },
+  { l: 'traders', color: '#ed7d3e', pts: TO_COAST },
+  { l: 'ocean', color: '#ed7d3e', pts: TO_KILWA },
+  { l: 'mutota', color: '#e9d9a6', pts: [GZ, [31.1, -18.6] as G, MUTAPA] },
+  { l: 'pl-khami', color: '#e9d9a6', pts: [GZ, [29.6, -20.1] as G, KHAMI] },
+];
+const sceneJson = JSON.stringify(scenes);
+const geo = (p: G, h = 0) => `${p[0]} ${p[1]} ${h}`;
+const ll = (p?: G) => (p ? `${p[0]} ${p[1]}` : undefined);
+---
+<StoryLayout title="Great Zimbabwe: an interactive 3D story | African Intelligence: Learn | Native Media"
+  description="A seven-minute interactive 3D story of Great Zimbabwe: the stone city, its gold trade with the Indian Ocean, its decline, and the colonial fight over who built it. Fly over the real ruins. In English and Kiswahili."
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: 'Great Zimbabwe: an interactive 3D story', learningResourceType: 'Interactive story', educationalLevel: ['Secondary school', 'University'], inLanguage: ['en', 'sw'], timeRequired: 'PT7M', provider: { '@type': 'Organization', name: 'Native Media' } }}>
+  <div class="sty sty--3d" data-story data-lang="en" data-scenes={sceneJson} data-places="{}" data-w="100" data-h="100" data-lon0="0" data-lat1="0">
+    <svg class="sty__ghost" data-map viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div class="sty__3d" data-three data-terrain={JSON.stringify(terrain)} data-exag="6" data-lonc="31" data-latc="-17" data-intro={JSON.stringify(INTRO)} data-models="/learn/great-zimbabwe/models/" data-grow-max="10" data-model-dist="1300" data-detail-dist="40" aria-hidden="true"></div>
+    <svg class="sprite" aria-hidden="true" width="0" height="0">
+      <symbol id="i-gold" viewBox="0 0 32 32"><path d="M4 26l4-9h16l4 9z"></path><path d="M9 15l3-7h8l3 7z"></path></symbol>
+      <symbol id="i-ivory" viewBox="0 0 32 32"><path d="M5 27c2-10 8-18 20-22l2 3c-10 5-14 12-16 20z"></path></symbol>
+      <symbol id="i-boat" viewBox="0 0 32 32"><path d="M15 3h2v18h-2z"></path><path d="M17 4c5 4 8 9 8 15h-8z"></path><path d="M2 22h28l-4 7H7z"></path></symbol>
+      <symbol id="i-scroll" viewBox="0 0 32 32"><path d="M8 4h17a3 3 0 0 1 3 3v2h-4v18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2h4V7a3 3 0 0 1 1-3z"></path><path d="M11 10h10M11 14h10M11 18h8M11 22h6" stroke="#07090a" stroke-width="1.6" stroke-linecap="round"></path></symbol>
+      <symbol id="i-bird" viewBox="0 0 32 32"><path d="M13 30h6V17h-6z"></path><path d="M10 16c0-5 3-8 7-8l2-4 4 2-3 3c2 2 2 5 1 7z"></path></symbol>
+      <symbol id="i-cattle" viewBox="0 0 32 32"><path d="M2 8l4 2h4l2-2 1 3h11c3 0 5 2 5 5v4h-2v8h-3l-1-7h-9l-1 7H10v-8l-2-4H4z"></path></symbol>
+      <symbol id="i-tower" viewBox="0 0 32 32"><path d="M11 30l2-24h6l2 24z"></path><path d="M3 30v-9h6v9zM23 30v-9h6v9z"></path></symbol>
+      <symbol id="i-house" viewBox="0 0 32 32"><path d="M16 3L3 15h3v13h20V15h3z"></path><path d="M13 20h6v8h-6z" fill="#07090a"></path></symbol>
+      <symbol id="i-flag" viewBox="0 0 32 32"><path d="M5 2h2v28H5z"></path><path d="M8 4h20v14H8z"></path></symbol>
+      <symbol id="i-people" viewBox="0 0 32 32"><circle cx="10" cy="7" r="3.4"></circle><circle cx="22" cy="7" r="3.4"></circle><path d="M5 30l1-13a4 4 0 0 1 8 0l1 13zM17 30l1-13a4 4 0 0 1 8 0l1 13z"></path></symbol>
+      <symbol id="i-bowl" viewBox="0 0 32 32"><path d="M3 12h26c0 8-6 13-13 13S3 20 3 12z"></path><path d="M11 26h10v3H11z"></path></symbol>
+    </svg>
+    <div class="l3s" aria-hidden="true">
+      {labs.map((b) => (
+        <div class:list={['l3', b.cls ?? 'ico3', b.side && `ico3--${b.side}`, { 'ico3--big': b.big, 'l3--left': b.lp === 'left' }]}
+          data-l={b.l} data-geo={geo(b.at, b.h ?? 0)} data-from3={ll(b.from)} data-dur={b.dur} data-delay={b.delay}
+          data-ga3={b.ga} data-a={ll(b.a ?? b.path?.[0])} data-b={ll(b.b ?? b.path?.[b.path.length - 1])} data-path={b.path?.map((p) => `${p[0]} ${p[1]}`).join(',')} data-t={b.tt} data-span={b.span}
+          data-model={b.model} data-n={b.n} data-side={b.model ? b.side ?? 'neutral' : undefined} data-face={ll(b.face)} data-off={b.off} data-spread={b.spread} data-scale={b.scale}>
+          <div class="l3__in">
+            {b.icon ? <span class="l3__i"><svg viewBox="0 0 32 32"><use href={`#i-${b.icon}`}></use></svg></span> : b.cls?.startsWith('pl3') ? <span class="l3__dot"></span> : null}
+            {(b.t.en || b.t.sw) && <span class="l3__t"><Bi t={b.t} /></span>}
+          </div>
+        </div>
+      ))}
+      {routes.map((r) => <i class="rt3" data-route data-l={r.l} data-color={r.color} data-pts={r.pts.map((p) => `${p[0]} ${p[1]}`).join(',')}></i>)}
+    </div>
+    <div class="dim3" data-l="dim3" aria-hidden="true"></div>
+    <p class="noweb" data-noweb hidden><Bi t={{ en: 'Your browser cannot show the 3D map. The story still works: read on.', sw: 'Kivinjari chako hakiwezi kuonyesha ramani ya 3D. Hadithi bado inafanya kazi: endelea kusoma.' }} /></p>
+    <p class="drag3" aria-hidden="true"><Bi t={ui.drag} /></p>
+    <div class="sty__vig" aria-hidden="true"></div>
+
+    <header class="hud" data-hud hidden>
+      <div class="hud__when"><p class="hud__date" data-date></p><p class="hud__place" data-place></p></div>
+      <div class="hud__ctl">
+        <span class="hud__ch" data-chapter aria-hidden="true"></span>
+        <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
+        <button type="button" class="ic" data-mute aria-pressed="false"><span class="sr-only"><Bi t={{ en: 'Sound', sw: 'Sauti' }} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></button>
+        <a class="ic" href="/learn" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+      </div>
+      <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
+    </header>
+    <div class="srcpop" id="src-pop" data-src-pop hidden><p class="srcpop__k"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></p><p data-src></p><p class="srcpop__n" data-note></p><p class="srcpop__n"><Bi t={ui.quoteNote} /></p><p class="srcpop__n" data-sw-note><Bi t={{ en: '', sw: 'Tafsiri ya Kiswahili bado inakaguliwa.' }} /></p><a href="/learn/great-zimbabwe/go-deeper#sources"><Bi t={{ en: 'All sources', sw: 'Vyanzo vyote' }} /> →</a></div>
+
+    <section class="cap" data-cap hidden aria-label="Story">
+      <p class="cap__ch" data-cap-ch></p>
+      <p class="cap__t" data-text aria-live="polite"></p>
+
+      <div class="ia" data-ia="trade" hidden>
+        <label class="ia__lab"><span><Bi t={ui.tradeHint} /> <b class="yr" data-gather-year data-labels={ui.tradeYears.en} data-labels-sw={ui.tradeYears.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.tradeDone} /> <small>Mlambo 2014, p. 17; Delius et al. 2024</small></p>
+        <p class="ia__note"><span class="stamp stamp--grey"><Bi t={{ en: 'Illustrative', sw: 'Mfano' }} /></span> <Bi t={ui.tradeNote} /> <small>Hawarden 2018, pp. 65, 77</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="imports" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.importsQ} /></p>
+        <div class="rv__list">
+          {ui.imports.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><span class="stamp"><Bi t={{ en: 'Found at the site', sw: 'Vimepatikana' }} /></span> <Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.importsDone} /> <small>Ndoro 2005; Zhao Bing; Garlake 2002, p. 185</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="readings" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.readingsQ} /></p>
+        <div class="rv__list">
+          {ui.readings.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><span class="stamp"><Bi t={{ en: 'Debated', sw: 'Inabishaniwa' }} /></span> <Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.readingsDone} /> <small>Beach 1998; Chirikure & Pikirayi 2008; Huffman 2014; Collett, Vines & Hughes 1992</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="decline" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.declineQ} /></p>
+        <div class="rv__list">
+          {ui.decline.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><span class="stamp"><Bi t={{ en: 'Possible cause', sw: 'Sababu inayowezekana' }} /></span> <Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.declineDone} /> <small>Pikirayi 2020; Pikirayi 2006, p. 10; Newitt 2018; van Waarden 2012, p. 50</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="builders" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.buildersQ} /></p>
+        <div class="rv__list">
+          {ui.builders.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><span class:list={['stamp', { 'stamp--myth': a.tag === 'myth' }]}><Bi t={a.tag === 'myth' ? { en: 'Myth', sw: 'Hadithi potofu' } : { en: 'The evidence', sw: 'Ushahidi' }} /></span> <Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.buildersDone} /> <small>Karl Mauch (Wikipedia); Bent 1895; Caton-Thompson 1931; Garlake 2002, p. 24</small></p>
+      </div>
+
+      <div class="ia" data-ia="question" hidden>
+        <div class="qopts" role="group">
+          {question.options.map((o, i) => <button type="button" class="qopt" data-opt={i} aria-pressed="false"><Bi t={o} /><small>{o.src}</small></button>)}
+        </div>
+        <p class="qans" data-qans hidden aria-live="polite"><Bi t={question.answer} /></p>
+      </div>
+
+      <nav class="cap__nav" aria-label="Story navigation">
+        <button type="button" class="nav nav--back" data-back><span aria-hidden="true">←</span><span class="sr-only"><Bi t={{ en: 'Back', sw: 'Rudi' }} /></span></button>
+        <span class="cap__pos" data-pos aria-hidden="true"></span>
+        <button type="button" class="nav nav--next" data-next><Bi t={{ en: 'Next', sw: 'Endelea' }} /> <span aria-hidden="true">→</span></button>
+      </nav>
+    </section>
+
+    <section class="ttl" data-title aria-labelledby="ttl-h">
+      <p class="ttl__sub"><Bi t={ui.sub} /></p>
+      <h1 id="ttl-h" class="ttl__h"><Bi t={ui.title} /></h1>
+      <p class="ttl__tag"><Bi t={ui.tagline} /></p>
+      <div class="ttl__lang" role="group" aria-label="Language / Lugha">
+        <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
+      </div>
+      <button type="button" class="btn ttl__go" data-begin><Bi t={{ en: 'Begin', sw: 'Anza' }} /> <span aria-hidden="true">→</span></button>
+      <p class="ttl__hint"><Bi t={{ en: 'Tap or press space to continue. Swipe or press ← to go back.', sw: 'Gusa au bonyeza space kuendelea. Telezesha au bonyeza ← kurudi.' }} /></p>
+      <p class="ttl__warn"><Bi t={{ en: 'This story mentions colonial looting, racism and censorship.', sw: 'Hadithi hii inataja uporaji wa kikoloni, ubaguzi wa rangi na udhibiti wa habari.' }} /></p>
+      <p class="ttl__by">African Intelligence: Learn · Native Media</p>
+      <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/great-zimbabwe/go-deeper">Read the full guide instead</a>.</p></noscript>
+    </section>
+
+    <section class="fin" data-end hidden aria-labelledby="fin-h">
+      <p class="ttl__sub">African Intelligence: Learn</p>
+      <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
+      <p class="fin__t"><Bi t={{ en: 'Key people, a timeline, what is evidence and what is myth, how archaeologists disagree, and questions for the classroom.', sw: 'Watu muhimu, matukio kwa mpangilio, kipi ni ushahidi na kipi ni hadithi potofu, jinsi wanaakiolojia wanavyotofautiana, na maswali ya darasani.' }} /></p>
+      <div class="fin__a">
+        <a class="btn" href="/learn/great-zimbabwe/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>
+        <button type="button" class="btn btn--ghost" data-share><Bi t={{ en: 'Share', sw: 'Shiriki' }} /></button>
+      </div>
+      <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
+      <a class="fin__more" href="/learn"><Bi t={{ en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' }} /> →</a>
+      <details class="fin__tx">
+        <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
+        <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
+      </details>
+      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM. Regional heights exaggerated ×6; at the ruins the hill’s shape is exaggerated ×1.5 so the walls stand at true scale. Colour: NASA Blue Marble satellite image (2004) for the region; at the ruins, Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), so it shows today’s land, roads and buildings. Rivers are approximate. The Great Enclosure and Hill Complex models are placed from satellite images at about their real size, with simplified plans; houses, people, cattle, boats, routes and the bird are illustrative and not to scale. Models made in Blender.</p>
+    </section>
+  </div>
+</StoryLayout>
+
+<script>
+  import '../../../scripts/story';
+  import '../../../scripts/story3d';
+</script>
+
+<style>
+  .sty__ghost { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sty__3d { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+  :global(.is-3d-ready) .sty__3d { opacity: 1; }
+  .sty__3d :global(canvas) { display: block; width: 100%; height: 100%; }
+  .l3s { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .l3 { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.6s; will-change: transform; }
+  :global(.l3.on) { opacity: 1; }
+  .l3__in { display: flex; align-items: center; gap: 0.45rem; transform: translate(-1rem, -50%); white-space: nowrap; }
+  .l3--left .l3__in { flex-direction: row-reverse; transform: translate(calc(-100% + 1rem), -50%); }
+  .l3__i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(7, 9, 10, 0.85); border: 1.6px solid currentColor; flex: none; }
+  .ico3--big .l3__i { width: 2.6rem; height: 2.6rem; }
+  .ico3--big .l3__in { transform: translate(-1.3rem, -50%); }
+  .ico3--big.l3--left .l3__in { transform: translate(calc(-100% + 1.3rem), -50%); }
+  .l3__i svg { width: 62%; height: 62%; fill: currentColor; }
+  .l3__t { font-family: var(--font-display); font-weight: 800; font-size: 0.8rem; color: #f5f5f0; text-shadow: 0 0 3px #07090a, 0 0 6px #07090a, 0 1px 2px #07090a; }
+  .ico3 { color: #f5f5f0; }
+  .ico3--et { color: #ed7d3e; } .ico3--it { color: #8fc1e3; } .ico3--neutral .l3__i { color: #e9d9a6; }
+  :global(.l3.moved) .l3__i { box-shadow: 0 0 0 4px rgba(237, 125, 62, 0.25); }
+  .pl3 .l3__in { gap: 0.4rem; transform: translate(-0.3rem, -50%); }
+  .pl3.l3--left .l3__in { transform: translate(calc(-100% + 0.3rem), -50%); }
+  .pl3--gap .l3__in { gap: 2.1rem; }
+  .l3__dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #f5f5f0; border: 1.5px solid #07090a; flex: none; }
+  .pl3 .l3__t { font-weight: 700; font-size: 0.78rem; }
+  .nm3 .l3__in { transform: translate(-50%, -50%); }
+  .nm3 .l3__t { font-weight: 800; letter-spacing: 0.22em; font-size: 0.85rem; color: rgba(245, 245, 240, 0.7); }
+  .nm3--big .l3__t { font-size: 1.15rem; letter-spacing: 0.3em; }
+  .nm3--w .l3__t { font-style: italic; letter-spacing: 0.04em; font-weight: 600; color: #7cb2d8; }
+  .nm3--or .l3__t { color: rgba(237, 125, 62, 0.9); }
+  .rt3 { display: none; }
+  .dim3 { position: absolute; inset: 0; background: #07090a; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  :global(.dim3.on) { opacity: 0.45; }
+  .noweb { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); max-width: 26rem; text-align: center; color: #c9c9c2; }
+  .drag3 { position: absolute; right: 1rem; bottom: 1rem; margin: 0; font-size: 0.74rem; color: #9a9a94; pointer-events: none; }
+  @media (pointer: coarse) { .drag3 { display: none; } }
+  .ttl__warn { margin: 0.6rem 0 0; font-size: 0.8rem; color: #9a9a94; }
+  .fin__credit { margin: 1rem 0 0; font-size: 0.72rem; color: #9a9a94; }
+  .rv__list { display: grid; gap: 0.45rem; margin-top: 0.4rem; }
+  .art { appearance: none; cursor: pointer; display: grid; gap: 0.25rem; text-align: left; padding: 0.6rem 0.8rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; font-size: 0.92rem; }
+  .art:hover { border-color: #ed7d3e; }
+  .art b { font-family: var(--font-display); }
+  .art b::after { content: ' ?'; color: #ed7d3e; }
+  .art[aria-pressed='true'] b::after { content: ''; }
+  .art__v { color: #ed7d3e; display: none; }
+  .art[aria-pressed='true'] .art__v { display: block; }
+  .stamp { display: inline-block; padding: 0.05rem 0.35rem; border: 1px solid currentColor; font-family: var(--font-mono, monospace); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; vertical-align: 0.1em; }
+  .stamp--grey { color: #9a9a94; }
+  .stamp--myth { color: #9a9a94; }
+  .ia__done small, .ia__note small { display: block; margin-top: 0.3rem; font-weight: 400; font-size: 0.72rem; color: #9a9a94; }
+  .yr { color: #f5f5f0; margin-left: 0.4rem; }
+  .ia__note { margin: 0.5rem 0 0; font-size: 0.78rem; color: #9a9a94; }
+</style>
