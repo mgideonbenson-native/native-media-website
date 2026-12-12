@@ -246,6 +246,7 @@ const labels = [
   .pin:hover .pin__dot, .pin[aria-pressed='true'] .pin__dot { transform: scale(1.3); }
   .pin__l { position: absolute; left: calc(50% + 1rem); top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 0.35rem 0.55rem; background: rgba(7, 9, 10, 0.88); border: 1px solid var(--line-dark); font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; line-height: 1.15; text-align: left; pointer-events: none; display: grid; }
   .pin--left .pin__l { left: auto; right: calc(50% + 1rem); text-align: right; }
+  .pin[data-pin-s='mali-empire'] .pin__l { transform: translateY(-115%); } /* clear of the Adwa label */
   .pin__l small { font-weight: 600; font-size: 0.7rem; color: var(--brand); letter-spacing: 0.06em; }
   .pin--idea .pin__l { opacity: 0; transition: opacity 0.2s; }
   .pin--idea .pin__l small { color: var(--gray); }

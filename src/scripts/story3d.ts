@@ -6,7 +6,8 @@
  *  - HTML labels `.l3[data-geo="lon lat [heightKm]"]` are pinned to the ground; story.ts shows them by layer (class `on`);
  *  - routes `[data-route][data-pts="lon lat,lon lat,…"]` become lines draped over the terrain, drawn in when shown;
  *  - labels with `data-from3="lon lat"` travel to their home position when they appear;
- *  - labels with `data-ga3="<moment>" data-a="lon lat" data-b="lon lat" data-t` follow that moment's slider.
+ *  - labels with `data-ga3="<moment>" data-a="lon lat" data-b="lon lat" data-t` follow that moment's slider
+ *    (or `data-path="lon lat,lon lat,…"` to follow a route; `data-span` = share of the slider the move takes, default 0.35).
  *  - labels with `data-model="<name>"` also stand a formation of 3D models (made in Blender by scripts/adwa-models.py) on
  *    the ground: `data-n` copies, `data-side` (et | it) colours the "team" material, `data-face="lon lat"` sets the facing,
  *    `data-off="<layer>"` hides it while that layer is shown, `data-smoke` adds gun smoke;
@@ -17,7 +18,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 type Cam = { at: [number, number]; dist: number; az: number; tilt: number };
-type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array };
+type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number };
 
 const root = document.querySelector<HTMLElement>('[data-story]');
 const host = root?.querySelector<HTMLElement>('[data-three]');
@@ -103,17 +104,25 @@ if (root && host) {
   const buildMesh = (G: Grid, order: number) => {
     const { nx, ny, data } = G; const d = data!;
     const pos = new Float32Array(nx * ny * 3); const col = new Float32Array(nx * ny * 3); const c = new THREE.Color();
+    // optional satellite image (e.g. NASA Blue Marble) draped over the grid; its bounds default to the grid's
+    const uv = G.tex ? new Float32Array(nx * ny * 2) : null; const tl0 = G.tlon0 ?? G.lon0, tl1 = G.tlon1 ?? G.lon1, ta0 = G.tlat0 ?? G.lat0, ta1 = G.tlat1 ?? G.lat1;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i; const lon = G.lon0 + (i / (nx - 1)) * (G.lon1 - G.lon0); const lat = G.lat1 - (j / (ny - 1)) * (G.lat1 - G.lat0);
       pos[k * 3] = X(lon); pos[k * 3 + 1] = dec(d[k]) * EX; pos[k * 3 + 2] = Z(lat);
-      colourFor(d[k], c); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
+      if (uv) { uv[k * 2] = (lon - tl0) / (tl1 - tl0); uv[k * 2 + 1] = (lat - ta0) / (ta1 - ta0); c.setRGB(1, 1, 1); } else colourFor(d[k], c);
+      col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     }
     const idx = new Uint32Array((nx - 1) * (ny - 1) * 6); let p = 0;
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, cc = a + nx, dd = cc + 1; idx.set([a, cc, b, b, cc, dd], p); p += 6; }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, polygonOffset: order === 0, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+    if (G.tex) {
+      mat.color.set('#000'); // dark until the image arrives, so the plain ramp never flashes
+      new THREE.TextureLoader().load(G.tex, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.color.set('#fff'); mat.needsUpdate = true; });
+    }
     const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = order; mesh.receiveShadow = true; mesh.castShadow = true; scene.add(mesh); meshes.push(mesh);
   };
   const meshes: THREE.Mesh[] = [];
@@ -148,6 +157,8 @@ if (root && host) {
   const formations: F[] = [];
   const models: Record<string, THREE.Object3D> = {};
   const UNIT = Number(host.dataset.modelScale || 0.32); // km per model unit (a person is about 1.8 units)
+  const GROW_MAX = Number(host.dataset.growMax || 5); // how much models may grow as the camera pulls back
+  const MODEL_DIST = Number(host.dataset.modelDist || 220); // beyond this camera distance (km) models are hidden
   const loadModels = async () => {
     const names = [...new Set(labels.map((l) => l.el.dataset.model).filter(Boolean))] as string[];
     const loader = new GLTFLoader(); const base = host.dataset.models || '';
@@ -181,9 +192,9 @@ if (root && host) {
   let onSet = new Set<string>();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const updateFormations = (now: number, posOf: (l: L) => [number, number]) => {
-    const dist = viewDist(); const grow = Math.min(5, Math.max(1, dist / 35)); // stay readable as the camera pulls back
+    const dist = viewDist(); const grow = Math.min(GROW_MAX, Math.max(1, dist / 35)); // stay readable as the camera pulls back
     for (const f of formations) {
-      const vis = f.lab.el.classList.contains('on') && !(f.off && onSet.has(f.off)) && dist < 220;
+      const vis = f.lab.el.classList.contains('on') && !(f.off && onSet.has(f.off)) && dist < MODEL_DIST;
       for (const p of f.parts) p.visible = vis;
       if (!vis) continue;
       const [lon, lat] = posOf(f.lab);
@@ -254,8 +265,13 @@ if (root && host) {
       const range = box.querySelector<HTMLInputElement>('[data-gather-range]'); if (!range) return;
       const name = box.dataset.ia!; const t = Number(range.value) / 100;
       labels.filter((l) => l.el.dataset.ga3 === name).forEach((l) => {
-        const a = pair(l.el.dataset.a!), b = pair(l.el.dataset.b!); const k = Math.min(1, Math.max(0, (t - Number(l.el.dataset.t || 0)) / 0.35));
-        l.lon = a[0] + (b[0] - a[0]) * k; l.lat = a[1] + (b[1] - a[1]) * k; l.el.classList.toggle('moved', k >= 1);
+        const span = Number(l.el.dataset.span || 0.35); const k = Math.min(1, Math.max(0, (t - Number(l.el.dataset.t || 0)) / span));
+        const pts = l.el.dataset.path ? l.el.dataset.path.split(',').map(pair) : [pair(l.el.dataset.a!), pair(l.el.dataset.b!)];
+        // walk along the path by length, so the label moves at an even pace
+        const segs = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])); const total = segs.reduce((x, y) => x + y, 0) || 1;
+        let d = k * total, i = 0; while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; }
+        const f = segs[i] ? Math.min(1, d / segs[i]) : 1; const p0 = pts[i], p1 = pts[i + 1] ?? pts[i];
+        l.lon = p0[0] + (p1[0] - p0[0]) * f; l.lat = p0[1] + (p1[1] - p0[1]) * f; l.el.classList.toggle('moved', k >= 1);
       });
     });
   };
@@ -289,8 +305,10 @@ if (root && host) {
     { const dist = viewDist(); const el = (skyNow.elev * Math.PI) / 180, az = (skyNow.az * Math.PI) / 180; const r = Math.max(60, dist * 2);
       sun.target.position.set(cur.tx, cur.ty, cur.tz); sun.position.set(cur.tx + Math.sin(az) * Math.cos(el) * r, cur.ty + Math.sin(el) * r, cur.tz + Math.cos(az) * Math.cos(el) * r);
       const half = Math.min(700, dist * 1.3); const sc = sun.shadow.camera; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 1; sc.far = r * 2.5; sc.updateProjectionMatrix(); }
+    // haze and drawing distance follow the camera, so very wide maps stay clear
+    { const d = viewDist(); const fog = scene.fog as THREE.Fog; fog.near = Math.max(260, d * 0.9); fog.far = Math.max(1400, d * 3.2); if (camera.far < d * 5) { camera.far = d * 5; camera.updateProjectionMatrix(); } }
     // the detailed battlefield model only up close (from far away it would show as a patch)
-    for (let i = 1; i < meshes.length; i++) meshes[i].visible = viewDist() < 260;
+    for (let i = 1; i < meshes.length; i++) meshes[i].visible = viewDist() < Number(host.dataset.detailDist || 260);
     const W = host.clientWidth, H = host.clientHeight;
     for (const l of labels) {
       const on = l.el.classList.contains('on');

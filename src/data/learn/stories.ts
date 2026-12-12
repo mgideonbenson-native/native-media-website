@@ -57,5 +57,11 @@ export const stories: Story[] = [
     href: '/learn/battle-of-adwa', deeper: '/learn/battle-of-adwa/go-deeper',
   },
   { slug: 'great-zimbabwe', status: 'idea', title: 'Great Zimbabwe', titleSw: 'Zimbabwe Kuu', years: '11th–15th centuries', place: 'Masvingo, Zimbabwe', lat: -20.27, lon: 30.93, iso: 'ZWE', country: 'Zimbabwe', summary: 'The stone city at the heart of a southern African trading kingdom.' },
-  { slug: 'mali-empire', status: 'idea', title: 'Mansa Musa and the Mali Empire', titleSw: 'Mansa Musa na Dola ya Mali', years: '14th century', place: 'Timbuktu, Mali', lat: 16.77, lon: -3.0, iso: 'MLI', country: 'Mali', summary: 'Gold, learning and the famous pilgrimage of 1324.' },
+  {
+    slug: 'mali-empire', status: 'live', title: 'Mansa Musa and the Mali Empire', titleSw: 'Mansa Musa na Dola ya Mali', years: '1324', place: 'Timbuktu, Mali',
+    lat: 16.77, lon: -3.0, iso: 'MLI', country: 'Mali', minutes: 7, tags: ['3D'],
+    summary: 'Gold, salt, a pilgrimage across the Sahara and a city of scholars. Follow Mansa Musa’s caravan from Mali to Cairo and Mecca in 3D.',
+    does: ['Move the salt and gold caravans', 'Test the chroniclers’ claims about Musa’s gold', 'Cross the Sahara with the caravan in 3D'],
+    href: '/learn/mansa-musa', deeper: '/learn/mansa-musa/go-deeper',
+  },
 ];

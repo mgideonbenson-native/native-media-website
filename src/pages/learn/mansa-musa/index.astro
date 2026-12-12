@@ -1,0 +1,300 @@
+---
+/**
+ * African Intelligence: Learn — Mansa Musa and the Mali Empire: an interactive 3D story (full screen, tap to advance).
+ * Words: src/data/learn/musa-story.ts (English and Kiswahili; bibliography in musa.ts).
+ * 3D terrain: public/learn/mansa-musa/region.bin and timbuktu.bin (scripts/build-terrain.mjs; AWS Terrain Tiles / Mapzen, sources include NASA SRTM).
+ * 3D models: public/learn/mansa-musa/models/*.glb, made in Blender by scripts/musa-models.py (illustrative, not exact).
+ * Behaviour: src/scripts/story.ts (captions, sound, layers, moments) + src/scripts/story3d.ts (three.js terrain, camera, labels, models).
+ * Rivers are drawn from approximate points along their courses. The hajj route is illustrative: the sources do not record it exactly.
+ * Teacher's guide: /learn/mansa-musa/go-deeper.
+ */
+import StoryLayout from '../../../layouts/StoryLayout.astro';
+import Bi from '../../../components/Bi.astro';
+import { scenes, ui, question, INTRO } from '../../../data/learn/musa-story';
+
+const terrain = [
+  { src: '/learn/mansa-musa/region.bin', lon0: -18, lon1: 41, lat0: 9, lat1: 32, nx: 739, ny: 289, tex: '/learn/mansa-musa/region.jpg' },
+  { src: '/learn/mansa-musa/timbuktu.bin', lon0: -3.4, lon1: -2.6, lat0: 16.5, lat1: 17.1, nx: 401, ny: 301, tex: '/learn/mansa-musa/timbuktu.jpg' },
+];
+type G = [number, number];
+type Side = 'et' | 'it' | 'neutral';
+type Icon = 'crown' | 'gold' | 'salt' | 'camel' | 'boat' | 'scroll' | 'mosque' | 'candle' | 'tent' | 'map';
+type Model = 'camel_rider' | 'camel_gold' | 'camel_salt' | 'mansa' | 'mosque' | 'pyramids' | 'cairo' | 'scholar' | 'palm' | 'tent' | 'banner';
+type Lab = { l: string; at: G; h?: number; icon?: Icon; side?: Side; t: { en: string; sw: string }; lp?: 'left' | 'right'; from?: G; dur?: number; delay?: number; big?: boolean;
+  ga?: string; a?: G; b?: G; path?: G[]; tt?: number; span?: number; cls?: string; model?: Model; n?: number; face?: G; off?: string; spread?: number; scale?: number };
+const NONE = { en: '', sw: '' };
+
+const NIANI: G = [-8.38, 11.38];
+const TAGHAZA: G = [-4.98, 23.6];
+const TIMBUKTU: G = [-3.0, 16.77];
+const BAMBUK: G = [-11.3, 13.6];
+const BURE: G = [-9.1, 11.6];
+const WALATA: G = [-7.03, 17.29];
+const CAIRO: G = [31.24, 30.05];
+const GIZA: G = [31.134, 29.979];
+const MECCA: G = [39.83, 21.42];
+const MEDINA: G = [39.61, 24.47];
+const MOSQUE: G = [-3.0098, 16.7697];
+
+// illustrative: the sources name Walata and the desert oases but not the exact track
+const HAJJ: G[] = [NIANI, [-8.0, 14.2], WALATA, [-3.5, 21.5], [0.3, 27.4], [8.5, 27.6], [17, 27.8], [25.5, 29.2], [29.5, 29.9], GIZA];
+const TO_MECCA: G[] = [CAIRO, [32.55, 29.95], [34.95, 29.5], [36.5, 27.5], [38.0, 25.6], MEDINA, MECCA];
+const HOME: G[] = [MECCA, MEDINA, [36.5, 27.5], [34.95, 29.5], [32.55, 29.95], CAIRO];
+const NIGER: G[] = [[-10.6, 9.3], [-9.2, 11.4], [-8.0, 12.65], [-6.27, 13.44], [-4.2, 14.5], [-3.6, 15.6], [-3.02, 16.68], [-1.5, 16.85], [-0.35, 16.95], [-0.04, 16.27], [1.2, 14.9], [2.1, 13.5], [3.6, 11.7], [4.5, 10.0], [5.0, 9.1]];
+const NILE: G[] = [[31.0, 31.5], [31.23, 30.4], [31.23, 30.05], [31.18, 27.18], [32.64, 25.69], [32.9, 24.09], [31.35, 21.8], [30.47, 19.17], [31.8, 18.5], [33.33, 19.53], [33.98, 17.7], [32.53, 15.6], [32.7, 12], [32.5, 9.2]];
+const at = (pts: G[], f: number): G => pts[Math.min(pts.length - 1, Math.round(f * (pts.length - 1)))];
+
+const labs: Lab[] = [
+  // places
+  { l: 'pl-niani', at: NIANI, t: { en: 'Niani? (the capital’s site is debated)', sw: 'Niani? (mahali pa mji mkuu panabishaniwa)' }, cls: 'pl3 pl3--gap', lp: 'left' },
+  { l: 'pl-taghaza', at: TAGHAZA, t: { en: 'Taghaza', sw: 'Taghaza' }, cls: 'pl3 pl3--gap pl--hide-salt' },
+  { l: 'pl-timbuktu', at: TIMBUKTU, t: { en: 'Timbuktu', sw: 'Timbuktu' }, cls: 'pl3 pl3--gap', lp: 'left' },
+  { l: 'pl-bambuk', at: BAMBUK, t: { en: 'Bambuk', sw: 'Bambuk' }, cls: 'pl3 pl3--gap pl--hide-gold', lp: 'left' },
+  { l: 'pl-bambuk', at: BURE, t: { en: 'Bure', sw: 'Bure' }, cls: 'pl3 pl3--gap pl--hide-gold', lp: 'left' },
+  { l: 'pl-walata', at: WALATA, t: { en: 'Walata', sw: 'Walata' }, cls: 'pl3', lp: 'left' },
+  { l: 'pl-cairo', at: CAIRO, t: { en: 'Cairo', sw: 'Kairo' }, cls: 'pl3 pl3--gap' },
+  { l: 'pl-mecca', at: MECCA, t: { en: 'Mecca', sw: 'Makka' }, cls: 'pl3 pl3--gap', lp: 'left' },
+  { l: 'pl-medina', at: MEDINA, t: { en: 'Medina', sw: 'Madina' }, cls: 'pl3', lp: 'left' },
+  // names
+  { l: 'names', at: [6, 23.5], t: { en: 'SAHARA', sw: 'SAHARA' }, cls: 'nm3 nm3--big' },
+  { l: 'names', at: [28.5, 25.5], t: { en: 'EGYPT', sw: 'MISRI' }, cls: 'nm3' },
+  { l: 'names', at: [37.6, 21.2], t: { en: 'Red Sea', sw: 'Bahari ya Shamu' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [19, 31.6], t: { en: 'Mediterranean Sea', sw: 'Bahari ya Mediterania' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [-0.9, 15.6], t: { en: 'Niger', sw: 'Niger' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [32.4, 22.8], t: { en: 'Nile', sw: 'Nile' }, cls: 'nm3 nm3--w' },
+  { l: 'mali', at: [-6.5, 14.2], t: { en: 'MALI EMPIRE', sw: 'DOLA YA MALI' }, cls: 'nm3 nm3--big nm3--or' },
+  // story icons
+  { l: 'mansa', at: NIANI, h: 0.2, icon: 'crown', side: 'et', big: true, t: { en: 'Mansa Musa', sw: 'Mansa Musa' }, lp: 'right', model: 'mansa', scale: 1.6, face: [-8.38, 11.2] },
+  { l: 'mansa', at: [-8.36, 11.395], t: NONE, side: 'et', model: 'banner', cls: 'm3' },
+  { l: 'atlantic', at: [-12.6, 12.9], icon: 'boat', side: 'neutral', from: NIANI, dur: 3200, t: { en: 'West, to the Atlantic: Musa’s account', sw: 'Magharibi, kwenda Atlantiki: simulizi ya Musa' }, lp: 'right' },
+  { l: 'goldfields', at: BAMBUK, h: 0.1, icon: 'gold', side: 'et', t: { en: 'Gold: Bambuk', sw: 'Dhahabu: Bambuk' }, lp: 'right' },
+  { l: 'goldfields', at: BURE, h: 0.1, icon: 'gold', side: 'et', t: { en: 'Gold: Bure', sw: 'Dhahabu: Bure' }, lp: 'right' },
+  { l: 'saltmine', at: TAGHAZA, h: 0.1, icon: 'salt', side: 'neutral', big: true, t: { en: 'Salt: Taghaza', sw: 'Chumvi: Taghaza' }, lp: 'left' },
+  { l: 'trade', at: TAGHAZA, icon: 'salt', side: 'neutral', t: { en: 'Salt caravan', sw: 'Msafara wa chumvi' }, ga: 'trade', a: TAGHAZA, b: [-3.2, 17.1], tt: 0, span: 0.7, lp: 'left', model: 'camel_salt', n: 6, face: TIMBUKTU },
+  { l: 'trade', at: BAMBUK, icon: 'gold', side: 'et', t: { en: 'Gold traders', sw: 'Wafanyabiashara wa dhahabu' }, ga: 'trade', a: BAMBUK, b: [-3.6, 16.3], tt: 0.2, span: 0.7, lp: 'left', model: 'camel_gold', n: 6, face: TIMBUKTU },
+  { l: 'gold-north', at: [-4.27, 31.0], icon: 'gold', side: 'et', big: true, from: TIMBUKTU, dur: 3200, t: { en: 'Gold to North Africa and the Mediterranean', sw: 'Dhahabu kwenda Afrika Kaskazini na Mediterania' }, lp: 'right' },
+  { l: 'caravan-home', at: [-8.33, 11.43], icon: 'camel', side: 'et', big: true, t: { en: 'The pilgrim caravan', sw: 'Msafara wa hija' }, lp: 'right', model: 'camel_rider', n: 16, spread: 1.2, face: [-8.2, 11.9] },
+  { l: 'caravan-home', at: [-8.35, 11.4], t: NONE, side: 'et', model: 'camel_gold', n: 8, spread: 1.0, face: [-8.2, 11.9], cls: 'm3' },
+  { l: 'journey', at: NIANI, icon: 'camel', side: 'et', big: true, t: { en: 'Musa’s caravan', sw: 'Msafara wa Musa' }, ga: 'journey', path: HAJJ, tt: 0, span: 1, lp: 'right' },
+  { l: 'pyramids', at: GIZA, t: NONE, side: 'neutral', model: 'pyramids', scale: 1.4, face: [31.2, 29.9], cls: 'm3' },
+  { l: 'pyramids', at: [31.128, 29.972], h: 0.2, icon: 'map', side: 'neutral', t: { en: 'Pyramids of Giza', sw: 'Piramidi za Giza' }, lp: 'left' },
+  { l: 'camp-giza', at: [31.165, 29.99], icon: 'tent', side: 'et', big: true, t: { en: 'Musa’s camp: three days', sw: 'Kambi ya Musa: siku tatu' }, lp: 'right', model: 'tent', n: 8, spread: 1.0 },
+  { l: 'camp-giza', at: [31.17, 29.978], t: NONE, side: 'et', model: 'camel_rider', n: 8, face: [31.24, 30.04], cls: 'm3' },
+  { l: 'citadel', at: [31.26, 30.03], h: 0.2, icon: 'crown', side: 'it', big: true, t: { en: 'The Citadel: Sultan al-Nasir Muhammad', sw: 'Ngome: Sultani al-Nasir Muhammad' }, lp: 'right', model: 'cairo', scale: 1.4 },
+  { l: 'gold-cairo', at: [31.235, 30.06], h: 0.3, icon: 'gold', side: 'et', t: { en: 'Gold given and spent', sw: 'Dhahabu iliyotolewa na kutumiwa' }, lp: 'left' },
+  { l: 'route-mecca', at: MECCA, h: 0.2, icon: 'mosque', side: 'neutral', big: true, t: { en: 'Mecca: the hajj', sw: 'Makka: hija' }, lp: 'right' },
+  { l: 'hardship', at: at(HAJJ, 0.72), icon: 'candle', side: 'neutral', big: true, t: { en: 'A hard road home: many died', sw: 'Safari ngumu ya kurudi: wengi walikufa' }, lp: 'right' },
+  { l: 'mosque', at: MOSQUE, h: 0.02, t: NONE, side: 'neutral', model: 'mosque', scale: 2.4, face: [-3.0098, 16.74], cls: 'm3' },
+  { l: 'mosque', at: [-3.0085, 16.771], h: 0.08, icon: 'mosque', side: 'et', big: true, t: { en: 'Djinguereber Mosque, 1327', sw: 'Msikiti wa Djinguereber, 1327' }, lp: 'left' },
+  { l: 'scholars', at: [-3.004, 16.774], icon: 'scroll', side: 'et', t: { en: 'Scholars from Egypt and al-Andalus', sw: 'Wasomi kutoka Misri na Andalusia' }, lp: 'right', model: 'scholar', n: 8, spread: 1.0, scale: 1.6, face: MOSQUE },
+  { l: 'palms', at: [-3.014, 16.764], t: NONE, side: 'neutral', model: 'palm', n: 10, spread: 2.6, cls: 'm3' },
+  { l: 'market', at: [-2.988, 16.782], icon: 'tent', side: 'neutral', t: { en: 'Market', sw: 'Soko' }, lp: 'right', model: 'tent', n: 6, spread: 1.2, scale: 1.4 },
+  { l: 'atlas-mansa', at: [-8.33, 11.37], h: 0.2, icon: 'map', side: 'et', big: true, t: { en: 'Catalan Atlas, 1375', sw: 'Atlasi ya Kikatalani, 1375' }, lp: 'right', model: 'mansa', scale: 9, face: [-8.33, 11.2] },
+];
+const routes = [
+  { l: 'names', color: '#7cb2d8', pts: NIGER },
+  { l: 'names', color: '#7cb2d8', pts: NILE },
+  { l: 'atlantic', color: '#e9d9a6', pts: [NIANI, [-12.6, 12.9] as G] },
+  { l: 'trade', color: '#e9d9a6', pts: [TAGHAZA, [-3.2, 17.1] as G] },
+  { l: 'trade', color: '#ed7d3e', pts: [BAMBUK, [-6.5, 15.2] as G, [-3.6, 16.3] as G] },
+  { l: 'gold-north', color: '#ed7d3e', pts: [TIMBUKTU, TAGHAZA, [-4.27, 31.0] as G] },
+  { l: 'route-hajj', color: '#ed7d3e', pts: HAJJ },
+  { l: 'route-mecca', color: '#ed7d3e', pts: TO_MECCA },
+  { l: 'hardship', color: '#e9d9a6', pts: [...HOME, ...[...HAJJ].reverse().slice(1)] },
+];
+const sceneJson = JSON.stringify(scenes);
+const geo = (p: G, h = 0) => `${p[0]} ${p[1]} ${h}`;
+const ll = (p?: G) => (p ? `${p[0]} ${p[1]}` : undefined);
+---
+<StoryLayout title="Mansa Musa and the Mali Empire: an interactive 3D story | African Intelligence: Learn | Native Media"
+  description="A seven-minute interactive 3D story of Mansa Musa, ruler of the Mali Empire, his pilgrimage to Mecca in 1324, and Timbuktu’s scholars. Fly across the real Sahara. In English and Kiswahili."
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: 'Mansa Musa and the Mali Empire: an interactive 3D story', learningResourceType: 'Interactive story', educationalLevel: ['Secondary school', 'University'], inLanguage: ['en', 'sw'], timeRequired: 'PT7M', provider: { '@type': 'Organization', name: 'Native Media' } }}>
+  <div class="sty sty--3d" data-story data-lang="en" data-scenes={sceneJson} data-places="{}" data-w="100" data-h="100" data-lon0="0" data-lat1="0">
+    <svg class="sty__ghost" data-map viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div class="sty__3d" data-three data-terrain={JSON.stringify(terrain)} data-exag="6" data-lonc="14" data-latc="20.5" data-intro={JSON.stringify(INTRO)} data-models="/learn/mansa-musa/models/" data-grow-max="8" data-model-dist="420" data-detail-dist="300" aria-hidden="true"></div>
+    <svg class="sprite" aria-hidden="true" width="0" height="0">
+      <symbol id="i-crown" viewBox="0 0 32 32"><path d="M3 10l6 6 7-11 7 11 6-6-2 15H5z"></path><path d="M5 26h22v3H5z"></path></symbol>
+      <symbol id="i-gold" viewBox="0 0 32 32"><path d="M4 26l4-9h16l4 9z"></path><path d="M9 15l3-7h8l3 7z"></path></symbol>
+      <symbol id="i-salt" viewBox="0 0 32 32"><path d="M3 12l13-6 13 6-13 6z"></path><path d="M3 14l12 6v8L3 22z"></path><path d="M29 14l-12 6v8l12-6z"></path></symbol>
+      <symbol id="i-camel" viewBox="0 0 32 32"><path d="M27 6l3 2-1 3h-2l-2 4-1 8v6h-2.4l-.6-6h-8l-1 6H9.6l.4-7-4-1-2-7 2-1 2 4 3 0c1-4 3-6 5-6 2.4 0 3 3 5 3l2-6z"></path></symbol>
+      <symbol id="i-boat" viewBox="0 0 32 32"><path d="M15 3h2v18h-2z"></path><path d="M17 4c5 4 8 9 8 15h-8z"></path><path d="M2 22h28l-4 7H7z"></path></symbol>
+      <symbol id="i-scroll" viewBox="0 0 32 32"><path d="M8 4h17a3 3 0 0 1 3 3v2h-4v18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2h4V7a3 3 0 0 1 1-3z"></path><path d="M11 10h10M11 14h10M11 18h8M11 22h6" stroke="#07090a" stroke-width="1.6" stroke-linecap="round"></path></symbol>
+      <symbol id="i-mosque" viewBox="0 0 32 32"><path d="M13 2h6l1 8h-8z"></path><path d="M11 10h10l1 20H10z"></path><path d="M3 18h7v12H3zM22 18h7v12h-7z"></path><path d="M14.5 22h3v8h-3z" fill="#07090a"></path></symbol>
+      <symbol id="i-candle" viewBox="0 0 32 32"><path d="M16 2c3 4 3.4 7 0 9.4-3.4-2.4-3-5.4 0-9.4z"></path><path d="M12 13h8v15h-8z"></path><path d="M7 28h18v3H7z"></path></symbol>
+      <symbol id="i-tent" viewBox="0 0 32 32"><path d="M16 4L2 28h28z"></path><path d="M16 12l-5 16h10z" fill="#07090a"></path><path d="M15.2 1h1.6v4h-1.6z"></path></symbol>
+      <symbol id="i-map" viewBox="0 0 32 32"><path d="M2 6l9-3 10 3 9-3v23l-9 3-10-3-9 3z"></path><path d="M11 3v23M21 6v23" stroke="#07090a" stroke-width="1.6"></path></symbol>
+    </svg>
+    <div class="l3s" aria-hidden="true">
+      {labs.map((b) => (
+        <div class:list={['l3', b.cls ?? 'ico3', b.side && `ico3--${b.side}`, { 'ico3--big': b.big, 'l3--left': b.lp === 'left' }]}
+          data-l={b.l} data-geo={geo(b.at, b.h ?? 0)} data-from3={ll(b.from)} data-dur={b.dur} data-delay={b.delay}
+          data-ga3={b.ga} data-a={ll(b.a ?? b.path?.[0])} data-b={ll(b.b ?? b.path?.[b.path.length - 1])} data-path={b.path?.map((p) => `${p[0]} ${p[1]}`).join(',')} data-t={b.tt} data-span={b.span}
+          data-model={b.model} data-n={b.n} data-side={b.model ? b.side ?? 'neutral' : undefined} data-face={ll(b.face)} data-off={b.off} data-spread={b.spread} data-scale={b.scale}>
+          <div class="l3__in">
+            {b.icon ? <span class="l3__i"><svg viewBox="0 0 32 32"><use href={`#i-${b.icon}`}></use></svg></span> : b.cls === 'pl3' ? <span class="l3__dot"></span> : null}
+            {(b.t.en || b.t.sw) && <span class="l3__t"><Bi t={b.t} /></span>}
+          </div>
+        </div>
+      ))}
+      {routes.map((r) => <i class="rt3" data-route data-l={r.l} data-color={r.color} data-pts={r.pts.map((p) => `${p[0]} ${p[1]}`).join(',')}></i>)}
+    </div>
+    <div class="dim3" data-l="dim3" aria-hidden="true"></div>
+    <p class="noweb" data-noweb hidden><Bi t={{ en: 'Your browser cannot show the 3D map. The story still works: read on.', sw: 'Kivinjari chako hakiwezi kuonyesha ramani ya 3D. Hadithi bado inafanya kazi: endelea kusoma.' }} /></p>
+    <p class="drag3" aria-hidden="true"><Bi t={ui.drag} /></p>
+    <div class="sty__vig" aria-hidden="true"></div>
+
+    <header class="hud" data-hud hidden>
+      <div class="hud__when"><p class="hud__date" data-date></p><p class="hud__place" data-place></p></div>
+      <div class="hud__ctl">
+        <span class="hud__ch" data-chapter aria-hidden="true"></span>
+        <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
+        <button type="button" class="ic" data-mute aria-pressed="false"><span class="sr-only"><Bi t={{ en: 'Sound', sw: 'Sauti' }} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></button>
+        <a class="ic" href="/learn" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+      </div>
+      <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
+    </header>
+    <div class="srcpop" id="src-pop" data-src-pop hidden><p class="srcpop__k"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></p><p data-src></p><p class="srcpop__n" data-note></p><p class="srcpop__n"><Bi t={ui.quoteNote} /></p><p class="srcpop__n" data-sw-note><Bi t={{ en: '', sw: 'Tafsiri ya Kiswahili bado inakaguliwa.' }} /></p><a href="/learn/mansa-musa/go-deeper#sources"><Bi t={{ en: 'All sources', sw: 'Vyanzo vyote' }} /> →</a></div>
+
+    <section class="cap" data-cap hidden aria-label="Story">
+      <p class="cap__ch" data-cap-ch></p>
+      <p class="cap__t" data-text aria-live="polite"></p>
+
+      <div class="ia" data-ia="trade" hidden>
+        <label class="ia__lab"><span><Bi t={ui.tradeHint} /> <b class="yr" data-gather-year data-labels={ui.tradeYears.en} data-labels-sw={ui.tradeYears.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.tradeDone} /> <small>National Geographic 2022; Gomez 2018, pp. 107–108</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="claims" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.claimsQ} /></p>
+        <div class="rv__list">
+          {ui.claims.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><span class="stamp"><Bi t={{ en: 'Claim', sw: 'Dai' }} /></span> <Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.claimsDone} /> <small>Schultz 2006; Collet 2019; Gomez 2018, p. 107</small></p>
+      </div>
+
+      <div class="ia" data-ia="journey" hidden>
+        <label class="ia__lab"><span><Bi t={ui.journeyHint} /> <b class="yr" data-gather-year data-labels={ui.journeyYears.en} data-labels-sw={ui.journeyYears.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.journeyDone} /> <small>Gomez 2018, p. 4</small></p>
+        <p class="ia__note"><span class="stamp stamp--grey"><Bi t={{ en: 'Illustrative', sw: 'Mfano' }} /></span> <Bi t={ui.journeyNote} /></p>
+      </div>
+
+      <div class="ia rv" data-ia="goldprice" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.goldQ} /></p>
+        <div class="rv__list">
+          {ui.gold.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.goldDone} /> <small>Levtzion & Hopkins 2000, p. 271; Schultz 2006</small></p>
+      </div>
+
+      <div class="ia" data-ia="question" hidden>
+        <div class="qopts" role="group">
+          {question.options.map((o, i) => <button type="button" class="qopt" data-opt={i} aria-pressed="false"><Bi t={o} /><small>{o.src}</small></button>)}
+        </div>
+        <p class="qans" data-qans hidden aria-live="polite"><Bi t={question.answer} /></p>
+      </div>
+
+      <nav class="cap__nav" aria-label="Story navigation">
+        <button type="button" class="nav nav--back" data-back><span aria-hidden="true">←</span><span class="sr-only"><Bi t={{ en: 'Back', sw: 'Rudi' }} /></span></button>
+        <span class="cap__pos" data-pos aria-hidden="true"></span>
+        <button type="button" class="nav nav--next" data-next><Bi t={{ en: 'Next', sw: 'Endelea' }} /> <span aria-hidden="true">→</span></button>
+      </nav>
+    </section>
+
+    <section class="ttl" data-title aria-labelledby="ttl-h">
+      <p class="ttl__sub"><Bi t={ui.sub} /></p>
+      <h1 id="ttl-h" class="ttl__h"><Bi t={ui.title} /><span class="ttl__y">1324</span></h1>
+      <p class="ttl__tag"><Bi t={ui.tagline} /></p>
+      <div class="ttl__lang" role="group" aria-label="Language / Lugha">
+        <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
+      </div>
+      <button type="button" class="btn ttl__go" data-begin><Bi t={{ en: 'Begin', sw: 'Anza' }} /> <span aria-hidden="true">→</span></button>
+      <p class="ttl__hint"><Bi t={{ en: 'Tap or press space to continue. Swipe or press ← to go back.', sw: 'Gusa au bonyeza space kuendelea. Telezesha au bonyeza ← kurudi.' }} /></p>
+      <p class="ttl__warn"><Bi t={{ en: 'This story mentions slavery and deaths on the journey.', sw: 'Hadithi hii inataja utumwa na vifo safarini.' }} /></p>
+      <p class="ttl__by">African Intelligence: Learn · Native Media</p>
+      <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/mansa-musa/go-deeper">Read the full guide instead</a>.</p></noscript>
+    </section>
+
+    <section class="fin" data-end hidden aria-labelledby="fin-h">
+      <p class="ttl__sub">African Intelligence: Learn</p>
+      <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
+      <p class="fin__t"><Bi t={{ en: 'Key people, a timeline, what is fact and what is legend, how historians read the sources, and questions for the classroom.', sw: 'Watu muhimu, matukio kwa mpangilio, kipi ni ukweli na kipi ni hadithi, jinsi wanahistoria wanavyosoma vyanzo, na maswali ya darasani.' }} /></p>
+      <div class="fin__a">
+        <a class="btn" href="/learn/mansa-musa/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>
+        <button type="button" class="btn btn--ghost" data-share><Bi t={{ en: 'Share', sw: 'Shiriki' }} /></button>
+      </div>
+      <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
+      <a class="fin__more" href="/learn"><Bi t={{ en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' }} /> →</a>
+      <details class="fin__tx">
+        <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
+        <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
+      </details>
+      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM. Heights exaggerated ×6. Colour: NASA Blue Marble satellite image (2004), so it shows today’s land, including modern features such as Lake Nasser. Rivers are approximate. The hajj route, figures, camels and buildings are illustrative and not to scale; models made in Blender. The Mansa figure follows the Catalan Atlas of 1375, not a portrait.</p>
+    </section>
+  </div>
+</StoryLayout>
+
+<script>
+  import '../../../scripts/story';
+  import '../../../scripts/story3d';
+</script>
+
+<style>
+  .sty__ghost { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sty__3d { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+  :global(.is-3d-ready) .sty__3d { opacity: 1; }
+  .sty__3d :global(canvas) { display: block; width: 100%; height: 100%; }
+  .l3s { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .l3 { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.6s; will-change: transform; }
+  :global(.l3.on) { opacity: 1; }
+  .l3__in { display: flex; align-items: center; gap: 0.45rem; transform: translate(-1rem, -50%); white-space: nowrap; }
+  .l3--left .l3__in { flex-direction: row-reverse; transform: translate(calc(-100% + 1rem), -50%); }
+  .l3__i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(7, 9, 10, 0.85); border: 1.6px solid currentColor; flex: none; }
+  .ico3--big .l3__i { width: 2.6rem; height: 2.6rem; }
+  .ico3--big .l3__in { transform: translate(-1.3rem, -50%); }
+  .ico3--big.l3--left .l3__in { transform: translate(calc(-100% + 1.3rem), -50%); }
+  .l3__i svg { width: 62%; height: 62%; fill: currentColor; }
+  .l3__t { font-family: var(--font-display); font-weight: 800; font-size: 0.8rem; color: #f5f5f0; text-shadow: 0 0 3px #07090a, 0 0 6px #07090a, 0 1px 2px #07090a; }
+  .ico3 { color: #f5f5f0; }
+  .ico3--et { color: #ed7d3e; } .ico3--it { color: #8fc1e3; } .ico3--neutral .l3__i { color: #e9d9a6; }
+  :global(.l3.moved) .l3__i { box-shadow: 0 0 0 4px rgba(237, 125, 62, 0.25); }
+  .pl3 .l3__in { gap: 0.4rem; transform: translate(-0.3rem, -50%); }
+  .pl3.l3--left .l3__in { transform: translate(calc(-100% + 0.3rem), -50%); }
+  .pl3--gap .l3__in { gap: 2.1rem; }
+  :global(.sty:has([data-l='saltmine'].on)) .pl--hide-salt, :global(.sty:has([data-l='goldfields'].on)) .pl--hide-gold { opacity: 0; }
+  .l3__dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #f5f5f0; border: 1.5px solid #07090a; flex: none; }
+  .pl3 .l3__t { font-weight: 700; font-size: 0.78rem; }
+  .nm3 .l3__in { transform: translate(-50%, -50%); }
+  .nm3 .l3__t { font-weight: 800; letter-spacing: 0.22em; font-size: 0.85rem; color: rgba(245, 245, 240, 0.7); }
+  .nm3--big .l3__t { font-size: 1.15rem; letter-spacing: 0.3em; }
+  .nm3--w .l3__t { font-style: italic; letter-spacing: 0.04em; font-weight: 600; color: #7cb2d8; }
+  .nm3--or .l3__t { color: rgba(237, 125, 62, 0.9); }
+  .rt3 { display: none; }
+  .dim3 { position: absolute; inset: 0; background: #07090a; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  :global(.dim3.on) { opacity: 0.45; }
+  .noweb { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); max-width: 26rem; text-align: center; color: #c9c9c2; }
+  .drag3 { position: absolute; right: 1rem; bottom: 1rem; margin: 0; font-size: 0.74rem; color: #9a9a94; pointer-events: none; }
+  @media (pointer: coarse) { .drag3 { display: none; } }
+  .ttl__warn { margin: 0.6rem 0 0; font-size: 0.8rem; color: #9a9a94; }
+  .fin__credit { margin: 1rem 0 0; font-size: 0.72rem; color: #9a9a94; }
+  .rv__list { display: grid; gap: 0.45rem; margin-top: 0.4rem; }
+  .art { appearance: none; cursor: pointer; display: grid; gap: 0.25rem; text-align: left; padding: 0.6rem 0.8rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; font-size: 0.92rem; }
+  .art:hover { border-color: #ed7d3e; }
+  .art b { font-family: var(--font-display); }
+  .art b::after { content: ' ?'; color: #ed7d3e; }
+  .art[aria-pressed='true'] b::after { content: ''; }
+  .art__v { color: #ed7d3e; display: none; }
+  .art[aria-pressed='true'] .art__v { display: block; }
+  .stamp { display: inline-block; padding: 0.05rem 0.35rem; border: 1px solid currentColor; font-family: var(--font-mono, monospace); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; vertical-align: 0.1em; }
+  .stamp--grey { color: #9a9a94; }
+  .ia__done small { display: block; margin-top: 0.3rem; font-weight: 400; font-size: 0.72rem; color: #9a9a94; }
+  .yr { color: #f5f5f0; margin-left: 0.4rem; }
+  .ia__note { margin: 0.5rem 0 0; font-size: 0.78rem; color: #9a9a94; }
+</style>
