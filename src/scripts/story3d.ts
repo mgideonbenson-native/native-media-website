@@ -16,15 +16,16 @@
  *    its heights are measured from the grid's mean height, blend into the coarser terrain at the grid's edges, and the
  *    coarser terrain is cut away underneath it while it is shown.
  *  - a terrain entry with `style: "drawn"` is painted from its elevation data instead of (or, towards its edges, over) its
- *    photo: soft height tints between `e0` and `e1` metres, paler rock on steep ground, and contour lines every 5 m
- *    (stronger every 25 m). The shader draws the lines at screen resolution, so close-ups stay sharp at any distance.
+ *    photo or plain colour: soft height tints between `e0` and `e1` metres, paler rock on steep ground, and contour lines
+ *    every `ci` metres (default 5; stronger every 5 × `ci`). Unless it sits inside another drawn grid, it fades back to the
+ *    photo or plain colour over its outer quarter, so it meets the coarser terrain without a seam. The shader draws the lines at screen resolution, so close-ups stay sharp at any distance.
  * Mouse users can drag to turn the view and scroll to zoom. If WebGL is not available, `[data-noweb]` is shown instead.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 type Cam = { at: [number, number]; dist: number; az: number; tilt: number };
-type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; h?: Float32Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number; ex?: number; base?: number; style?: 'drawn'; e0?: number; e1?: number };
+type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; h?: Float32Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number; ex?: number; base?: number; style?: 'drawn'; e0?: number; e1?: number; ci?: number };
 
 const root = document.querySelector<HTMLElement>('[data-story]');
 const host = root?.querySelector<HTMLElement>('[data-three]');
@@ -161,10 +162,12 @@ if (root && host) {
     if (G.style === 'drawn') {
       // real height in metres, and how much of the drawn style to show (fading to the photo over the outer 25% of the grid)
       const el = new Float32Array(nx * ny), dw = new Float32Array(nx * ny);
+      const cx = (G.lon0 + G.lon1) / 2, cy = (G.lat0 + G.lat1) / 2;
+      const inDrawn = grids.slice(0, order).some((P) => P.style === 'drawn' && cx > P.lon0 && cx < P.lon1 && cy > P.lat0 && cy < P.lat1);
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i; el[k] = d[k] ? d[k] - 200 : 0;
         const e = Math.min(i / (nx - 1), 1 - i / (nx - 1), j / (ny - 1), 1 - j / (ny - 1)) / 0.25; const w = Math.max(0, Math.min(1, e));
-        dw[k] = G.tex && order < grids.length - 1 ? w * w * (3 - 2 * w) : 1;
+        dw[k] = inDrawn ? 1 : w * w * (3 - 2 * w);
       }
       // smooth the heights used for drawing (the data are whole metres, which would make flat ground speckle with contours)
       const tmp = new Float32Array(nx * ny); const passes = Math.max(2, Math.round(30 / ((G.lon1 - G.lon0) / (nx - 1) * 111000)) + 1);
@@ -177,19 +180,19 @@ if (root && host) {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, polygonOffset: order === 0 || over.length > 0, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
     if (G.style === 'drawn') {
       const e0 = G.e0 ?? 0, e1 = G.e1 ?? 3000;
-      const u = { uLo: { value: new THREE.Color('#7d8456') }, uMid: { value: new THREE.Color('#a99f72') }, uHi: { value: new THREE.Color('#cdbf98') }, uRock: { value: new THREE.Color('#c4bcac') }, uLine: { value: new THREE.Color('#4a3a26') }, uE: { value: new THREE.Vector2(e0, e1) } };
+      const u = { uLo: { value: new THREE.Color('#7d8456') }, uMid: { value: new THREE.Color('#a99f72') }, uHi: { value: new THREE.Color('#cdbf98') }, uRock: { value: new THREE.Color('#c4bcac') }, uLine: { value: new THREE.Color('#4a3a26') }, uE: { value: new THREE.Vector2(e0, e1) }, uCi: { value: G.ci ?? 5 } };
       mat.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, u);
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float elev; attribute float drawn; varying float vElev; varying float vDrawn; varying float vUp;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvElev = elev; vDrawn = drawn; vUp = normalize(normal).y;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uLo, uMid, uHi, uRock, uLine; uniform vec2 uE; varying float vElev; varying float vDrawn; varying float vUp;')
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uLo, uMid, uHi, uRock, uLine; uniform vec2 uE; uniform float uCi; varying float vElev; varying float vDrawn; varying float vUp;')
           .replace('#include <map_fragment>', `#include <map_fragment>
           {
             float t = clamp((vElev - uE.x) / (uE.y - uE.x), 0.0, 1.0);
             vec3 c = mix(mix(uLo, uMid, smoothstep(0.0, 0.55, t)), uHi, smoothstep(0.45, 1.0, t));
             c = mix(c, uRock, smoothstep(0.93, 0.8, vUp));
-            float f = vElev / 5.0, fw = fwidth(f); float l = 1.0 - smoothstep(0.0, fw * 1.2, abs(fract(f - 0.5) - 0.5));
-            float g = vElev / 25.0, gw = fwidth(g); float l2 = 1.0 - smoothstep(0.0, gw * 2.0, abs(fract(g - 0.5) - 0.5));
+            float f = vElev / uCi, fw = fwidth(f); float l = 1.0 - smoothstep(0.0, fw * 1.2, abs(fract(f - 0.5) - 0.5));
+            float g = vElev / (uCi * 5.0), gw = fwidth(g); float l2 = 1.0 - smoothstep(0.0, gw * 2.0, abs(fract(g - 0.5) - 0.5));
             float a = max(l * 0.28 * (1.0 - smoothstep(0.15, 0.45, fw)), l2 * 0.5 * (1.0 - smoothstep(0.2, 0.6, gw)));
             c = mix(c, uLine, a);
             diffuseColor.rgb = mix(diffuseColor.rgb, c, vDrawn);
