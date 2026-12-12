@@ -12,13 +12,16 @@
  *    the ground: `data-n` copies, `data-side` (et | it) colours the "team" material, `data-face="lon lat"` sets the facing,
  *    `data-off="<layer>"` hides it while that layer is shown, `data-smoke` adds gun smoke;
  *  - a scene's `sky` (day | dawn | night) changes the light; shadows follow the camera.
+ *  - a terrain entry may set its own vertical exaggeration `ex` (e.g. 1 for a close-up of one site, inside a ×6 region):
+ *    its heights are measured from the grid's mean height, blend into the coarser terrain at the grid's edges, and the
+ *    coarser terrain is cut away underneath it while it is shown.
  * Mouse users can drag to turn the view and scroll to zoom. If WebGL is not available, `[data-noweb]` is shown instead.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 type Cam = { at: [number, number]; dist: number; az: number; tilt: number };
-type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number };
+type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; h?: Float32Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number; ex?: number };
 
 const root = document.querySelector<HTMLElement>('[data-story]');
 const host = root?.querySelector<HTMLElement>('[data-three]');
@@ -77,18 +80,33 @@ if (root && host) {
   // ---------- terrain ----------
   // grid values: 0 = sea; otherwise land at (value − 200) metres (see scripts/build-terrain.mjs)
   const dec = (v: number) => (v ? (v - 200) / 1000 : 0);
-  const elevAt = (lon: number, lat: number): number => {
-    // the finest grid that covers the point
-    for (let g = grids.length - 1; g >= 0; g--) {
-      const G = grids[g]; if (!G.data || lon < G.lon0 || lon > G.lon1 || lat < G.lat0 || lat > G.lat1) continue;
+  // heights in km, already exaggerated, sampled from the finest grid (below index `below`) that covers the point
+  const elevAt = (lon: number, lat: number, below = grids.length): number => {
+    for (let g = below - 1; g >= 0; g--) {
+      const G = grids[g]; if (!G.h || lon < G.lon0 || lon > G.lon1 || lat < G.lat0 || lat > G.lat1) continue;
       const fx = ((lon - G.lon0) / (G.lon1 - G.lon0)) * (G.nx - 1), fy = ((G.lat1 - lat) / (G.lat1 - G.lat0)) * (G.ny - 1);
       const x0 = Math.min(G.nx - 2, Math.floor(fx)), y0 = Math.min(G.ny - 2, Math.floor(fy)); const tx = fx - x0, ty = fy - y0;
-      const d = G.data; const i = y0 * G.nx + x0;
-      return dec(d[i]) * (1 - tx) * (1 - ty) + dec(d[i + 1]) * tx * (1 - ty) + dec(d[i + G.nx]) * (1 - tx) * ty + dec(d[i + G.nx + 1]) * tx * ty;
+      const d = G.h; const i = y0 * G.nx + x0;
+      return d[i] * (1 - tx) * (1 - ty) + d[i + 1] * tx * (1 - ty) + d[i + G.nx] * (1 - tx) * ty + d[i + G.nx + 1] * tx * ty;
     }
     return 0;
   };
-  const Y = (lon: number, lat: number) => elevAt(lon, lat) * EX;
+  // the vertical exaggeration where a point is (for small lifts above the ground)
+  const exAt = (lon: number, lat: number) => { for (let g = grids.length - 1; g >= 0; g--) { const G = grids[g]; if (G.h && lon >= G.lon0 && lon <= G.lon1 && lat >= G.lat0 && lat <= G.lat1) return G.ex ?? EX; } return EX; };
+  const heights = (G: Grid, gi: number) => {
+    const { nx, ny } = G; const d = G.data!; const h = new Float32Array(nx * ny);
+    if (G.ex === undefined) { for (let k = 0; k < d.length; k++) h[k] = dec(d[k]) * EX; G.h = h; return; }
+    // own exaggeration: measured from the grid's mean height, blended into the coarser terrain over the outer 15%
+    let sum = 0, n = 0; for (let k = 0; k < d.length; k++) if (d[k]) { sum += dec(d[k]); n++; } const base = n ? sum / n : 0;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const k = j * nx + i; const lon = G.lon0 + (i / (nx - 1)) * (G.lon1 - G.lon0), lat = G.lat1 - (j / (ny - 1)) * (G.lat1 - G.lat0);
+      const own = base * EX + (dec(d[k]) - base) * G.ex; const edge = Math.min(i, nx - 1 - i, j, ny - 1 - j) / (Math.min(nx, ny) * 0.15);
+      const w = Math.min(1, edge); const s2 = w * w * (3 - 2 * w); const under = elevAt(lon, lat, gi);
+      h[k] = gi > 0 ? under + (own - under) * s2 : own;
+    }
+    G.h = h;
+  };
+  const Y = (lon: number, lat: number) => elevAt(lon, lat);
   // dry-season colours: salt flats and desert low down, tan and olive highlands, grey rock and pale summits
   const SEA = new THREE.Color('#1b3446');
   const ramp: [number, THREE.Color][] = [
@@ -108,12 +126,19 @@ if (root && host) {
     const uv = G.tex ? new Float32Array(nx * ny * 2) : null; const tl0 = G.tlon0 ?? G.lon0, tl1 = G.tlon1 ?? G.lon1, ta0 = G.tlat0 ?? G.lat0, ta1 = G.tlat1 ?? G.lat1;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i; const lon = G.lon0 + (i / (nx - 1)) * (G.lon1 - G.lon0); const lat = G.lat1 - (j / (ny - 1)) * (G.lat1 - G.lat0);
-      pos[k * 3] = X(lon); pos[k * 3 + 1] = dec(d[k]) * EX; pos[k * 3 + 2] = Z(lat);
+      pos[k * 3] = X(lon); pos[k * 3 + 1] = G.h![k]; pos[k * 3 + 2] = Z(lat);
       if (uv) { uv[k * 2] = (lon - tl0) / (tl1 - tl0); uv[k * 2 + 1] = (lat - ta0) / (ta1 - ta0); c.setRGB(1, 1, 1); } else colourFor(d[k], c);
       col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b;
     }
     const idx = new Uint32Array((nx - 1) * (ny - 1) * 6); let p = 0;
-    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, cc = a + nx, dd = cc + 1; idx.set([a, cc, b, b, cc, dd], p); p += 6; }
+    // finer grids with their own exaggeration: the cells fully under them are left out of a second index, used while they show
+    const over = grids.slice(order + 1).filter((F) => F.ex !== undefined); const holed: number[] = [];
+    const inside = (lon: number, lat: number) => over.some((F) => lon > F.lon0 && lon < F.lon1 && lat > F.lat0 && lat < F.lat1);
+    const la = (u: number) => G.lon0 + (u / (nx - 1)) * (G.lon1 - G.lon0), lt = (u: number) => G.lat1 - (u / (ny - 1)) * (G.lat1 - G.lat0);
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = j * nx + i, b = a + 1, cc = a + nx, dd = cc + 1; idx.set([a, cc, b, b, cc, dd], p); p += 6;
+      if (over.length && !(inside(la(i), lt(j)) && inside(la(i + 1), lt(j)) && inside(la(i), lt(j + 1)) && inside(la(i + 1), lt(j + 1)))) holed.push(a, cc, b, b, cc, dd);
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -124,8 +149,10 @@ if (root && host) {
       new THREE.TextureLoader().load(G.tex, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.color.set('#fff'); mat.needsUpdate = true; });
     }
     const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = order; mesh.receiveShadow = true; mesh.castShadow = true; scene.add(mesh); meshes.push(mesh);
+    if (over.length) indexes.set(mesh, [geo.index!, new THREE.BufferAttribute(new Uint32Array(holed), 1)]);
   };
   const meshes: THREE.Mesh[] = [];
+  const indexes = new Map<THREE.Mesh, [THREE.BufferAttribute, THREE.BufferAttribute]>(); // full and holed index of a coarse mesh
 
   // ---------- labels, routes, movers ----------
   type L = { el: HTMLElement; lon: number; lat: number; h: number; from?: [number, number]; home: [number, number]; t0: number; was: boolean };
@@ -141,9 +168,9 @@ if (root && host) {
       const pts = el.dataset.pts!.split(',').map(pair); const v: THREE.Vector3[] = [];
       for (let i = 0; i < pts.length - 1; i++) {
         const [a, b] = [pts[i], pts[i + 1]]; const km = Math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KZ); const n = Math.max(2, Math.ceil(km / 0.4));
-        for (let k = 0; k < n; k++) { const lon = a[0] + ((b[0] - a[0]) * k) / n, lat = a[1] + ((b[1] - a[1]) * k) / n; v.push(new THREE.Vector3(X(lon), Y(lon, lat) + 0.12 * EX, Z(lat))); }
+        for (let k = 0; k < n; k++) { const lon = a[0] + ((b[0] - a[0]) * k) / n, lat = a[1] + ((b[1] - a[1]) * k) / n; v.push(new THREE.Vector3(X(lon), Y(lon, lat) + 0.12 * exAt(lon, lat), Z(lat))); }
       }
-      const last = pts[pts.length - 1]; v.push(new THREE.Vector3(X(last[0]), Y(last[0], last[1]) + 0.12 * EX, Z(last[1])));
+      const last = pts[pts.length - 1]; v.push(new THREE.Vector3(X(last[0]), Y(last[0], last[1]) + 0.12 * exAt(last[0], last[1]), Z(last[1])));
       const geo = new THREE.BufferGeometry().setFromPoints(v);
       const mat = new THREE.LineBasicMaterial({ color: el.dataset.color || '#ed7d3e', transparent: true, opacity: 0.95, depthTest: false });
       const line = new THREE.Line(geo, mat); line.renderOrder = 5; line.visible = false; geo.setDrawRange(0, 0); scene.add(line);
@@ -306,9 +333,11 @@ if (root && host) {
       sun.target.position.set(cur.tx, cur.ty, cur.tz); sun.position.set(cur.tx + Math.sin(az) * Math.cos(el) * r, cur.ty + Math.sin(el) * r, cur.tz + Math.cos(az) * Math.cos(el) * r);
       const half = Math.min(700, dist * 1.3); const sc = sun.shadow.camera; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 1; sc.far = r * 2.5; sc.updateProjectionMatrix(); }
     // haze and drawing distance follow the camera, so very wide maps stay clear
-    { const d = viewDist(); const fog = scene.fog as THREE.Fog; fog.near = Math.max(260, d * 0.9); fog.far = Math.max(1400, d * 3.2); if (camera.far < d * 5) { camera.far = d * 5; camera.updateProjectionMatrix(); } }
+    { const d = viewDist(); const fog = scene.fog as THREE.Fog; fog.near = Math.max(260, d * 0.9); fog.far = Math.max(1400, d * 3.2); const nearP = Math.min(0.5, Math.max(0.004, d * 0.02)); if (camera.far < d * 5 || Math.abs(camera.near - nearP) > nearP * 0.2) { camera.far = Math.max(camera.far, d * 5); camera.near = nearP; camera.updateProjectionMatrix(); } }
     // the detailed battlefield model only up close (from far away it would show as a patch)
-    for (let i = 1; i < meshes.length; i++) meshes[i].visible = viewDist() < Number(host.dataset.detailDist || 260);
+    const near = viewDist() < Number(host.dataset.detailDist || 260);
+    for (let i = 1; i < meshes.length; i++) meshes[i].visible = near;
+    indexes.forEach(([full, holed], m) => { const want = near ? holed : full; if (m.geometry.index !== want) m.geometry.setIndex(want); });
     const W = host.clientWidth, H = host.clientHeight;
     for (const l of labels) {
       const on = l.el.classList.contains('on');
@@ -317,7 +346,7 @@ if (root && host) {
       let lon = l.lon, lat = l.lat;
       if (l.from && !l.el.dataset.ga3) { const dur = Number(l.el.dataset.dur || 2200); const p = reduce ? 1 : Math.max(0, Math.min(1, (now - l.t0) / dur)); const e = ease(p); lon = l.from[0] + (l.home[0] - l.from[0]) * e; lat = l.from[1] + (l.home[1] - l.from[1]) * e; }
       (l as L & { cur?: [number, number] }).cur = [lon, lat];
-      v.set(X(lon), Y(lon, lat) + l.h * EX, Z(lat)).project(camera);
+      v.set(X(lon), Y(lon, lat) + l.h * exAt(lon, lat), Z(lat)).project(camera);
       if (v.z > 1 || v.x < -1.3 || v.x > 1.3 || v.y < -1.3 || v.y > 1.3) { l.el.style.visibility = 'hidden'; continue; }
       l.el.style.visibility = ''; l.el.style.transform = `translate(${((v.x + 1) / 2) * W}px, ${((1 - v.y) / 2) * H}px)`;
     }
@@ -333,6 +362,7 @@ if (root && host) {
 
   // ---------- load ----------
   Promise.all(grids.map(async (G) => { const res = await fetch(G.src); G.data = new Uint16Array(await res.arrayBuffer()); })).then(() => {
+    grids.forEach((G, i) => heights(G, i));
     grids.forEach((G, i) => buildMesh(G, i));
     buildRoutes();
     resize();
