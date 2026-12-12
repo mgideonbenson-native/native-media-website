@@ -235,7 +235,7 @@ const ll = (p?: G) => (p ? `${p[0]} ${p[1]}` : undefined);
         <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
         <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
       </details>
-      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM. Heights exaggerated ×6. Colour: NASA Blue Marble satellite image (2004), so it shows today’s land, including modern features such as Lake Nasser. Rivers are approximate. The hajj route, figures, camels and buildings are illustrative and not to scale; models made in Blender. The Mansa figure follows the Catalan Atlas of 1375, not a portrait.</p>
+      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM. Heights exaggerated ×6. Colour: NASA Blue Marble satellite image (2004), so it shows today’s land, including modern features such as Lake Nasser. Around Timbuktu the ground is drawn from the elevation data instead, with contour lines every 2 m, because the satellite image is too coarse up close. Rivers are approximate. The hajj route, figures, camels and buildings are illustrative and not to scale; models made in Blender. The Mansa figure follows the Catalan Atlas of 1375, not a portrait.</p>
     </section>
   </div>
 </StoryLayout>

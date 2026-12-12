@@ -18,7 +18,8 @@
  *  - a terrain entry with `style: "drawn"` is painted from its elevation data instead of (or, towards its edges, over) its
  *    photo or plain colour: soft height tints between `e0` and `e1` metres, paler rock on steep ground, and contour lines
  *    every `ci` metres (default 5; stronger every 5 × `ci`). Unless it sits inside another drawn grid, it fades back to the
- *    photo or plain colour over its outer quarter, so it meets the coarser terrain without a seam. The shader draws the lines at screen resolution, so close-ups stay sharp at any distance.
+ *    photo or plain colour over its outer quarter, so it meets the coarser terrain without a seam; like an `ex` grid, the
+ *    coarser terrain is cut away beneath it. The shader draws the lines at screen resolution, so close-ups stay sharp at any distance.
  * Mouse users can drag to turn the view and scroll to zoom. If WebGL is not available, `[data-noweb]` is shown instead.
  */
 import * as THREE from 'three';
@@ -99,8 +100,8 @@ if (root && host) {
   const exAt = (lon: number, lat: number) => { for (let g = grids.length - 1; g >= 0; g--) { const G = grids[g]; if (G.h && lon >= G.lon0 && lon <= G.lon1 && lat >= G.lat0 && lat <= G.lat1) return G.ex ?? EX; } return EX; };
   const heights = (G: Grid, gi: number) => {
     const { nx, ny } = G; const d = G.data!; const h = new Float32Array(nx * ny);
-    if (G.ex === undefined) { for (let k = 0; k < d.length; k++) h[k] = dec(d[k]) * EX; G.h = h; return; }
-    // own exaggeration: measured from the grid's mean height, blended into the coarser terrain over the outer 15%
+    if (G.ex === undefined && G.style !== 'drawn') { for (let k = 0; k < d.length; k++) h[k] = dec(d[k]) * EX; G.h = h; return; }
+    // own exaggeration (or a drawn grid, whose coarser terrain is cut away beneath it): measured from the grid's mean height, blended into the coarser terrain over the outer 15%
     let sum = 0, n = 0; for (let k = 0; k < d.length; k++) if (d[k]) { sum += dec(d[k]); n++; }
     // the blend runs inside the coarser grid's cells that lie wholly within this grid (the hole cut in the coarser mesh);
     // outside that hole this grid follows the coarser terrain exactly, so the two meshes never part
@@ -117,7 +118,7 @@ if (root && host) {
     const rampW = Math.min(G.lon1 - G.lon0, G.lat1 - G.lat0) * 0.15;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i; const lon = G.lon0 + (i / (nx - 1)) * (G.lon1 - G.lon0), lat = G.lat1 - (j / (ny - 1)) * (G.lat1 - G.lat0);
-      const own = base * EX + (dec(d[k]) - base) * G.ex; const edge = Math.min(lon - h0, h1 - lon, lat - v0, v1 - lat) / rampW;
+      const own = base * EX + (dec(d[k]) - base) * (G.ex ?? EX); const edge = Math.min(lon - h0, h1 - lon, lat - v0, v1 - lat) / rampW;
       const w = Math.max(0, Math.min(1, edge)); const s2 = w * w * (3 - 2 * w); const under = elevAt(lon, lat, gi);
       h[k] = gi > 0 ? under + (own - under) * s2 : own;
     }
@@ -149,7 +150,7 @@ if (root && host) {
     }
     const idx = new Uint32Array((nx - 1) * (ny - 1) * 6); let p = 0;
     // finer grids with their own exaggeration: the cells fully under them are left out of a second index, used while they show
-    const over = grids.slice(order + 1).filter((F) => F.ex !== undefined); const holed: number[] = [];
+    const over = grids.slice(order + 1).filter((F) => F.ex !== undefined || F.style === 'drawn'); const holed: number[] = [];
     const e = 1e-7; const inside = (lon: number, lat: number) => over.some((F) => lon >= F.lon0 - e && lon <= F.lon1 + e && lat >= F.lat0 - e && lat <= F.lat1 + e);
     const la = (u: number) => G.lon0 + (u / (nx - 1)) * (G.lon1 - G.lon0), lt = (u: number) => G.lat1 - (u / (ny - 1)) * (G.lat1 - G.lat0);
     for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
@@ -186,14 +187,16 @@ if (root && host) {
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float elev; attribute float drawn; varying float vElev; varying float vDrawn; varying float vUp;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvElev = elev; vDrawn = drawn; vUp = normalize(normal).y;');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uLo, uMid, uHi, uRock, uLine; uniform vec2 uE; uniform float uCi; varying float vElev; varying float vDrawn; varying float vUp;')
-          .replace('#include <map_fragment>', `#include <map_fragment>
+          .replace('#include <color_fragment>', `#include <color_fragment>
           {
             float t = clamp((vElev - uE.x) / (uE.y - uE.x), 0.0, 1.0);
             vec3 c = mix(mix(uLo, uMid, smoothstep(0.0, 0.55, t)), uHi, smoothstep(0.45, 1.0, t));
-            c = mix(c, uRock, smoothstep(0.93, 0.8, vUp));
-            float f = vElev / uCi, fw = fwidth(f); float l = 1.0 - smoothstep(0.0, fw * 1.2, abs(fract(f - 0.5) - 0.5));
-            float g = vElev / (uCi * 5.0), gw = fwidth(g); float l2 = 1.0 - smoothstep(0.0, gw * 2.0, abs(fract(g - 0.5) - 0.5));
-            float a = max(l * 0.28 * (1.0 - smoothstep(0.15, 0.45, fw)), l2 * 0.5 * (1.0 - smoothstep(0.2, 0.6, gw)));
+            c = mix(c, uRock, 0.7 * smoothstep(0.97, 0.5, vUp));
+            // the data are whole metres, so flat ground often sits exactly on a round height: offset the lines by half a metre
+            float f = (vElev + 0.5) / uCi, fw = fwidth(f); float l = 1.0 - smoothstep(0.0, fw * 1.2, abs(fract(f - 0.5) - 0.5));
+            float g = (vElev + 0.5) / (uCi * 5.0), gw = fwidth(g); float l2 = 1.0 - smoothstep(0.0, gw * 2.0, abs(fract(g - 0.5) - 0.5));
+            // lines fade out as they crowd together (fw = line spacing in screen pixels, inverted), so steep ground never turns into a dark wash
+            float a = max(l * 0.28 * (1.0 - smoothstep(0.05, 0.16, fw)), l2 * 0.5 * (1.0 - smoothstep(0.07, 0.22, gw)));
             c = mix(c, uLine, a);
             diffuseColor.rgb = mix(diffuseColor.rgb, c, vDrawn);
           }`);
