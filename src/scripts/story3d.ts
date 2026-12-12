@@ -166,6 +166,11 @@ if (root && host) {
         const e = Math.min(i / (nx - 1), 1 - i / (nx - 1), j / (ny - 1), 1 - j / (ny - 1)) / 0.25; const w = Math.max(0, Math.min(1, e));
         dw[k] = G.tex && order < grids.length - 1 ? w * w * (3 - 2 * w) : 1;
       }
+      // smooth the heights used for drawing (the data are whole metres, which would make flat ground speckle with contours)
+      const tmp = new Float32Array(nx * ny); const passes = Math.max(2, Math.round(30 / ((G.lon1 - G.lon0) / (nx - 1) * 111000)) + 1);
+      for (let p2 = 0; p2 < passes; p2++) for (const dir of [1, nx]) {
+        tmp.set(el); for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; el[k] = (tmp[k - dir] + tmp[k] + tmp[k + dir]) / 3; }
+      }
       geo.setAttribute('elev', new THREE.BufferAttribute(el, 1)); geo.setAttribute('drawn', new THREE.BufferAttribute(dw, 1));
     }
     geo.computeVertexNormals();
