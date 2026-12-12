@@ -2,12 +2,14 @@
  * The stories in African Intelligence: Learn, as shown on the Tanzania map at /learn.
  * `status: 'live'` stories link to their pages; `idea` stories are shown as possibilities only (no promises).
  * lat/lon place the pin; `area` is a rough circle (degrees) marking where the story happens.
+ * `beyond` names the country for stories outside Tanzania: their pin sits on the edge of the map, pointing that way.
  */
 export type Story = {
   slug: string; status: 'live' | 'idea';
   title: string; titleSw: string; years: string; place: string;
   lat: number; lon: number; area?: number;
   summary: string; minutes?: number; does?: string[]; href?: string; deeper?: string;
+  beyond?: string; tags?: string[];
 };
 
 export const stories: Story[] = [
@@ -46,5 +48,12 @@ export const stories: Story[] = [
     summary: 'How a young, poor country made its capital a home for Africa’s freedom movements, and what it cost.',
     does: ['Match each movement to its country', 'Lay the TAZARA railway, 1970–1975', 'Watch southern Africa become free, 1975–1994'],
     href: '/learn/dar-es-salaam-capital-of-liberation', deeper: '/learn/dar-es-salaam-capital-of-liberation/go-deeper',
+  },
+  {
+    slug: 'adwa', status: 'live', title: 'The Battle of Adwa', titleSw: 'Vita vya Adwa', years: '1896', place: 'Adwa, Ethiopia',
+    lat: 14.163, lon: 38.896, beyond: 'Ethiopia', minutes: 7, tags: ['3D'],
+    summary: 'The day an African army defeated a European invasion and kept its country free. Fly over the real mountains of Tigray in 3D.',
+    does: ['Compare the two versions of Article 17', 'Gather Menelik’s army from every province', 'Follow the Italian night march in 3D'],
+    href: '/learn/battle-of-adwa', deeper: '/learn/battle-of-adwa/go-deeper',
   },
 ];

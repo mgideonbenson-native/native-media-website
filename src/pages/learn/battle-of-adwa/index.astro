@@ -1,0 +1,283 @@
+---
+/**
+ * African Intelligence: Learn — The Battle of Adwa, 1896: an interactive 3D story (full screen, tap to advance).
+ * Words: src/data/learn/adwa-story.ts (English and Kiswahili; bibliography in adwa.ts).
+ * 3D terrain: public/learn/adwa/region.bin and battle.bin (scripts/build-terrain.mjs; AWS Terrain Tiles / Mapzen, sources include NASA SRTM).
+ * 3D models: public/learn/adwa/models/*.glb, made in Blender by scripts/adwa-models.py (illustrative, not exact).
+ * Behaviour: src/scripts/story.ts (captions, sound, layers, moments) + src/scripts/story3d.ts (three.js terrain, camera, labels, models).
+ * Teacher's guide: /learn/battle-of-adwa/go-deeper.
+ */
+import StoryLayout from '../../../layouts/StoryLayout.astro';
+import Bi from '../../../components/Bi.astro';
+import { scenes, ui, question, INTRO } from '../../../data/learn/adwa-story';
+
+const terrain = [
+  { src: '/learn/adwa/region.bin', lon0: 36.0, lon1: 42.5, lat0: 8.5, lat1: 16.2, nx: 326, ny: 386 },
+  { src: '/learn/adwa/battle.bin', lon0: 38.66, lon1: 39.14, lat0: 13.94, lat1: 14.42, nx: 301, ny: 301 },
+];
+type G = [number, number];
+type Side = 'et' | 'it' | 'neutral';
+type Icon = 'crown' | 'scroll' | 'flag' | 'army' | 'tent' | 'blast' | 'fort' | 'candle' | 'horse' | 'torch' | 'cross';
+type Model = 'warrior' | 'soldier' | 'askari' | 'horseman' | 'gun' | 'tent' | 'church' | 'fort' | 'banner';
+type Lab = { l: string; at: G; h?: number; icon?: Icon; side?: Side; t: { en: string; sw: string }; lp?: 'left' | 'right'; from?: G; dur?: number; delay?: number; big?: boolean; ga?: string; a?: G; b?: G; tt?: number; cls?: string;
+  model?: Model; n?: number; face?: G; off?: string; smoke?: boolean; spread?: number; scale?: number };
+const NONE = { en: '', sw: '' };
+const EAST: G = [39.02, 14.2]; // Ethiopian forces face the Italian lines
+const WEST: G = [38.88, 14.16]; // Italian forces face Adwa
+
+const CAMP: G = [39.07, 14.25];
+const ADWA_ET: G = [38.86, 14.15];
+const ENDS: Record<string, G> = { alb: [38.935, 14.12], ari: [38.99, 14.19], dab: [38.985, 14.245], ell: [39.02, 14.21] };
+const brigName: Record<string, { en: string; sw: string }> = {
+  alb: { en: 'Albertone', sw: 'Albertone' }, ari: { en: 'Arimondi', sw: 'Arimondi' }, dab: { en: 'Dabormida', sw: 'Dabormida' }, ell: { en: 'Ellena (reserve)', sw: 'Ellena (akiba)' },
+};
+const marchT: Record<string, number> = { ari: 0.05, dab: 0.15, ell: 0.3, alb: 0.4 };
+const armies: { n: { en: string; sw: string }; a: G; b: G; t: number }[] = [
+  { n: { en: 'Shewa: Menelik, 25,000 rifles', sw: 'Shewa: Menelik, bunduki 25,000' }, a: [38.74, 9.03], b: [38.87, 14.13], t: 0.0 },
+  { n: { en: 'Harar: Ras Makonnen, 15,000', sw: 'Harar: Ras Makonnen, 15,000' }, a: [41.9, 9.31], b: [38.91, 14.11], t: 0.05 },
+  { n: { en: 'Gojjam: Negus Tekle Haymanot, 5,000', sw: 'Gojjam: Negus Tekle Haymanot, 5,000' }, a: [37.72, 10.33], b: [38.85, 14.12], t: 0.1 },
+  { n: { en: 'Wollo: Ras Mikael, 6,000', sw: 'Wollo: Ras Mikael, 6,000' }, a: [39.63, 11.13], b: [38.89, 14.09], t: 0.18 },
+  { n: { en: 'Lasta: Wagshum Guangul, 6,000', sw: 'Lasta: Wagshum Guangul, 6,000' }, a: [39.04, 12.03], b: [38.9, 14.18], t: 0.25 },
+  { n: { en: 'Gondar: Ras Olié, 8,000', sw: 'Gondar: Ras Olié, 8,000' }, a: [37.47, 12.6], b: [38.85, 14.16], t: 0.3 },
+  { n: { en: 'Semien: Empress Taytu, 3,000', sw: 'Semien: Malkia Taytu, 3,000' }, a: [38.2, 13.25], b: [38.87, 14.18], t: 0.36 },
+  { n: { en: 'Tigray: Ras Mengesha and Ras Alula, 12,000', sw: 'Tigray: Ras Mengesha na Ras Alula, 12,000' }, a: [39.47, 13.5], b: [38.93, 14.17], t: 0.42 },
+];
+
+const labs: Lab[] = [
+  // places
+  { l: 'pl-adwa', at: [38.896, 14.163], t: { en: 'Adwa', sw: 'Adwa' }, cls: 'pl3', lp: 'left' },
+  { l: 'pl-massawa', at: [39.45, 15.61], t: { en: 'Massawa', sw: 'Massawa' }, cls: 'pl3' },
+  { l: 'pl-asmara', at: [38.93, 15.33], t: { en: 'Asmara', sw: 'Asmara' }, cls: 'pl3', lp: 'left' },
+  { l: 'pl-addis', at: [38.74, 9.03], t: { en: 'Addis Ababa', sw: 'Addis Ababa' }, cls: 'pl3' },
+  { l: 'pl-wuchale', at: [39.6, 11.53], t: { en: 'Wuchale', sw: 'Wuchale' }, cls: 'pl3', lp: 'left' },
+  { l: 'pl-mekele', at: [39.47, 13.5], t: { en: 'Mekelle', sw: 'Mekelle' }, cls: 'pl3' },
+  { l: 'pl-adigrat', at: [39.46, 14.28], t: { en: 'Adigrat', sw: 'Adigrat' }, cls: 'pl3' },
+  { l: 'pl-alagi', at: [39.53, 12.98], t: { en: 'Amba Alagi', sw: 'Amba Alagi' }, cls: 'pl3' },
+  // names
+  { l: 'names', at: [38.3, 11.2], t: { en: 'ETHIOPIA', sw: 'ETHIOPIA' }, cls: 'nm3 nm3--big' },
+  { l: 'names', at: [40.9, 15.0], t: { en: 'Red Sea', sw: 'Bahari ya Shamu' }, cls: 'nm3 nm3--w' },
+  { l: 'eritrea', at: [38.6, 15.75], t: { en: 'ERITREA (Italian colony)', sw: 'ERITREA (koloni ya Italia)' }, cls: 'nm3 nm3--it' },
+  // story icons
+  { l: 'menelik', at: [38.74, 9.03], h: 0.2, icon: 'crown', side: 'et', big: true, t: { en: 'Menelik II and Taytu Betul', sw: 'Menelik II na Taytu Betul' }, lp: 'right' },
+  { l: 'treaty', at: [39.6, 11.53], h: 0.2, icon: 'scroll', side: 'neutral', big: true, t: { en: 'Treaty of Wuchale, 1889', sw: 'Mkataba wa Wuchale, 1889' }, lp: 'right' },
+  { l: 'taytu', at: [39.45, 11.35], h: 0.2, icon: 'crown', side: 'et', t: { en: 'Empress Taytu', sw: 'Malkia Taytu' }, lp: 'left' },
+  { l: 'invade', at: [39.46, 14.2], icon: 'flag', side: 'it', from: [38.93, 15.33], dur: 2600, t: { en: 'Italian advance', sw: 'Majeshi ya Italia yasonga' }, lp: 'right' },
+  { l: 'invade', at: [39.3, 13.7], icon: 'flag', side: 'it', from: [38.93, 15.33], dur: 3200, delay: 300, t: { en: '', sw: '' } },
+  ...armies.map((a): Lab => ({ l: 'muster', at: a.a, icon: 'army', side: 'et', t: a.n, ga: 'muster', a: a.a, b: a.b, tt: a.t, lp: a.a[0] > 39.2 ? 'right' : 'left' })),
+  { l: 'alagi', at: [39.53, 12.98], h: 0.3, icon: 'blast', side: 'et', big: true, t: { en: 'Amba Alagi, 7 December 1895', sw: 'Amba Alagi, 7 Desemba 1895' }, lp: 'right', model: 'warrior', n: 18, face: [39.6, 12.92], smoke: true },
+  { l: 'alagi', at: [39.51, 13.0], t: NONE, side: 'et', model: 'banner', cls: 'm3' },
+  { l: 'fort', at: [39.47, 13.5], h: 0.1, icon: 'fort', side: 'it', big: true, t: { en: 'Italian fort: water cut off', sw: 'Ngome ya Italia: maji yakatwa' }, lp: 'right', model: 'fort', scale: 1.2 },
+  { l: 'fort', at: [39.45, 13.475], t: NONE, side: 'et', model: 'warrior', n: 16, face: [39.47, 13.5], cls: 'm3' },
+  { l: 'to-adwa', at: [38.92, 14.12], icon: 'army', side: 'et', big: true, from: [39.45, 13.52], dur: 3400, t: { en: 'Menelik’s army', sw: 'Jeshi la Menelik' }, lp: 'left', model: 'warrior', n: 20, face: [38.8, 14.25] },
+  { l: 'camp-it', at: CAMP, icon: 'tent', side: 'it', big: true, t: { en: 'Italian camp', sw: 'Kambi ya Italia' }, lp: 'right', model: 'tent', n: 7, spread: 1.0, face: WEST },
+  { l: 'camp-et', at: ADWA_ET, icon: 'army', side: 'et', big: true, t: { en: 'Ethiopian army', sw: 'Jeshi la Ethiopia' }, lp: 'left', model: 'warrior', n: 30, face: EAST },
+  { l: 'camp-et', at: [38.855, 14.16], t: NONE, side: 'et', model: 'banner', face: EAST, cls: 'm3' },
+  { l: 'pl-adwa', at: [38.895, 14.168], t: NONE, side: 'neutral', model: 'church', face: [38.895, 14.1], cls: 'm3' },
+  ...Object.entries(ENDS).map(([k, e]): Lab => ({ l: 'march', at: CAMP, icon: 'flag', side: 'it', t: brigName[k], ga: 'march', a: CAMP, b: e, tt: marchT[k], lp: k === 'dab' ? 'right' : 'left', model: k === 'alb' ? 'askari' : 'soldier', n: 12, face: e })),
+  ...Object.entries(ENDS).map(([k, e]): Lab => ({ l: 'brig', at: e, icon: 'flag', side: 'it', t: brigName[k], lp: k === 'dab' || k === 'ell' ? 'right' : 'left', cls: `ico3 brig--${k}`, model: k === 'alb' ? 'askari' : 'soldier', n: 14, face: WEST, off: k === 'alb' ? 'alb-broken' : undefined })),
+  { l: 'attack-1', at: [38.905, 14.125], icon: 'army', side: 'et', from: ADWA_ET, dur: 1800, t: { en: 'Ethiopian attack', sw: 'Shambulio la Ethiopia' }, lp: 'left', model: 'warrior', n: 18, face: ENDS.alb, smoke: true },
+  { l: 'reserve', at: [38.925, 14.16], icon: 'army', side: 'et', big: true, from: [38.87, 14.165], dur: 2400, t: { en: 'Menelik’s reserve: 25,000', sw: 'Akiba ya Menelik: 25,000' }, lp: 'right', model: 'warrior', n: 30, face: EAST, smoke: true },
+  { l: 'taytu-f', at: [38.885, 14.185], icon: 'crown', side: 'et', t: { en: 'Taytu’s gunners', sw: 'Wapiga mizinga wa Taytu' }, lp: 'left', model: 'gun', n: 3, spread: 0.9, face: EAST, smoke: true },
+  { l: 'taytu-f', at: [38.879, 14.19], t: NONE, side: 'et', model: 'banner', cls: 'm3' },
+  { l: 'alb-broken', at: [38.935, 14.12], icon: 'cross', side: 'it', t: { en: 'Albertone captured', sw: 'Albertone akamatwa' }, lp: 'right' },
+  { l: 'gap', at: [38.99, 14.222], h: 0.1, icon: 'blast', side: 'neutral', t: { en: 'A gap of about two miles', sw: 'Pengo la takriban maili mbili' }, lp: 'right' },
+  { l: 'makonnen', at: [38.985, 14.218], icon: 'army', side: 'et', big: true, from: [38.93, 14.18], dur: 2400, t: { en: 'Ras Makonnen', sw: 'Ras Makonnen' }, lp: 'left', model: 'warrior', n: 24, face: ENDS.dab, smoke: true },
+  { l: 'cavalry', at: [39.04, 14.225], icon: 'horse', side: 'et', from: [38.96, 14.16], dur: 2600, t: { en: 'Oromo cavalry (Ras Mikael)', sw: 'Wapanda farasi Waoromo (Ras Mikael)' }, lp: 'right', model: 'horseman', n: 10, spread: 0.8, face: [39.12, 14.3] },
+  { l: 'retreat', at: [39.09, 14.29], t: NONE, side: 'it', from: ENDS.ari, dur: 3600, model: 'soldier', n: 10, face: [39.15, 14.4], cls: 'm3' },
+  { l: 'memorial', at: [38.98, 14.19], h: 0.2, icon: 'candle', side: 'neutral', big: true, t: { en: 'In memory of all who died', sw: 'Kwa kumbukumbu ya wote waliokufa' }, lp: 'right' },
+  { l: 'peace-doc', at: [38.74, 9.03], h: 0.2, icon: 'scroll', side: 'et', big: true, t: { en: 'Treaty of Addis Ababa, 23 October 1896', sw: 'Mkataba wa Addis Ababa, 23 Oktoba 1896' }, lp: 'right' },
+  { l: 'beacon', at: [38.896, 14.163], h: 0.6, icon: 'torch', side: 'et', big: true, t: { en: 'Adwa, 1896', sw: 'Adwa, 1896' }, lp: 'right' },
+];
+const routes = [
+  ...Object.entries(ENDS).map(([k, e]) => ({ l: 'routes-it', color: '#8fc1e3', pts: [CAMP, k === 'dab' ? [39.03, 14.255] as G : [39.03, 14.215] as G, k === 'alb' ? [38.96, 14.16] as G : e, e] })),
+  { l: 'attack-1', color: '#ed7d3e', pts: [ADWA_ET, [38.905, 14.125] as G] },
+  { l: 'retreat', color: '#8fc1e3', pts: [ENDS.ari, CAMP, [39.12, 14.36] as G] },
+  { l: 'to-adwa', color: '#ed7d3e', pts: [[39.45, 13.52] as G, [39.2, 13.85] as G, [38.92, 14.12] as G] },
+  { l: 'invade', color: '#8fc1e3', pts: [[38.93, 15.33] as G, [39.46, 14.28] as G, [39.3, 13.7] as G] },
+];
+const sceneJson = JSON.stringify(scenes);
+const geo = (p: G, h = 0) => `${p[0]} ${p[1]} ${h}`;
+---
+<StoryLayout title="The Battle of Adwa, 1896: an interactive 3D story | African Intelligence: Learn | Native Media"
+  description="A seven-minute interactive 3D story of the Battle of Adwa, 1 March 1896, when Ethiopia defeated an Italian invasion and kept its independence. Fly over the real mountains of Tigray. In English and Kiswahili."
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: 'The Battle of Adwa, 1896: an interactive 3D story', learningResourceType: 'Interactive story', educationalLevel: ['Secondary school', 'University'], inLanguage: ['en', 'sw'], timeRequired: 'PT7M', provider: { '@type': 'Organization', name: 'Native Media' } }}>
+  <div class="sty sty--3d" data-story data-lang="en" data-scenes={sceneJson} data-places="{}" data-w="100" data-h="100" data-lon0="0" data-lat1="0">
+    <svg class="sty__ghost" data-map viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div class="sty__3d" data-three data-terrain={JSON.stringify(terrain)} data-exag="2" data-lonc="39.25" data-latc="12.35" data-intro={JSON.stringify(INTRO)} data-models="/learn/adwa/models/" aria-hidden="true"></div>
+    <svg class="sprite" aria-hidden="true" width="0" height="0">
+      <symbol id="i-crown" viewBox="0 0 32 32"><path d="M3 10l6 6 7-11 7 11 6-6-2 15H5z"></path><path d="M5 26h22v3H5z"></path></symbol>
+      <symbol id="i-scroll" viewBox="0 0 32 32"><path d="M8 4h17a3 3 0 0 1 3 3v2h-4v18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2h4V7a3 3 0 0 1 1-3z"></path><path d="M11 10h10M11 14h10M11 18h8M11 22h6" stroke="#07090a" stroke-width="1.6" stroke-linecap="round"></path></symbol>
+      <symbol id="i-flag" viewBox="0 0 32 32"><path d="M7 3h2.2v27H7z"></path><path d="M9.2 4.5c5-2 8 2 13.6 0 1.6-.6 3.4-.8 4.8-.4V16c-1.4-.4-3.2-.2-4.8.4-5.6 2-8.6-2-13.6 0z"></path></symbol>
+      <symbol id="i-army" viewBox="0 0 32 32"><circle cx="9" cy="8" r="3.4"></circle><circle cx="23" cy="8" r="3.4"></circle><circle cx="16" cy="6" r="3.8"></circle><path d="M3 24c0-6 2.6-9.6 6-9.6s6 3.6 6 9.6z"></path><path d="M17 24c0-6 2.6-9.6 6-9.6s6 3.6 6 9.6z"></path><path d="M9 26c0-7 3-11 7-11s7 4 7 11z"></path><path d="M26.5 3l1.4.4-2 14-1.4-.2z"></path></symbol>
+      <symbol id="i-tent" viewBox="0 0 32 32"><path d="M16 4L2 28h28z"></path><path d="M16 12l-5 16h10z" fill="#07090a"></path><path d="M15.2 1h1.6v4h-1.6z"></path></symbol>
+      <symbol id="i-blast" viewBox="0 0 32 32"><path d="M16 1l3 9 8-5-4 9 9 2-9 3 5 8-8-4-1 9-3-8-6 6 1-9-9 1 7-6-6-6 9 1z"></path></symbol>
+      <symbol id="i-fort" viewBox="0 0 32 32"><path d="M3 30V10h5v4h4v-4h8v4h4v-4h5v20z"></path><path d="M13 30v-8a3 3 0 0 1 6 0v8z" fill="#07090a"></path></symbol>
+      <symbol id="i-candle" viewBox="0 0 32 32"><path d="M16 2c3 4 3.4 7 0 9.4-3.4-2.4-3-5.4 0-9.4z"></path><path d="M12 13h8v15h-8z"></path><path d="M7 28h18v3H7z"></path></symbol>
+      <symbol id="i-horse" viewBox="0 0 32 32"><path d="M21 3l2 4 5 3-1 3-4-1-2 5 2 6 1 6h-3l-2-6-6 1-2 5H8l1-6-3-4c-2-3-2-7 1-9 3-2 7-1 10-1l1-3z"></path></symbol>
+      <symbol id="i-torch" viewBox="0 0 32 32"><path d="M16 1c4 4 5 7.6 2.6 10.4C17.8 9 16.6 8 15 7.4c.6 2-1 3.6-2.6 4.2C11 9 12.4 4.6 16 1z"></path><path d="M10 13h12l-2 4h-8z"></path><path d="M13.4 17h5.2l-1.2 14h-2.8z"></path></symbol>
+      <symbol id="i-cross" viewBox="0 0 32 32"><path d="M6 3l10 10L26 3l3 3-10 10 10 10-3 3-10-10L6 29l-3-3 10-10L3 6z"></path></symbol>
+    </svg>
+    <div class="l3s" aria-hidden="true">
+      {labs.map((b) => (
+        <div class:list={['l3', b.cls ?? 'ico3', b.side && `ico3--${b.side}`, { 'ico3--big': b.big, 'l3--left': b.lp === 'left' }]}
+          data-l={b.l} data-geo={geo(b.at, b.h ?? 0)} data-from3={b.from ? `${b.from[0]} ${b.from[1]}` : undefined} data-dur={b.dur} data-delay={b.delay}
+          data-ga3={b.ga} data-a={b.a ? `${b.a[0]} ${b.a[1]}` : undefined} data-b={b.b ? `${b.b[0]} ${b.b[1]}` : undefined} data-t={b.tt}
+          data-model={b.model} data-n={b.n} data-side={b.model ? b.side ?? 'neutral' : undefined} data-face={b.face ? `${b.face[0]} ${b.face[1]}` : undefined} data-off={b.off} data-smoke={b.smoke ? '' : undefined} data-spread={b.spread} data-scale={b.scale}>
+          <div class="l3__in">
+            {b.icon ? <span class="l3__i"><svg viewBox="0 0 32 32"><use href={`#i-${b.icon}`}></use></svg></span> : b.cls === 'pl3' ? <span class="l3__dot"></span> : null}
+            {(b.t.en || b.t.sw) && <span class="l3__t"><Bi t={b.t} /></span>}
+          </div>
+        </div>
+      ))}
+      {routes.map((r) => <i class="rt3" data-route data-l={r.l} data-color={r.color} data-pts={r.pts.map((p) => `${p[0]} ${p[1]}`).join(',')}></i>)}
+    </div>
+    <div class="dim3" data-l="dim3" aria-hidden="true"></div>
+    <p class="noweb" data-noweb hidden><Bi t={{ en: 'Your browser cannot show the 3D map. The story still works: read on.', sw: 'Kivinjari chako hakiwezi kuonyesha ramani ya 3D. Hadithi bado inafanya kazi: endelea kusoma.' }} /></p>
+    <p class="drag3" aria-hidden="true"><Bi t={ui.drag} /></p>
+    <div class="sty__vig" aria-hidden="true"></div>
+
+    <header class="hud" data-hud hidden>
+      <div class="hud__when"><p class="hud__date" data-date></p><p class="hud__place" data-place></p></div>
+      <div class="hud__ctl">
+        <span class="hud__ch" data-chapter aria-hidden="true"></span>
+        <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
+        <button type="button" class="ic" data-mute aria-pressed="false"><span class="sr-only"><Bi t={{ en: 'Sound', sw: 'Sauti' }} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></button>
+        <a class="ic" href="/learn" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+      </div>
+      <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
+    </header>
+    <div class="srcpop" id="src-pop" data-src-pop hidden><p class="srcpop__k"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></p><p data-src></p><p class="srcpop__n" data-note></p><p class="srcpop__n"><Bi t={ui.quoteNote} /></p><p class="srcpop__n" data-sw-note><Bi t={{ en: '', sw: 'Tafsiri ya Kiswahili bado inakaguliwa.' }} /></p><a href="/learn/battle-of-adwa/go-deeper#sources"><Bi t={{ en: 'All sources', sw: 'Vyanzo vyote' }} /> →</a></div>
+
+    <section class="cap" data-cap hidden aria-label="Story">
+      <p class="cap__ch" data-cap-ch></p>
+      <p class="cap__t" data-text aria-live="polite"></p>
+
+      <div class="ia rv" data-ia="article" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.artQ} /></p>
+        <div class="rv__list">
+          {ui.art.map((a) => <button type="button" class="art" data-rv={a.k} aria-pressed="false"><b><Bi t={a.n} /></b><span class="art__v"><Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.artDone} /> <small>Rubenson 1964; Giglio 1965</small></p>
+      </div>
+
+      <div class="ia" data-ia="muster" hidden>
+        <label class="ia__lab"><span><Bi t={ui.musterHint} /> <b class="yr" data-gather-year data-labels={ui.musterYears.en} data-labels-sw={ui.musterYears.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.musterDone} /> <small>McLachlan 2011, pp. 22, 42</small></p>
+      </div>
+
+      <div class="ia" data-ia="march" hidden>
+        <label class="ia__lab"><span><Bi t={ui.marchHint} /> <b class="yr" data-gather-year data-labels={ui.marchYears.en} data-labels-sw={ui.marchYears.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.marchDone} /> <small>Hailemelekot 1998, p. 153; Prouty 1986, p. 155</small></p>
+        <p class="ia__note"><Bi t={ui.marchNote} /></p>
+      </div>
+
+      <div class="ia" data-ia="question" hidden>
+        <div class="qopts" role="group">
+          {question.options.map((o, i) => <button type="button" class="qopt" data-opt={i} aria-pressed="false"><Bi t={o} /><small>{o.src}</small></button>)}
+        </div>
+        <p class="qans" data-qans hidden aria-live="polite"><Bi t={question.answer} /></p>
+      </div>
+
+      <nav class="cap__nav" aria-label="Story navigation">
+        <button type="button" class="nav nav--back" data-back><span aria-hidden="true">←</span><span class="sr-only"><Bi t={{ en: 'Back', sw: 'Rudi' }} /></span></button>
+        <span class="cap__pos" data-pos aria-hidden="true"></span>
+        <button type="button" class="nav nav--next" data-next><Bi t={{ en: 'Next', sw: 'Endelea' }} /> <span aria-hidden="true">→</span></button>
+      </nav>
+    </section>
+
+    <section class="ttl" data-title aria-labelledby="ttl-h">
+      <p class="ttl__sub"><Bi t={ui.sub} /></p>
+      <h1 id="ttl-h" class="ttl__h"><Bi t={ui.title} /><span class="ttl__y">1896</span></h1>
+      <p class="ttl__tag"><Bi t={ui.tagline} /></p>
+      <div class="ttl__lang" role="group" aria-label="Language / Lugha">
+        <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
+      </div>
+      <button type="button" class="btn ttl__go" data-begin><Bi t={{ en: 'Begin', sw: 'Anza' }} /> <span aria-hidden="true">→</span></button>
+      <p class="ttl__hint"><Bi t={{ en: 'Tap or press space to continue. Swipe or press ← to go back.', sw: 'Gusa au bonyeza space kuendelea. Telezesha au bonyeza ← kurudi.' }} /></p>
+      <p class="ttl__warn"><Bi t={{ en: 'This story describes a battle with heavy loss of life, without graphic images.', sw: 'Hadithi hii inaeleza vita vilivyoua watu wengi, bila picha za kutisha.' }} /></p>
+      <p class="ttl__by">African Intelligence: Learn · Native Media</p>
+      <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/battle-of-adwa/go-deeper">Read the full guide instead</a>.</p></noscript>
+    </section>
+
+    <section class="fin" data-end hidden aria-labelledby="fin-h">
+      <p class="ttl__sub">African Intelligence: Learn</p>
+      <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
+      <p class="fin__t"><Bi t={{ en: 'The two armies, key people, a timeline, how historians judge the victory, and questions for the classroom.', sw: 'Majeshi mawili, watu muhimu, matukio kwa mpangilio, jinsi wanahistoria wanavyoupima ushindi, na maswali ya darasani.' }} /></p>
+      <div class="fin__a">
+        <a class="btn" href="/learn/battle-of-adwa/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>
+        <button type="button" class="btn btn--ghost" data-share><Bi t={{ en: 'Share', sw: 'Shiriki' }} /></button>
+      </div>
+      <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
+      <a class="fin__more" href="/learn"><Bi t={{ en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' }} /> →</a>
+      <details class="fin__tx">
+        <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
+        <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
+      </details>
+      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM. Heights exaggerated ×2. Figures, buildings and battle positions are illustrative and not to scale; models made in Blender.</p>
+    </section>
+  </div>
+</StoryLayout>
+
+<script>
+  import '../../../scripts/story';
+  import '../../../scripts/story3d';
+</script>
+
+<style>
+  .sty__ghost { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sty__3d { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+  :global(.is-3d-ready) .sty__3d { opacity: 1; }
+  .sty__3d :global(canvas) { display: block; width: 100%; height: 100%; }
+  .l3s { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .l3 { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.6s; will-change: transform; }
+  :global(.l3.on) { opacity: 1; }
+  .l3__in { display: flex; align-items: center; gap: 0.45rem; transform: translate(-1rem, -50%); white-space: nowrap; }
+  .l3--left .l3__in { flex-direction: row-reverse; transform: translate(calc(-100% + 1rem), -50%); }
+  .l3__i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(7, 9, 10, 0.85); border: 1.6px solid currentColor; flex: none; }
+  .ico3--big .l3__i { width: 2.6rem; height: 2.6rem; }
+  .ico3--big .l3__in { transform: translate(-1.3rem, -50%); }
+  .ico3--big.l3--left .l3__in { transform: translate(calc(-100% + 1.3rem), -50%); }
+  .l3__i svg { width: 62%; height: 62%; fill: currentColor; }
+  .l3__t { font-family: var(--font-display); font-weight: 800; font-size: 0.8rem; color: #f5f5f0; text-shadow: 0 0 3px #07090a, 0 0 6px #07090a, 0 1px 2px #07090a; }
+  .ico3 { color: #f5f5f0; }
+  :global(.sty:has([data-l='alb-broken'].on)) .brig--alb { opacity: 0; }
+  .ico3--et { color: #ed7d3e; } .ico3--it { color: #8fc1e3; } .ico3--neutral { color: #f5f5f0; }
+  .ico--candle, .ico3--neutral .l3__i { color: #e9d9a6; }
+  :global(.l3.moved) .l3__i { box-shadow: 0 0 0 4px rgba(237, 125, 62, 0.25); }
+  .pl3 .l3__in { gap: 0.4rem; transform: translate(-0.3rem, -50%); }
+  .pl3.l3--left .l3__in { transform: translate(calc(-100% + 0.3rem), -50%); }
+  .l3__dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #f5f5f0; border: 1.5px solid #07090a; flex: none; }
+  .pl3 .l3__t { font-weight: 700; font-size: 0.78rem; }
+  .nm3 .l3__in { transform: translate(-50%, -50%); }
+  .nm3 .l3__t { font-weight: 800; letter-spacing: 0.22em; font-size: 0.85rem; color: rgba(245, 245, 240, 0.7); }
+  .nm3--big .l3__t { font-size: 1.15rem; letter-spacing: 0.3em; }
+  .nm3--w .l3__t { font-style: italic; letter-spacing: 0.04em; font-weight: 600; color: #7cb2d8; }
+  .nm3--it .l3__t { color: #8fc1e3; font-size: 0.75rem; }
+  .rt3 { display: none; }
+  .dim3 { position: absolute; inset: 0; background: #07090a; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  :global(.dim3.on) { opacity: 0.45; }
+  .noweb { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); max-width: 26rem; text-align: center; color: #c9c9c2; }
+  .drag3 { position: absolute; right: 1rem; bottom: 1rem; margin: 0; font-size: 0.74rem; color: #9a9a94; pointer-events: none; }
+  @media (pointer: coarse) { .drag3 { display: none; } }
+  .ttl__warn { margin: 0.6rem 0 0; font-size: 0.8rem; color: #9a9a94; }
+  .fin__credit { margin: 1rem 0 0; font-size: 0.72rem; color: #9a9a94; }
+  .rv__list { display: grid; gap: 0.45rem; margin-top: 0.4rem; }
+  .art { appearance: none; cursor: pointer; display: grid; gap: 0.25rem; text-align: left; padding: 0.6rem 0.8rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; font-size: 0.92rem; }
+  .art:hover { border-color: #ed7d3e; }
+  .art b { font-family: var(--font-display); }
+  .art b::after { content: ' ?'; color: #ed7d3e; }
+  .art[aria-pressed='true'] b::after { content: ''; }
+  .art__v { color: #ed7d3e; display: none; }
+  .art[aria-pressed='true'] .art__v { display: block; }
+  .ia__done small { display: block; margin-top: 0.3rem; font-weight: 400; font-size: 0.72rem; color: #9a9a94; }
+  .yr { color: #f5f5f0; margin-left: 0.4rem; }
+  .ia__note { margin: 0.5rem 0 0; font-size: 0.78rem; color: #9a9a94; }
+</style>

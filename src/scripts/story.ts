@@ -304,10 +304,10 @@ if (root) {
   });
 
   // Gather (generic): a slider that moves map markers from data-a to data-b (for example, homes into villages).
-  // Markers with data-ga="<moment name>" belong to that moment only; an empty data-ga belongs to every gather moment.
+  // Markers (inside the SVG map) with data-ga="<moment name>" belong to that moment only; an empty data-ga belongs to every gather moment.
   $$('[data-ia]').forEach((box) => {
     const range = box.querySelector<HTMLInputElement>('[data-gather-range]'); if (!range) return;
-    const name = box.dataset.ia!; const items = $$<SVGGElement>('[data-ga]').filter((el) => !el.dataset.ga || el.dataset.ga === name); const yr = box.querySelector<HTMLElement>('[data-gather-year]'); const gd = box.querySelector<HTMLElement>('[data-gather-done]');
+    const name = box.dataset.ia!; const items = $$<SVGGElement>('svg [data-ga]').filter((el) => !el.dataset.ga || el.dataset.ga === name); const yr = box.querySelector<HTMLElement>('[data-gather-year]'); const gd = box.querySelector<HTMLElement>('[data-gather-done]');
     const set = (v: number) => {
       const t = v / 100;
       items.forEach((el) => {
@@ -356,6 +356,8 @@ if (root) {
     ia(b.interact);
     $<HTMLButtonElement>('[data-back]').disabled = cur === 0;
     if (moveCamera) { zoomTo(viewFor(b.view ?? s.view)); }
+    // Let other modules follow the story (the 3D view in story3d.ts listens for this).
+    root.dispatchEvent(new CustomEvent('story:step', { detail: { index: cur, scene: s, beat: b, on: [...on], moveCamera } }));
   };
   const go = (i: number) => {
     if (i < 0) return;
@@ -372,6 +374,7 @@ if (root) {
   const showEnd = () => {
     end.hidden = false; cap.hidden = true; hud.hidden = true; srcPop.hidden = true;
     zoomTo(viewFor('full'), 2200); Snd.mood(0); Snd.fx('chime');
+    root.dispatchEvent(new CustomEvent('story:end'));
     $<HTMLElement>('#fin-h').setAttribute('tabindex', '-1'); $<HTMLElement>('#fin-h').focus();
   };
   const next = () => { if (!started) return; if (!end.hidden) return; go(cur + 1); };
@@ -401,6 +404,7 @@ if (root) {
   // Tap anywhere on the map to continue (not during the hands-on moments).
   root.addEventListener('click', (e) => {
     const t = e.target as Element;
+    if (root.dataset.dragged) { delete root.dataset.dragged; return; } // a drag that turned the 3D view is not a tap
     if (!started || !end.hidden || t.closest('button, a, input, label, [data-cap], [data-hud], [data-src-pop], [data-title], [data-end], [data-unit208], [data-dragline], [data-cotton]')) return;
     if (!srcPop.hidden) { srcPop.hidden = true; srcBtn.setAttribute('aria-expanded', 'false'); return; }
     const it = steps[cur]?.b.interact; if (it && noTap.has(it)) return;
