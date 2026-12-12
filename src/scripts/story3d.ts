@@ -161,7 +161,7 @@ if (root && host) {
       mat.color.set('#000'); // dark until the image arrives, so the plain ramp never flashes
       new THREE.TextureLoader().load(G.tex, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.color.set('#fff'); mat.needsUpdate = true; });
     }
-    const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = order; mesh.receiveShadow = true; mesh.castShadow = true; scene.add(mesh); meshes.push(mesh);
+    const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = order; mesh.receiveShadow = true; mesh.castShadow = !over.length; scene.add(mesh); meshes.push(mesh); // a coarse, more exaggerated mesh would shade the finer one
     if (over.length) indexes.set(mesh, [geo.index!, new THREE.BufferAttribute(new Uint32Array(holed), 1)]);
   };
   const meshes: THREE.Mesh[] = [];
