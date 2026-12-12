@@ -4,7 +4,7 @@
  * Words: src/data/learn/great-zimbabwe-story.ts (English and Kiswahili; bibliography in great-zimbabwe.ts).
  * 3D terrain: public/learn/great-zimbabwe/region.bin (lon 22..42, lat −27..−7, z7) and site.bin (the ruins, z14), built with
  * scripts/build-terrain.mjs from AWS Terrain Tiles (Mapzen; sources include NASA SRTM).
- * Colour: region.jpg from NASA Blue Marble (scripts/build-satellite.mjs); site.jpg from Sentinel-2 cloudless 2016 by EOX
+ * Colour: region.jpg from NASA Blue Marble (scripts/build-satellite.mjs); near.jpg (both close grids) from Sentinel-2 cloudless 2016 by EOX
  * (scripts/build-s2.mjs; CC BY 4.0, contains modified Copernicus Sentinel data 2016).
  * The site grid has its own height exaggeration (`ex` 1.5) so the stone walls stand on the real hill at true scale.
  * 3D models: public/learn/great-zimbabwe/models/*.glb, made in Blender by scripts/gz-models.py. The Great Enclosure and the
@@ -19,7 +19,7 @@ import { scenes, ui, question, INTRO, GE, HILL } from '../../../data/learn/great
 const terrain = [
   { src: '/learn/great-zimbabwe/region.bin', lon0: 22, lon1: 42, lat0: -27, lat1: -7, nx: 501, ny: 501, tex: '/learn/great-zimbabwe/region.jpg' },
   { src: '/learn/great-zimbabwe/near.bin', lon0: 30.88, lon1: 31.0, lat0: -20.32, lat1: -20.2, nx: 301, ny: 301, tex: '/learn/great-zimbabwe/near.jpg', ex: 1.5 },
-  { src: '/learn/great-zimbabwe/site.bin', lon0: 30.905, lon1: 30.965, lat0: -20.295, lat1: -20.245, nx: 601, ny: 501, tex: '/learn/great-zimbabwe/site.jpg', ex: 1.5 },
+  { src: '/learn/great-zimbabwe/site.bin', lon0: 30.905, lon1: 30.965, lat0: -20.295, lat1: -20.245, nx: 601, ny: 501, tex: '/learn/great-zimbabwe/near.jpg', tlon0: 30.88, tlon1: 31.0, tlat0: -20.32, tlat1: -20.2, ex: 1.5 },
 ];
 type G = [number, number];
 type Side = 'et' | 'it' | 'neutral';
@@ -70,8 +70,8 @@ const labs: Lab[] = [
   { l: 'cattle', at: [30.82, -20.0], t: NONE, side: 'et', model: 'herder', n: 2, spread: 6, scale: 3, cls: 'm3' },
   ...([[29.4, -19.4], [31.9, -18.7], [28.9, -20.5], [32.3, -20.0], [30.1, -18.4], [31.3, -21.0], [29.9, -20.9]] as G[]).map((p, i): Lab => ({ l: 'zimbabwes', at: p, t: i === 0 ? { en: 'Smaller zimbabwes', sw: 'Zimbabwe ndogo' } : NONE, icon: i === 0 ? 'tower' : undefined, side: 'neutral', lp: 'left', model: 'small_zimbabwe', scale: 2.5, cls: i === 0 ? undefined : 'm3' })),
   // the site (models in metres, placed from satellite images)
-  { l: 'hill', at: HILL, t: NONE, side: 'neutral', model: 'hill_complex', scale: M, cls: 'm3' },
-  { l: 'ge', at: GE, t: NONE, side: 'neutral', model: 'great_enclosure', scale: M, cls: 'm3' },
+  { l: 'hill', at: HILL, t: NONE, side: 'neutral', model: 'hill_complex', scale: M, spread: 0, cls: 'm3' },
+  { l: 'ge', at: GE, t: NONE, side: 'neutral', model: 'great_enclosure', scale: M, spread: 0, cls: 'm3' },
   { l: 'valley', at: VALLEY, t: NONE, side: 'neutral', model: 'hut', n: 12, spread: 0.022, scale: M, cls: 'm3' },
   { l: 'houses', at: [30.9318, -20.2712], t: NONE, side: 'neutral', model: 'hut', n: 18, spread: 0.03, scale: M, cls: 'm3' },
   { l: 'houses', at: [30.9385, -20.2688], t: NONE, side: 'neutral', model: 'hut', n: 16, spread: 0.03, scale: M, cls: 'm3' },
@@ -82,7 +82,7 @@ const labs: Lab[] = [
   { l: 'wall-l', at: off(GE, 33, 25), h: 0.014, icon: 'tower', side: 'neutral', t: { en: 'Outer wall: up to 11 m high, no mortar', sw: 'Ukuta wa nje: hadi mita 11, bila chokaa' }, lp: 'left' },
   { l: 'tower-l', at: off(GE, 27, 9), h: 0.011, icon: 'tower', side: 'et', t: { en: 'Conical Tower: 9 m', sw: 'Mnara wa Koni: mita 9' }, lp: 'right' },
   { l: 'east-l', at: off(HILL, 38, 2), h: 0.012, icon: 'bird', side: 'et', big: true, t: { en: 'Eastern Enclosure', sw: 'Ua wa Mashariki' }, lp: 'right' },
-  { l: 'bird', at: off(HILL, 40, -1), t: NONE, side: 'neutral', model: 'bird', scale: 0.012, face: off(HILL, 40, -60), cls: 'm3' },
+  { l: 'bird', at: off(HILL, 40, -1), t: NONE, side: 'neutral', model: 'bird', scale: 0.012, spread: 0, face: off(HILL, 40, -60), cls: 'm3' },
   { l: 'pegado', at: off(HILL, 0, -30), h: 0.03, icon: 'scroll', side: 'neutral', big: true, t: { en: '“Symbaoe … signifies court” · Pegado, 1531', sw: '“Symbaoe … maana yake ni baraza” · Pegado, 1531' }, lp: 'left' },
   // trade
   { l: 'shift', at: GZ, icon: 'gold', side: 'et', big: true, from: MAPUNGUBWE, dur: 3000, t: { en: 'Trade centre moves north, c. 1300', sw: 'Kitovu cha biashara kinahamia kaskazini, takriban 1300' }, lp: 'right' },
@@ -90,7 +90,7 @@ const labs: Lab[] = [
   { l: 'traders', at: GZ, icon: 'ivory', side: 'et', t: { en: 'Ivory', sw: 'Pembe za ndovu' }, ga: 'trade', path: TO_COAST, tt: 0.15, span: 0.8, lp: 'left', model: 'trader_ivory', n: 3, spread: 4, scale: 4 },
   { l: 'traders', at: [32.3, -20.6], t: NONE, side: 'neutral', model: 'canoe', n: 2, spread: 5, scale: 5, face: [32.2, -21.0], cls: 'm3' },
   { l: 'ocean', at: [41.0, -14.6], icon: 'bowl', side: 'it', big: true, from: SOFALA, dur: 3200, t: { en: 'Porcelain, beads and coins', sw: 'Kauri, shanga na sarafu' }, lp: 'right' },
-  { l: 'dhow', at: [40.4, -16.0], t: NONE, side: 'neutral', model: 'dhow', scale: 14, face: KILWA, cls: 'm3' },
+  { l: 'dhow', at: [40.4, -16.0], t: NONE, side: 'neutral', model: 'dhow', scale: 14, spread: 0, face: KILWA, cls: 'm3' },
   // decline
   { l: 'mutota', at: MUTAPA, icon: 'people', side: 'et', big: true, from: GZ, dur: 3600, t: { en: 'North, “in search of salt”: oral tradition', sw: 'Kaskazini, “kutafuta chumvi”: mapokeo simulizi' }, lp: 'right' },
   // today

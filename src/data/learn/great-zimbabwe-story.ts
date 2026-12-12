@@ -17,7 +17,7 @@ export const INTRO: Cam = { at: [32, -16.5], dist: 3600, az: 0, tilt: 55 };
 const PLATEAU: Cam = { at: [30.4, -19.2], dist: 1100, az: 10, tilt: 45 };
 const SITE: Cam = { at: [30.9345, -20.2702], dist: 1.5, az: 340, tilt: 30 };
 const HILLC: Cam = { at: HILL, dist: 0.42, az: 20, tilt: 30 };
-const GEC: Cam = { at: GE, dist: 0.3, az: 160, tilt: 34 };
+const GEC: Cam = { at: GE, dist: 0.5, az: 160, tilt: 36 };
 const TRADE: Cam = { at: [33.2, -19.6], dist: 1000, az: 0, tilt: 46 };
 const OCEAN: Cam = { at: [35.5, -14.5], dist: 2600, az: 350, tilt: 50 };
 const NORTH: Cam = { at: [30.2, -17.6], dist: 1500, az: 0, tilt: 48 };
@@ -110,13 +110,13 @@ export const scenes: Scene[] = [
     on: ['site-names', 'hill', 'ge', 'valley', 'houses'], view: 'full', cam: GEC, mood: 0.2, src: 'Garlake 1973, p. 29; Chirikure & Pikirayi 2008; Beach 1998; Huffman 2014; Collett, Vines & Hughes 1992; Vieri et al. 2023',
     beats: [
       { text: { en: 'In the valley below the hill rose the Great Enclosure. Its outer wall runs about 250 metres and stands up to 11 metres high, built of granite blocks without mortar.', sw: 'Katika bonde chini ya kilima ulisimama Ua Mkuu. Ukuta wake wa nje una urefu wa takriban mita 250 na kimo cha hadi mita 11, umejengwa kwa matofali ya granite bila chokaa.' }, on: ['ge-l', 'wall-l'], fx: 'chime' },
-      { text: { en: 'Inside stands the Conical Tower, 9 metres high. Elsewhere in the city, craftspeople melted gold in clay crucibles and made it into wire and beads.', sw: 'Ndani kuna Mnara wa Koni, wenye kimo cha mita 9. Katika sehemu nyingine za mji, mafundi waliyeyusha dhahabu katika vyungu vya udongo na kuitengeneza kuwa nyaya na shanga.' }, on: ['ge-l', 'tower-l'], cam: { at: [30.9346, -20.2727], dist: 0.14, az: 210, tilt: 22 } },
+      { text: { en: 'Inside stands the Conical Tower, 9 metres high. Elsewhere in the city, craftspeople melted gold in clay crucibles and made it into wire and beads.', sw: 'Ndani kuna Mnara wa Koni, wenye kimo cha mita 9. Katika sehemu nyingine za mji, mafundi waliyeyusha dhahabu katika vyungu vya udongo na kuitengeneza kuwa nyaya na shanga.' }, on: ['ge-l', 'tower-l'], cam: { at: [30.9346, -20.2727], dist: 0.26, az: 210, tilt: 28 } },
       { text: { en: 'Why build three separate groups of walls: on the hill, in the Great Enclosure and in the valley?', sw: 'Kwa nini kujenga makundi matatu tofauti ya kuta: kilimani, katika Ua Mkuu na bondeni?' }, on: ['ge-l', 'hill-l', 'valley-l'], cam: SITE, interact: 'readings' },
     ],
   },
   {
     id: 'birds', name: { en: 'The soapstone birds', sw: 'Ndege wa jiwe la sabuni' }, date: { en: '1200s–1400s', sw: 'miaka ya 1200–1400' }, place: { en: 'The Hill Complex', sw: 'Majengo ya Kilimani' },
-    on: ['site-names', 'hill', 'ge', 'houses'], view: 'full', cam: { at: [30.9351, -20.2672], dist: 0.16, az: 200, tilt: 22 }, mood: 0.3, src: 'Garlake 2002, p. 158; Garlake 1973, pp. 27, 119; Nelson 2019, p. 10',
+    on: ['site-names', 'hill', 'ge', 'houses'], view: 'full', cam: { at: [30.9351, -20.2672], dist: 0.24, az: 200, tilt: 26 }, mood: 0.3, src: 'Garlake 2002, p. 158; Garlake 1973, pp. 27, 119; Nelson 2019, p. 10',
     note: { en: 'Where each bird stood is unknown; the bird on the map is placed for illustration and drawn larger than life.', sw: 'Mahali kila ndege aliposimama hapajulikani; ndege kwenye ramani amewekwa kwa mfano na amechorwa mkubwa kuliko halisi.' },
     beats: [
       { text: { en: 'Eight birds carved from soapstone once stood on stone pillars as tall as a person, probably in the Eastern Enclosure on the hill.', sw: 'Ndege wanane waliochongwa kwa jiwe la sabuni waliwahi kusimama juu ya nguzo za mawe zenye kimo cha mtu, huenda katika Ua wa Mashariki kilimani.' }, on: ['bird', 'east-l'], fx: 'chime' },
