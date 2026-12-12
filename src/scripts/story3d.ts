@@ -15,13 +15,16 @@
  *  - a terrain entry may set its own vertical exaggeration `ex` (e.g. 1 for a close-up of one site, inside a ×6 region):
  *    its heights are measured from the grid's mean height, blend into the coarser terrain at the grid's edges, and the
  *    coarser terrain is cut away underneath it while it is shown.
+ *  - a terrain entry with `style: "drawn"` is painted from its elevation data instead of (or, towards its edges, over) its
+ *    photo: soft height tints between `e0` and `e1` metres, paler rock on steep ground, and contour lines every 5 m
+ *    (stronger every 25 m). The shader draws the lines at screen resolution, so close-ups stay sharp at any distance.
  * Mouse users can drag to turn the view and scroll to zoom. If WebGL is not available, `[data-noweb]` is shown instead.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 type Cam = { at: [number, number]; dist: number; az: number; tilt: number };
-type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; h?: Float32Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number; ex?: number; base?: number };
+type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; h?: Float32Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number; ex?: number; base?: number; style?: 'drawn'; e0?: number; e1?: number };
 
 const root = document.querySelector<HTMLElement>('[data-story]');
 const host = root?.querySelector<HTMLElement>('[data-three]');
@@ -155,8 +158,39 @@ if (root && host) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (G.style === 'drawn') {
+      // real height in metres, and how much of the drawn style to show (fading to the photo over the outer 25% of the grid)
+      const el = new Float32Array(nx * ny), dw = new Float32Array(nx * ny);
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const k = j * nx + i; el[k] = d[k] ? d[k] - 200 : 0;
+        const e = Math.min(i / (nx - 1), 1 - i / (nx - 1), j / (ny - 1), 1 - j / (ny - 1)) / 0.25; const w = Math.max(0, Math.min(1, e));
+        dw[k] = G.tex && order < grids.length - 1 ? w * w * (3 - 2 * w) : 1;
+      }
+      geo.setAttribute('elev', new THREE.BufferAttribute(el, 1)); geo.setAttribute('drawn', new THREE.BufferAttribute(dw, 1));
+    }
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, polygonOffset: order === 0 || over.length > 0, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+    if (G.style === 'drawn') {
+      const e0 = G.e0 ?? 0, e1 = G.e1 ?? 3000;
+      const u = { uLo: { value: new THREE.Color('#7d8456') }, uMid: { value: new THREE.Color('#a99f72') }, uHi: { value: new THREE.Color('#cdbf98') }, uRock: { value: new THREE.Color('#c4bcac') }, uLine: { value: new THREE.Color('#4a3a26') }, uE: { value: new THREE.Vector2(e0, e1) } };
+      mat.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, u);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float elev; attribute float drawn; varying float vElev; varying float vDrawn; varying float vUp;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvElev = elev; vDrawn = drawn; vUp = normalize(normal).y;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uLo, uMid, uHi, uRock, uLine; uniform vec2 uE; varying float vElev; varying float vDrawn; varying float vUp;')
+          .replace('#include <map_fragment>', `#include <map_fragment>
+          {
+            float t = clamp((vElev - uE.x) / (uE.y - uE.x), 0.0, 1.0);
+            vec3 c = mix(mix(uLo, uMid, smoothstep(0.0, 0.55, t)), uHi, smoothstep(0.45, 1.0, t));
+            c = mix(c, uRock, smoothstep(0.93, 0.8, vUp));
+            float f = vElev / 5.0, fw = fwidth(f); float l = 1.0 - smoothstep(0.0, fw * 1.2, abs(fract(f - 0.5) - 0.5));
+            float g = vElev / 25.0, gw = fwidth(g); float l2 = 1.0 - smoothstep(0.0, gw * 2.0, abs(fract(g - 0.5) - 0.5));
+            float a = max(l * 0.28 * (1.0 - smoothstep(0.15, 0.45, fw)), l2 * 0.5 * (1.0 - smoothstep(0.2, 0.6, gw)));
+            c = mix(c, uLine, a);
+            diffuseColor.rgb = mix(diffuseColor.rgb, c, vDrawn);
+          }`);
+      };
+    }
     if (G.tex) {
       mat.color.set('#000'); // dark until the image arrives, so the plain ramp never flashes
       new THREE.TextureLoader().load(G.tex, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); mat.map = t; mat.color.set('#fff'); mat.needsUpdate = true; });
