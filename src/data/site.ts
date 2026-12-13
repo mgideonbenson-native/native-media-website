@@ -155,6 +155,8 @@ export const allPaths: { href: string; label: string }[] = [
   { label: 'Mansa Musa: go deeper', href: '/learn/mansa-musa/go-deeper' },
   { label: 'Great Zimbabwe: an interactive 3D story', href: '/learn/great-zimbabwe' },
   { label: 'Great Zimbabwe: go deeper', href: '/learn/great-zimbabwe/go-deeper' },
+  { label: 'Ghana: the road to independence, an interactive 3D story', href: '/learn/ghana-independence' },
+  { label: 'Ghana: the road to independence, go deeper', href: '/learn/ghana-independence/go-deeper' },
 ].filter((p, i, a) => p.href !== '/' && a.findIndex((q) => q.href === p.href) === i);
 
 /** Inquiry categories used by the contact forms. */
@@ -189,7 +191,7 @@ export const builtPaths = new Set<string>([
   // Creative Data
   '/creative-data', '/creative-data/reports-snapshot', '/creative-data/follow-the-mineral', '/creative-data/eu-tanzania-roadshow', '/creative-data/hortilogistica-africa-2026', '/research-and-publications/tanzania-economic-update-2026',
   // African Intelligence: Learn
-  '/learn', '/learn/kagera-war', '/learn/kagera-war/go-deeper', '/learn/maji-maji-war', '/learn/maji-maji-war/go-deeper', '/learn/arusha-declaration', '/learn/arusha-declaration/go-deeper', '/learn/union-of-tanganyika-and-zanzibar', '/learn/union-of-tanganyika-and-zanzibar/go-deeper', '/learn/dar-es-salaam-capital-of-liberation', '/learn/dar-es-salaam-capital-of-liberation/go-deeper', '/learn/battle-of-adwa', '/learn/battle-of-adwa/go-deeper', '/learn/mansa-musa', '/learn/mansa-musa/go-deeper', '/learn/great-zimbabwe', '/learn/great-zimbabwe/go-deeper',
+  '/learn', '/learn/kagera-war', '/learn/kagera-war/go-deeper', '/learn/maji-maji-war', '/learn/maji-maji-war/go-deeper', '/learn/arusha-declaration', '/learn/arusha-declaration/go-deeper', '/learn/union-of-tanganyika-and-zanzibar', '/learn/union-of-tanganyika-and-zanzibar/go-deeper', '/learn/dar-es-salaam-capital-of-liberation', '/learn/dar-es-salaam-capital-of-liberation/go-deeper', '/learn/battle-of-adwa', '/learn/battle-of-adwa/go-deeper', '/learn/mansa-musa', '/learn/mansa-musa/go-deeper', '/learn/great-zimbabwe', '/learn/great-zimbabwe/go-deeper', '/learn/ghana-independence', '/learn/ghana-independence/go-deeper',
   // Training & Mentorship
   '/training-and-mentorship', '/training-and-mentorship/native-talks', '/training-and-mentorship/thought-leadership',
   // Site pages

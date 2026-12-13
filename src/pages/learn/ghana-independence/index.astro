@@ -1,0 +1,309 @@
+---
+/**
+ * African Intelligence: Learn — Ghana: the road to independence: an interactive 3D story (full screen, tap to advance).
+ * Words: src/data/learn/ghana-story.ts (English and Kiswahili; bibliography in ghana.ts).
+ * 3D terrain: public/learn/ghana/africa.bin (lon −20..52, lat −36..38, z5), region.bin (lon −6..4, lat 3..13, z8) and
+ * accra.bin (lon −0.30..−0.10, lat 5.48..5.62, z13; the sea masked from the shore), built with scripts/build-terrain.mjs from
+ * AWS Terrain Tiles (Mapzen; sources include NASA SRTM).
+ * Colour: africa.jpg, region.jpg and accra.jpg from Sentinel-2 cloudless 2016 by EOX (scripts/build-s2.mjs; CC BY 4.0,
+ * contains modified Copernicus Sentinel data 2016). Accra is flat, so its grid has its own exaggeration (`ex` 3) and is
+ * drawn with contour lines every 2 m on land.
+ * 3D models: public/learn/ghana/models/*.glb, made in Blender by scripts/ghana-models.py. Christiansborg Castle, James Fort and
+ * the Old Polo Ground are at their real places (from satellite images); the models are simplified and drawn larger than life.
+ * The march route, the crossroads, crowds, ballot boxes and cocoa are illustrative.
+ * Ghana's border is Natural Earth (simplified): today's border, which includes former British Togoland.
+ * Go deeper guide: /learn/ghana-independence/go-deeper.
+ */
+import StoryLayout from '../../../layouts/StoryLayout.astro';
+import Bi from '../../../components/Bi.astro';
+import { scenes, ui, question, INTRO, CASTLE, FORT, POLO, CROSS } from '../../../data/learn/ghana-story';
+
+const terrain = [
+  { src: '/learn/ghana/africa.bin', lon0: -20, lon1: 52, lat0: -36, lat1: 38, nx: 577, ny: 593, tex: '/learn/ghana/africa.jpg', far: 150 },
+  { src: '/learn/ghana/region.bin', lon0: -6, lon1: 4, lat0: 3, lat1: 13, nx: 501, ny: 501, tex: '/learn/ghana/region.jpg', near: 150 },
+  { src: '/learn/ghana/accra.bin', lon0: -0.3, lon1: -0.1, lat0: 5.48, lat1: 5.62, nx: 401, ny: 281, tex: '/learn/ghana/accra.jpg', ex: 3, style: 'drawn', e0: 0, e1: 70, ci: 2 },
+];
+type G = [number, number];
+type Side = 'et' | 'it' | 'neutral';
+type Icon = 'cocoa' | 'people' | 'flag' | 'ballot' | 'star' | 'fort' | 'scroll' | 'cock' | 'fire' | 'mic';
+type Model = 'castle' | 'fort' | 'platform' | 'flag_ghana' | 'flag_uk' | 'person' | 'person_w' | 'veteran' | 'police' | 'leader' | 'cocoa' | 'cocoa_sacks' | 'ballot';
+type Lab = { l: string; at: G; h?: number; icon?: Icon; side?: Side; t: { en: string; sw: string }; lp?: 'left' | 'right'; from?: G; dur?: number; delay?: number; big?: boolean;
+  cls?: string; model?: Model; n?: number; face?: G; off?: string; spread?: number; scale?: number };
+const NONE = { en: '', sw: '' };
+const M = 1 / 320; // metre models; the engine's model unit is 0.32 km
+// metres east / north of a point → [lon, lat]
+const off = (p: G, e: number, n: number): G => [p[0] + e / (111320 * Math.cos((p[1] * Math.PI) / 180)), p[1] + n / 110570];
+
+const ACCRA: G = [-0.2, 5.556];
+const KUMASI: G = [-1.62, 6.69];
+const SALTPOND: G = [-1.06, 5.21];
+const TAMALE: G = [-0.84, 9.4];
+const CAPE: G = [-1.25, 5.105];
+// Ghana's border today (Natural Earth, simplified)
+const BORDER: G[] = [[-0.17, 11.13], [0.02, 11.06], [-0.04, 10.84], [-0.1, 10.68], [-0.01, 10.6], [0.18, 10.39], [0.31, 10.3], [0.38, 10.03], [0.32, 9.74], [0.37, 9.58], [0.22, 9.53], [0.31, 9.44], [0.53, 9.4], [0.5, 9.2], [0.44, 9.0], [0.47, 8.79], [0.5, 8.56], [0.69, 8.35], [0.59, 8.16], [0.59, 7.96], [0.57, 7.65], [0.5, 7.5], [0.64, 7.3], [0.52, 6.98], [0.64, 6.7], [0.77, 6.42], [1.03, 6.22], [1.19, 6.1], [1.01, 5.89], [0.29, 5.77], [0.08, 5.68], [-0.09, 5.58], [-0.51, 5.37], [-0.98, 5.2], [-1.37, 5.07], [-1.71, 4.94], [-2.1, 4.75], [-2.53, 4.95], [-3.09, 5.11], [-2.78, 5.2], [-2.79, 5.61], [-3.03, 5.7], [-3.17, 6.25], [-3.23, 6.75], [-2.99, 7.26], [-2.84, 7.82], [-2.6, 8.07], [-2.62, 8.79], [-2.76, 9.04], [-2.69, 9.49], [-2.8, 9.72], [-2.76, 10.23], [-2.91, 10.7], [-2.82, 10.95], [-2.44, 10.99], [-1.42, 11.02], [-0.92, 11.0], [-0.5, 11.0], [-0.17, 11.13]];
+// the ex-servicemen's march (illustrative): from central Accra east towards the castle, stopped at the crossroads
+const MARCH: G[] = [[-0.2005, 5.5555], [-0.196, 5.5568], [-0.191, 5.5578], [-0.1865, 5.5583], CROSS];
+const ON_TO_CASTLE: G[] = [CROSS, [-0.1832, 5.5525], CASTLE];
+
+const labs: Lab[] = [
+  // places (region)
+  { l: 'pl-accra', at: ACCRA, t: { en: 'Accra', sw: 'Accra' }, cls: 'pl3 pl3--gap' },
+  { l: 'pl-kumasi', at: KUMASI, t: { en: 'Kumasi', sw: 'Kumasi' }, cls: 'pl3', lp: 'left' },
+  { l: 'pl-saltpond', at: SALTPOND, t: { en: 'Saltpond', sw: 'Saltpond' }, cls: 'pl3', lp: 'left' },
+  { l: 'names', at: [-1.6, 3.9], t: { en: 'Gulf of Guinea', sw: 'Ghuba ya Guinea' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [-1.4, 8.3], t: { en: 'GOLD COAST', sw: 'GOLD COAST' }, cls: 'nm3 nm3--big nm3--or' },
+  { l: 'names', at: [-1.7, 7.25], t: { en: 'ASHANTI', sw: 'ASHANTI' }, cls: 'nm3' },
+  { l: 'names', at: [-1.0, 10.3], t: { en: 'NORTHERN TERRITORIES', sw: 'MAENEO YA KASKAZINI' }, cls: 'nm3' },
+  { l: 'border', at: [-3.6, 9.3], t: { en: 'Ghana’s border today', sw: 'Mpaka wa Ghana wa leo' }, cls: 'nm3 nm3--s' },
+  // cocoa (illustrative)
+  ...([[-1.9, 6.5], [-1.3, 6.4], [-2.3, 6.1], [-0.9, 6.2], [-1.7, 5.9]] as G[]).map((p, i): Lab => ({ l: 'cocoa', at: p, t: i === 0 ? { en: 'Cocoa: over half the world’s crop', sw: 'Kakao: zaidi ya nusu ya mazao ya dunia' } : NONE, icon: i === 0 ? 'cocoa' : undefined, side: 'neutral', lp: 'left', model: 'cocoa', n: 4, spread: 3, scale: 1, cls: i === 0 ? undefined : 'm3' })),
+  { l: 'cocoa', at: CAPE, t: NONE, side: 'neutral', model: 'cocoa_sacks', n: 3, spread: 3, scale: 1.2, cls: 'm3' },
+  { l: 'nk-saltpond', at: SALTPOND, icon: 'people', side: 'et', big: true, t: { en: 'Nkrumah starts work for the UGCC, Dec 1947', sw: 'Nkrumah aanza kazi UGCC, Des 1947' }, lp: 'right' },
+  // Accra
+  { l: 'acc-names', at: [-0.215, 5.51], t: { en: 'Gulf of Guinea', sw: 'Ghuba ya Guinea' }, cls: 'nm3 nm3--w' },
+  { l: 'acc-names', at: [-0.212, 5.545], t: { en: 'JAMESTOWN', sw: 'JAMESTOWN' }, cls: 'nm3 nm3--s' },
+  { l: 'acc-names', at: [-0.176, 5.556], t: { en: 'OSU', sw: 'OSU' }, cls: 'nm3 nm3--s' },
+  { l: 'castle', at: CASTLE, t: NONE, side: 'neutral', model: 'castle', scale: 4 * M, spread: 0, face: off(CASTLE, 0, 200), cls: 'm3' },
+  { l: 'fort', at: FORT, t: NONE, side: 'neutral', model: 'fort', scale: 3 * M, spread: 0, face: off(FORT, 0, 200), cls: 'm3' },
+  { l: 'castle-l', at: off(CASTLE, 0, 40), h: 0.06, icon: 'fort', side: 'it', big: true, t: { en: 'Christiansborg Castle: the governor', sw: 'Ngome ya Christiansborg: gavana' }, lp: 'right' },
+  { l: 'fort-l', at: off(FORT, 0, 30), h: 0.05, icon: 'fort', side: 'it', big: true, t: { en: 'James Fort prison', sw: 'Gereza la Boma la James' }, lp: 'left' },
+  { l: 'polo-l', at: off(POLO, 0, 40), h: 0.04, icon: 'people', side: 'et', big: true, t: { en: 'Old Polo Ground', sw: 'Uwanja wa Polo wa Zamani' }, lp: 'left' },
+  // 28 February 1948
+  { l: 'march', at: off(CROSS, -90, 0), t: NONE, side: 'et', model: 'veteran', n: 24, spread: 0.022, scale: 12 * M, face: CASTLE, cls: 'm3' },
+  { l: 'march-l', at: off(CROSS, -260, 40), h: 0.04, icon: 'people', side: 'et', big: true, from: MARCH[0], dur: 3200, t: { en: 'Ex-servicemen with a petition', sw: 'Wanajeshi wastaafu na ombi lao' }, lp: 'left' },
+  { l: 'police', at: off(CROSS, 40, -40), t: NONE, side: 'it', model: 'police', n: 8, spread: 0.02, scale: 12 * M, face: off(CROSS, -60, 0), cls: 'm3' },
+  { l: 'police-l', at: off(CROSS, 200, -60), h: 0.03, icon: 'fort', side: 'it', t: { en: 'Police under Supt. Imray', sw: 'Polisi chini ya Imray' }, lp: 'right' },
+  { l: 'three', at: off(CROSS, -40, 160), h: 0.06, icon: 'fire', side: 'et', big: true, t: { en: 'Adjetey · Odartey Lamptey · Attipoe', sw: 'Adjetey · Odartey Lamptey · Attipoe' }, lp: 'right' },
+  // riots and the Big Six (region)
+  { l: 'riot', at: ACCRA, icon: 'fire', side: 'et', big: true, t: { en: 'Riots spread, state of emergency', sw: 'Ghasia zaenea, hali ya hatari' }, lp: 'right' },
+  { l: 'big6', at: [-1.9, 8.7], icon: 'people', side: 'it', big: true, from: ACCRA, dur: 3200, t: { en: 'The Big Six detained', sw: 'Sita Wakuu wazuiliwa' }, lp: 'right' },
+  // the CPP
+  { l: 'crowd', at: off(POLO, -20, 5), t: NONE, side: 'et', model: 'person', n: 40, spread: 0.02, scale: 12 * M, face: off(POLO, 30, 40), cls: 'm3' },
+  { l: 'crowd', at: off(POLO, 25, -15), t: NONE, side: 'et', model: 'person_w', n: 30, spread: 0.02, scale: 12 * M, face: off(POLO, 30, 40), cls: 'm3' },
+  { l: 'platform', at: off(POLO, 30, 45), t: NONE, side: 'neutral', model: 'platform', scale: 10 * M, spread: 0, face: POLO, cls: 'm3' },
+  { l: 'cockerel', at: off(POLO, 60, 70), h: 0.03, icon: 'cock', side: 'et', big: true, t: { en: 'The CPP: red cockerel, “Self-Government Now”', sw: 'CPP: jogoo jekundu, “Kujitawala Sasa”' }, lp: 'right' },
+  // prison to power
+  { l: 'ballots', at: off(FORT, 350, 420), t: NONE, side: 'neutral', model: 'ballot', n: 5, spread: 0.05, scale: 14 * M, cls: 'm3' },
+  { l: 'ballots', at: off(FORT, 420, 520), icon: 'ballot', side: 'et', t: { en: 'Standing for Accra, from a cell', sw: 'Agombea Accra, akiwa gerezani' }, lp: 'right' },
+  { l: 'walk', at: off(CASTLE, -30, 60), h: 0.03, icon: 'people', side: 'et', big: true, from: FORT, dur: 3600, t: { en: '12–13 Feb 1951: from prison to government', sw: '12–13 Feb 1951: kutoka gerezani hadi serikalini' }, lp: 'left' },
+  // one country or many?
+  ...([ACCRA, KUMASI, CAPE, TAMALE, [-2.3, 7.4], [0.2, 6.6]] as G[]).map((p): Lab => ({ l: 'ballots-n', at: p, t: NONE, side: 'neutral', model: 'ballot', n: 3, spread: 3, scale: 1.5, cls: 'm3' })),
+  { l: 'nlm', at: KUMASI, icon: 'flag', side: 'it', big: true, t: { en: 'NLM: a federation', sw: 'NLM: shirikisho' }, lp: 'left' },
+  { l: 'nlm', at: [-0.6, 6.0], icon: 'flag', side: 'et', big: true, t: { en: 'CPP: one state', sw: 'CPP: nchi moja' }, lp: 'right' },
+  { l: 'togo', at: [0.25, 8.2], icon: 'ballot', side: 'et', big: true, t: { en: 'British Togoland votes to join, May 1956', sw: 'Togoland ya Uingereza yapiga kura kujiunga, Mei 1956' }, lp: 'right' },
+  // midnight
+  { l: 'flag-uk', at: off(POLO, 45, 35), t: NONE, side: 'neutral', model: 'flag_uk', scale: 14 * M, spread: 0, face: POLO, off: 'flag-gh', cls: 'm3' },
+  { l: 'flag-uk', at: off(POLO, 45, 35), h: 0.04, icon: 'flag', side: 'it', t: { en: 'The Union Jack comes down', sw: 'Bendera ya Uingereza yashushwa' }, lp: 'right', off: 'flag-gh' },
+  { l: 'flag-gh', at: off(POLO, 45, 35), t: NONE, side: 'neutral', model: 'flag_ghana', scale: 14 * M, spread: 0, face: POLO, cls: 'm3' },
+  { l: 'flag-gh', at: off(POLO, 45, 35), h: 0.05, icon: 'star', side: 'et', big: true, t: { en: '“Ghana will be free forever”', sw: '“Ghana itakuwa huru milele”' }, lp: 'right' },
+  { l: 'leader', at: off(POLO, 30, 45), t: NONE, side: 'et', model: 'leader', scale: 12 * M, spread: 0, face: POLO, cls: 'm3' },
+  // the world
+  { l: 'world', at: ACCRA, icon: 'star', side: 'et', big: true, t: { en: 'Ghana · 6 March 1957', sw: 'Ghana · 6 Machi 1957' }, lp: 'right' },
+];
+const routes = [
+  { l: 'border', color: 'rgba(245,245,240,0.75)', pts: BORDER },
+  { l: 'march', color: '#ed7d3e', pts: MARCH },
+  { l: 'march', color: 'rgba(245,245,240,0.5)', pts: ON_TO_CASTLE },
+  { l: 'walk', color: '#ed7d3e', pts: [FORT, off(FORT, 300, 250), off(CASTLE, -300, 90), CASTLE] },
+  { l: 'big6', color: '#8fc1e3', pts: [ACCRA, KUMASI, [-1.9, 8.7] as G] },
+];
+const sceneJson = JSON.stringify(scenes);
+const geo = (p: G, h = 0) => `${p[0]} ${p[1]} ${h}`;
+const ll = (p?: G) => (p ? `${p[0]} ${p[1]}` : undefined);
+---
+<StoryLayout title="Ghana: the road to independence, an interactive 3D story | African Intelligence: Learn | Native Media"
+  description="An eight-minute interactive 3D story of how the Gold Coast became Ghana, 1946–1957: the 1948 shooting on the road to Christiansborg Castle, the CPP, Nkrumah’s road from prison to power, and the midnight of independence. In English and Kiswahili."
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: 'Ghana: the road to independence, an interactive 3D story', learningResourceType: 'Interactive story', educationalLevel: ['Secondary school', 'University'], inLanguage: ['en', 'sw'], timeRequired: 'PT8M', provider: { '@type': 'Organization', name: 'Native Media' } }}>
+  <div class="sty sty--3d" data-story data-lang="en" data-scenes={sceneJson} data-places="{}" data-w="100" data-h="100" data-lon0="0" data-lat1="0">
+    <svg class="sty__ghost" data-map viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div class="sty__3d" data-three data-terrain={JSON.stringify(terrain)} data-exag="6" data-lonc="-1" data-latc="7.5" data-intro={JSON.stringify(INTRO)} data-models="/learn/ghana/models/" data-grow-max="10" data-model-dist="1300" data-detail-dist="60" aria-hidden="true"></div>
+    <svg class="sprite" aria-hidden="true" width="0" height="0">
+      <symbol id="i-cocoa" viewBox="0 0 32 32"><path d="M16 3c6 3 9 8 9 13s-3 10-9 13c-6-3-9-8-9-13s3-10 9-13z"></path><path d="M16 5v22" stroke="#07090a" stroke-width="1.6"></path></symbol>
+      <symbol id="i-people" viewBox="0 0 32 32"><circle cx="10" cy="7" r="3.4"></circle><circle cx="22" cy="7" r="3.4"></circle><path d="M5 30l1-13a4 4 0 0 1 8 0l1 13zM17 30l1-13a4 4 0 0 1 8 0l1 13z"></path></symbol>
+      <symbol id="i-flag" viewBox="0 0 32 32"><path d="M5 2h2v28H5z"></path><path d="M8 4h20v14H8z"></path></symbol>
+      <symbol id="i-ballot" viewBox="0 0 32 32"><path d="M4 14h24v15H4z"></path><path d="M12 15h8" stroke="#07090a" stroke-width="2"></path><path d="M11 3h10v10H11z"></path></symbol>
+      <symbol id="i-star" viewBox="0 0 32 32"><path d="M16 2l4.1 9.3 10.1.9-7.7 6.7 2.3 9.9L16 23.6l-8.8 5.2 2.3-9.9-7.7-6.7 10.1-.9z"></path></symbol>
+      <symbol id="i-fort" viewBox="0 0 32 32"><path d="M3 30V12h5v4h4v-4h8v4h4v-4h5v18z"></path><path d="M13 30v-7h6v7z" fill="#07090a"></path></symbol>
+      <symbol id="i-scroll" viewBox="0 0 32 32"><path d="M8 4h17a3 3 0 0 1 3 3v2h-4v18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2h4V7a3 3 0 0 1 1-3z"></path></symbol>
+      <symbol id="i-cock" viewBox="0 0 32 32"><path d="M12 3l2 3 2-3 1 4 2-2v5c3 1 5 4 5 8l5-4-1 8c-1 5-5 8-10 8h-4l1 3H9l1-4c-3-2-4-5-4-8l-3-1 3-2c0-5 3-8 6-9z"></path></symbol>
+      <symbol id="i-fire" viewBox="0 0 32 32"><path d="M16 2c1 6 8 9 8 17a8 8 0 0 1-16 0c0-4 2-6 4-8 0 3 1 5 3 5-1-5 0-10 1-14z"></path></symbol>
+      <symbol id="i-mic" viewBox="0 0 32 32"><path d="M12 3h8v14h-8z"></path><path d="M8 14c0 5 4 8 8 8s8-3 8-8M16 22v7M11 29h10" stroke="currentColor" stroke-width="2" fill="none"></path></symbol>
+    </svg>
+    <div class="l3s" aria-hidden="true">
+      {labs.map((b) => (
+        <div class:list={['l3', b.cls ?? 'ico3', b.side && `ico3--${b.side}`, { 'ico3--big': b.big, 'l3--left': b.lp === 'left' }]}
+          data-l={b.l} data-geo={geo(b.at, b.h ?? 0)} data-from3={ll(b.from)} data-dur={b.dur} data-delay={b.delay}
+          data-model={b.model} data-n={b.n} data-side={b.model ? b.side ?? 'neutral' : undefined} data-face={ll(b.face)} data-off={b.off} data-spread={b.spread} data-scale={b.scale}>
+          <div class="l3__in">
+            {b.icon ? <span class="l3__i"><svg viewBox="0 0 32 32"><use href={`#i-${b.icon}`}></use></svg></span> : b.cls?.startsWith('pl3') ? <span class="l3__dot"></span> : null}
+            {(b.t.en || b.t.sw) && <span class="l3__t"><Bi t={b.t} /></span>}
+          </div>
+        </div>
+      ))}
+      {routes.map((r) => <i class="rt3" data-route data-l={r.l} data-color={r.color} data-pts={r.pts.map((p) => `${p[0]} ${p[1]}`).join(',')}></i>)}
+    </div>
+    <div class="dim3" data-l="dim3" aria-hidden="true"></div>
+    <p class="noweb" data-noweb hidden><Bi t={{ en: 'Your browser cannot show the 3D map. The story still works: read on.', sw: 'Kivinjari chako hakiwezi kuonyesha ramani ya 3D. Hadithi bado inafanya kazi: endelea kusoma.' }} /></p>
+    <p class="drag3" aria-hidden="true"><Bi t={ui.drag} /></p>
+    <div class="sty__vig" aria-hidden="true"></div>
+
+    <header class="hud" data-hud hidden>
+      <div class="hud__when"><p class="hud__date" data-date></p><p class="hud__place" data-place></p></div>
+      <div class="hud__ctl">
+        <span class="hud__ch" data-chapter aria-hidden="true"></span>
+        <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
+        <button type="button" class="ic" data-mute aria-pressed="false"><span class="sr-only"><Bi t={{ en: 'Sound', sw: 'Sauti' }} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></button>
+        <a class="ic" href="/learn" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+      </div>
+      <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
+    </header>
+    <div class="srcpop" id="src-pop" data-src-pop hidden><p class="srcpop__k"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></p><p data-src></p><p class="srcpop__n" data-note></p><p class="srcpop__n"><Bi t={ui.quoteNote} /></p><p class="srcpop__n" data-sw-note><Bi t={{ en: '', sw: 'Tafsiri ya Kiswahili bado inakaguliwa.' }} /></p><a href="/learn/ghana-independence/go-deeper#sources"><Bi t={{ en: 'All sources', sw: 'Vyanzo vyote' }} /> →</a></div>
+
+    <section class="cap" data-cap hidden aria-label="Story">
+      <p class="cap__ch" data-cap-ch></p>
+      <p class="cap__t" data-text aria-live="polite"></p>
+
+      <div class="ia rv" data-ia="grievances" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.grievancesQ} /></p>
+        <div class="rv__list">
+          {ui.grievances.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><span class="stamp"><Bi t={{ en: 'Recorded', sw: 'Kumbukumbu' }} /></span> <Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.grievancesDone} /> <small>Rooney 1988, pp. 38–39; McLaughlin & Owusu-Ansah 1994; Kwame Nkrumah (Wikipedia)</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="votes" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.votesQ} /></p>
+        <div class="rv__list">
+          {ui.votes.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><span class="stamp"><Bi t={{ en: 'Election result', sw: 'Matokeo ya uchaguzi' }} /></span> <Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.votesDone} /> <small>Birmingham 1998, pp. 34–35, 58; Bourret 1960, pp. 183–186; McLaughlin & Owusu-Ansah 1994</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="federal" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.federalQ} /></p>
+        <div class="rv__list">
+          {ui.federal.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><span class="stamp"><Bi t={{ en: 'Their view', sw: 'Mtazamo wao' }} /></span> <Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.federalDone} /> <small>Bourret 1960, pp. 187–191; Kwame Nkrumah (Wikipedia)</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="flag" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.flagQ} /></p>
+        <div class="rv__list rv__list--flag">
+          {ui.flag.map((a, i) => <button type="button" class:list={['art', `art--f${i}`]} data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v"><Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.flagDone} /> <small>Fuller 2014, pp. 29–33</small></p>
+      </div>
+
+      <div class="ia" data-ia="question" hidden>
+        <div class="qopts" role="group">
+          {question.options.map((o, i) => <button type="button" class="qopt" data-opt={i} aria-pressed="false"><Bi t={o} /><small>{o.src}</small></button>)}
+        </div>
+        <p class="qans" data-qans hidden aria-live="polite"><Bi t={question.answer} /></p>
+      </div>
+
+      <nav class="cap__nav" aria-label="Story navigation">
+        <button type="button" class="nav nav--back" data-back><span aria-hidden="true">←</span><span class="sr-only"><Bi t={{ en: 'Back', sw: 'Rudi' }} /></span></button>
+        <span class="cap__pos" data-pos aria-hidden="true"></span>
+        <button type="button" class="nav nav--next" data-next><Bi t={{ en: 'Next', sw: 'Endelea' }} /> <span aria-hidden="true">→</span></button>
+      </nav>
+    </section>
+
+    <section class="ttl" data-title aria-labelledby="ttl-h">
+      <p class="ttl__sub"><Bi t={ui.sub} /></p>
+      <h1 id="ttl-h" class="ttl__h"><Bi t={ui.title} /></h1>
+      <p class="ttl__tag"><Bi t={ui.tagline} /></p>
+      <div class="ttl__lang" role="group" aria-label="Language / Lugha">
+        <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
+      </div>
+      <button type="button" class="btn ttl__go" data-begin><Bi t={{ en: 'Begin', sw: 'Anza' }} /> <span aria-hidden="true">→</span></button>
+      <p class="ttl__hint"><Bi t={{ en: 'Tap or press space to continue. Swipe or press ← to go back.', sw: 'Gusa au bonyeza space kuendelea. Telezesha au bonyeza ← kurudi.' }} /></p>
+      <p class="ttl__warn"><Bi t={{ en: 'This story mentions people being shot, rioting and imprisonment.', sw: 'Hadithi hii inataja watu kupigwa risasi, ghasia na kufungwa gerezani.' }} /></p>
+      <p class="ttl__by">African Intelligence: Learn · Native Media</p>
+      <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/ghana-independence/go-deeper">Read the full guide instead</a>.</p></noscript>
+    </section>
+
+    <section class="fin" data-end hidden aria-labelledby="fin-h">
+      <p class="ttl__sub">African Intelligence: Learn</p>
+      <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
+      <p class="fin__t"><Bi t={{ en: 'Key people, a timeline, how solid each claim is, the arguments over what kind of country Ghana should be, and questions to explore.', sw: 'Watu muhimu, matukio kwa mpangilio, uthabiti wa kila dai, mijadala kuhusu Ghana iwe nchi ya aina gani, na maswali ya kutafakari.' }} /></p>
+      <div class="fin__a">
+        <a class="btn" href="/learn/ghana-independence/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>
+        <button type="button" class="btn btn--ghost" data-share><Bi t={{ en: 'Share', sw: 'Shiriki' }} /></button>
+      </div>
+      <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
+      <a class="fin__more" href="/learn"><Bi t={{ en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' }} /> →</a>
+      <details class="fin__tx">
+        <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
+        <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
+      </details>
+      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM. Heights exaggerated ×6 across the region and ×3 in Accra, which is almost flat. Colour: Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016); the images show today’s land, including Lake Volta, which was made in 1965, and today’s Accra. On land in Accra the ground is drawn from the elevation data (contour lines every 2 m). Ghana’s border is today’s, from Natural Earth. Christiansborg Castle, James Fort and the Old Polo Ground are at their real places; the models are simplified and drawn larger than life. The march route, the crossroads, people, ballot boxes and cocoa are illustrative and not to scale. Models made in Blender.</p>
+    </section>
+  </div>
+</StoryLayout>
+
+<script>
+  import '../../../scripts/story';
+  import '../../../scripts/story3d';
+</script>
+
+<style>
+  .sty__ghost { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sty__3d { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+  :global(.is-3d-ready) .sty__3d { opacity: 1; }
+  .sty__3d :global(canvas) { display: block; width: 100%; height: 100%; }
+  .l3s { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .l3 { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.6s; will-change: transform; }
+  :global(.l3.on) { opacity: 1; }
+  .l3__in { display: flex; align-items: center; gap: 0.45rem; transform: translate(-1rem, -50%); white-space: nowrap; }
+  .l3--left .l3__in { flex-direction: row-reverse; transform: translate(calc(-100% + 1rem), -50%); }
+  .l3__i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(7, 9, 10, 0.85); border: 1.6px solid currentColor; flex: none; }
+  .ico3--big .l3__i { width: 2.6rem; height: 2.6rem; }
+  .ico3--big .l3__in { transform: translate(-1.3rem, -50%); }
+  .ico3--big.l3--left .l3__in { transform: translate(calc(-100% + 1.3rem), -50%); }
+  .l3__i svg { width: 62%; height: 62%; fill: currentColor; }
+  .l3__t { font-family: var(--font-display); font-weight: 800; font-size: 0.8rem; color: #f5f5f0; text-shadow: 0 0 3px #07090a, 0 0 6px #07090a, 0 1px 2px #07090a; }
+  .ico3 { color: #f5f5f0; }
+  .ico3--et { color: #ed7d3e; } .ico3--it { color: #8fc1e3; } .ico3--neutral .l3__i { color: #e9d9a6; }
+  :global(.l3.moved) .l3__i { box-shadow: 0 0 0 4px rgba(237, 125, 62, 0.25); }
+  .pl3 .l3__in { gap: 0.4rem; transform: translate(-0.3rem, -50%); }
+  .pl3.l3--left .l3__in { transform: translate(calc(-100% + 0.3rem), -50%); }
+  .pl3--gap .l3__in { gap: 2.1rem; }
+  .l3__dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #f5f5f0; border: 1.5px solid #07090a; flex: none; }
+  .pl3 .l3__t { font-weight: 700; font-size: 0.78rem; }
+  .nm3 .l3__in { transform: translate(-50%, -50%); }
+  .nm3 .l3__t { font-weight: 800; letter-spacing: 0.22em; font-size: 0.85rem; color: rgba(245, 245, 240, 0.7); }
+  .nm3--big .l3__t { font-size: 1.15rem; letter-spacing: 0.3em; }
+  .nm3--w .l3__t { font-style: italic; letter-spacing: 0.04em; font-weight: 600; color: #7cb2d8; }
+  .nm3--or .l3__t { color: rgba(237, 125, 62, 0.9); }
+  .rt3 { display: none; }
+  .dim3 { position: absolute; inset: 0; background: #07090a; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  :global(.dim3.on) { opacity: 0.45; }
+  .noweb { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); max-width: 26rem; text-align: center; color: #c9c9c2; }
+  .drag3 { position: absolute; right: 1rem; bottom: 1rem; margin: 0; font-size: 0.74rem; color: #9a9a94; pointer-events: none; }
+  @media (pointer: coarse) { .drag3 { display: none; } }
+  .ttl__warn { margin: 0.6rem 0 0; font-size: 0.8rem; color: #9a9a94; }
+  .fin__credit { margin: 1rem 0 0; font-size: 0.72rem; color: #9a9a94; }
+  .rv__list { display: grid; gap: 0.45rem; margin-top: 0.4rem; }
+  .art { appearance: none; cursor: pointer; display: grid; gap: 0.25rem; text-align: left; padding: 0.6rem 0.8rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; font-size: 0.92rem; }
+  .art:hover { border-color: #ed7d3e; }
+  .art b { font-family: var(--font-display); }
+  .art b::after { content: ' ?'; color: #ed7d3e; }
+  .art[aria-pressed='true'] b::after { content: ''; }
+  .art__v { color: #ed7d3e; display: none; }
+  .art[aria-pressed='true'] .art__v { display: block; }
+  .stamp { display: inline-block; padding: 0.05rem 0.35rem; border: 1px solid currentColor; font-family: var(--font-mono, monospace); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; vertical-align: 0.1em; }
+  .stamp--grey { color: #9a9a94; }
+  .stamp--myth { color: #9a9a94; }
+  .ia__done small, .ia__note small { display: block; margin-top: 0.3rem; font-weight: 400; font-size: 0.72rem; color: #9a9a94; }
+  .yr { color: #f5f5f0; margin-left: 0.4rem; }
+  .ia__note { margin: 0.5rem 0 0; font-size: 0.78rem; color: #9a9a94; }
+  .nm3--s .l3__t { font-size: 0.7rem; letter-spacing: 0.16em; }
+  .rv__list--flag { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+  .art--f0 { border-left: 4px solid #ce1126; } .art--f1 { border-left: 4px solid #fcd116; } .art--f2 { border-left: 4px solid #006b3f; } .art--f3 { border-left: 4px solid #f5f5f0; }
+  .art--f3 b::before { content: '★ '; color: #07090a; text-shadow: 0 0 2px #f5f5f0; }
+</style>

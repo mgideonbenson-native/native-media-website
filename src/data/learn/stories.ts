@@ -2,7 +2,7 @@
  * The stories in African Intelligence: Learn, as shown on the Africa map at /learn.
  * `status: 'live'` stories link to their pages; `soon` stories are being made and show as "Coming soon";
  * `idea` stories are shown as possibilities only (no promises).
- * `pinAt` [lon, lat] moves only the map pin, when the real place would sit on top of another story's pin.
+ * `pinAt` [lon, lat] moves only the map pin, when the real place would sit on top of another story's pin or label.
  * lat/lon place the pin; `area` is a rough circle (degrees) marking where the story happens.
  * `iso` is the country (ISO 3166 alpha-3). Stories in Tanzania (TZA) are grouped on the Africa map; tapping the group zooms in.
  */
@@ -74,9 +74,11 @@ export const stories: Story[] = [
   },
   // coming soon
   {
-    slug: 'ghana-independence', status: 'soon', title: 'Ghana’s independence', titleSw: 'Uhuru wa Ghana', years: '1948–1957', place: 'Accra, Ghana',
-    lat: 5.55, lon: -0.2, iso: 'GHA', country: 'Ghana', tags: ['3D'],
-    summary: 'How the Gold Coast became Ghana on 6 March 1957, led by Kwame Nkrumah, and why its freedom echoed across Africa. In 3D.',
+    slug: 'ghana-independence', status: 'live', title: 'Ghana: the road to independence', titleSw: 'Ghana: njia ya uhuru', years: '1946–1957', place: 'Accra, Ghana',
+    lat: 5.55, lon: -0.2, iso: 'GHA', country: 'Ghana', minutes: 8, tags: ['3D'],
+    summary: 'Veterans shot on the road to the castle, a party for the masses, and a midnight that changed Africa. Fly over the real Accra in 3D.',
+    does: ['See why veterans, farmers and townspeople were angry in 1948', 'Follow Nkrumah from James Fort prison to government', 'Read the meaning of Ghana’s flag at midnight'],
+    href: '/learn/ghana-independence', deeper: '/learn/ghana-independence/go-deeper',
   },
   {
     slug: 'kenya-mau-mau', status: 'soon', title: 'Mau Mau and Kenya’s independence', titleSw: 'Mau Mau na uhuru wa Kenya', years: '1952–1963', place: 'Central Kenya',
@@ -95,7 +97,7 @@ export const stories: Story[] = [
   },
   {
     slug: 'kingdom-of-benin', status: 'soon', title: 'The Kingdom of Benin', titleSw: 'Ufalme wa Benin', years: 'to 1897', place: 'Benin City, Nigeria',
-    lat: 6.34, lon: 5.63, iso: 'NGA', country: 'Nigeria',
+    lat: 6.34, lon: 5.63, pinAt: [6.2, 9.0], iso: 'NGA', country: 'Nigeria',
     summary: 'Benin City and its great earth walls, its brass plaques, and the British attack of 1897 that carried them away.',
   },
 ];

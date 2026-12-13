@@ -20,13 +20,15 @@
  *    every `ci` metres (default 5; stronger every 5 × `ci`). Unless it sits inside another drawn grid, it fades back to the
  *    photo or plain colour over its outer quarter, so it meets the coarser terrain without a seam; like an `ex` grid, the
  *    coarser terrain is cut away beneath it. The shader draws the lines at screen resolution, so close-ups stay sharp at any distance.
+ *  - grids after the first show only while the camera is closer than `data-detail-dist` (km), or the grid's own `near`; a grid's
+ *    `far` hides it while the camera is closer than that (for a coarse base grid that a finer one replaces up close).
  * Mouse users can drag to turn the view and scroll to zoom. If WebGL is not available, `[data-noweb]` is shown instead.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 type Cam = { at: [number, number]; dist: number; az: number; tilt: number };
-type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; h?: Float32Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number; ex?: number; base?: number; style?: 'drawn'; e0?: number; e1?: number; ci?: number };
+type Grid = { src: string; lon0: number; lon1: number; lat0: number; lat1: number; nx: number; ny: number; data?: Uint16Array; h?: Float32Array; tex?: string; tlon0?: number; tlon1?: number; tlat0?: number; tlat1?: number; ex?: number; base?: number; style?: 'drawn'; e0?: number; e1?: number; ci?: number; near?: number; far?: number };
 
 const root = document.querySelector<HTMLElement>('[data-story]');
 const host = root?.querySelector<HTMLElement>('[data-three]');
@@ -168,7 +170,8 @@ if (root && host) {
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i; el[k] = d[k] ? d[k] - 200 : 0;
         const e = Math.min(i / (nx - 1), 1 - i / (nx - 1), j / (ny - 1), 1 - j / (ny - 1)) / 0.25; const w = Math.max(0, Math.min(1, e));
-        dw[k] = inDrawn ? 1 : w * w * (3 - 2 * w);
+        // the sea (0 in the data) keeps the photo
+        dw[k] = !d[k] ? 0 : inDrawn ? 1 : w * w * (3 - 2 * w);
       }
       // smooth the heights used for drawing (the data are whole metres, which would make flat ground speckle with contours)
       const tmp = new Float32Array(nx * ny); const passes = Math.max(2, Math.round(30 / ((G.lon1 - G.lon0) / (nx - 1) * 111000)) + 1);
@@ -208,9 +211,11 @@ if (root && host) {
     }
     const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = order; mesh.receiveShadow = true; mesh.castShadow = !over.length; scene.add(mesh); meshes.push(mesh); // a coarse, more exaggerated mesh would shade the finer one
     if (over.length) indexes.set(mesh, [geo.index!, new THREE.BufferAttribute(new Uint32Array(holed), 1)]);
+    overOf.set(mesh, over.map((F) => grids.indexOf(F)));
   };
   const meshes: THREE.Mesh[] = [];
   const indexes = new Map<THREE.Mesh, [THREE.BufferAttribute, THREE.BufferAttribute]>(); // full and holed index of a coarse mesh
+  const overOf = new Map<THREE.Mesh, number[]>(); // which finer grids cut a hole in a mesh
 
   // ---------- labels, routes, movers ----------
   type L = { el: HTMLElement; lon: number; lat: number; h: number; from?: [number, number]; home: [number, number]; t0: number; was: boolean };
@@ -395,9 +400,10 @@ if (root && host) {
     // haze and drawing distance follow the camera, so very wide maps stay clear
     { const d = viewDist(); const fog = scene.fog as THREE.Fog; fog.near = Math.max(260, d * 0.9); fog.far = Math.max(1400, d * 3.2); const nearP = Math.min(0.5, Math.max(0.004, d * 0.02)); if (camera.far < d * 5 || Math.abs(camera.near - nearP) > nearP * 0.2) { camera.far = Math.max(camera.far, d * 5); camera.near = nearP; camera.updateProjectionMatrix(); } }
     // the detailed battlefield model only up close (from far away it would show as a patch)
-    const near = viewDist() < Number(host.dataset.detailDist || 260);
-    for (let i = 1; i < meshes.length; i++) meshes[i].visible = near;
-    indexes.forEach(([full, holed], m) => { const want = near ? holed : full; if (m.geometry.index !== want) m.geometry.setIndex(want); });
+    // a grid may set its own `near` (show only closer than this, km) and `far` (hide closer than this: a coarse grid that would poke through)
+    { const vd = viewDist(); const detail = Number(host.dataset.detailDist || 260);
+      meshes.forEach((m, i) => { const G = grids[i]; m.visible = (i === 0 || vd < (G.near ?? detail)) && !(G.far !== undefined && vd < G.far); });
+      indexes.forEach(([full, holed], m) => { const want = (overOf.get(m) ?? []).some((j) => meshes[j]?.visible) ? holed : full; if (m.geometry.index !== want) m.geometry.setIndex(want); }); }
     const W = host.clientWidth, H = host.clientHeight;
     for (const l of labels) {
       const on = l.el.classList.contains('on');
