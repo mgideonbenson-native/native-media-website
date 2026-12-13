@@ -48,14 +48,14 @@ const labels = [
   description="Interactive stories from Tanzanian and African history, for anyone who wants to learn more. Choose a story on the map of Africa: the Kagera War, the Maji Maji War, the Arusha Declaration, the Union, Dar es Salaam as capital of African liberation, the Battle of Adwa in 3D and more. In English and Kiswahili.">
   <section class="lx theme-dark" aria-labelledby="lx-h">
     <div class="wrap lx__in">
-      <div class="lx__head">
-        <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/what-we-do">What We Do</a></li><li><span aria-current="page">African Intelligence: Learn</span></li></ol></nav>
-        <p class="eyebrow">What we do · African Intelligence</p>
-        <h1 id="lx-h">African Intelligence: Learn</h1>
-        <p class="lede">Short interactive stories from Tanzanian and African history, in English and Kiswahili. Choose a story on the map of Africa; tap Tanzania to see its stories.</p>
-      </div>
-
+      <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/what-we-do">What We Do</a></li><li><span aria-current="page">African Intelligence: Learn</span></li></ol></nav>
       <div class="lx__grid" data-lx>
+        <div class="lx__head">
+          <p class="eyebrow">What we do · African Intelligence</p>
+          <h1 id="lx-h">African Intelligence: Learn</h1>
+          <p class="lede">Short interactive stories from Tanzanian and African history, in English and Kiswahili. Choose a story on the map of Africa; tap Tanzania to see its stories.</p>
+        </div>
+
         <div class="lx__map" data-zoom="af" data-view-af={VIEW_AF.join(' ')} data-view-tz={VIEW_TZ.join(' ')} data-w={W} data-h={H}>
           <svg viewBox={VIEW_AF.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden="true" class="tzmap" data-afmap>
             <rect x="-2000" y="-2000" width={W + 4000} height={H + 4000} class="tz-bg"></rect>
@@ -71,7 +71,7 @@ const labels = [
             <span class="pin__l">Tanzania<small>{tz.length} stories · tap to zoom in</small></span>
           </button>
           {stories.map((s, i) => (
-            <button type="button" class:list={['pin', `pin--${s.status}`, { 'pin--tz': s.iso === 'TZA', 'pin--left': s.iso === 'TZA' ? px(s.lon) - VIEW_TZ[0] > VIEW_TZ[2] * 0.6 : px(at(s).lon) / W > 0.62 }]} style={`left:${pct(px(at(s).lon), W)};top:${pct(py(at(s).lat), H)}`} data-x={px(at(s).lon)} data-y={py(at(s).lat)} data-pin-s={s.slug} data-iso={s.iso} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="lx-panel">
+            <button type="button" class:list={['pin', `pin--${s.status}`, { 'pin--tz': s.iso === 'TZA', 'pin--left': s.iso === 'TZA' ? px(s.lon) - VIEW_TZ[0] > VIEW_TZ[2] * 0.6 : px(at(s).lon) / W > 0.62 }]} style={`left:${pct(px(at(s).lon), W)};top:${pct(py(at(s).lat), H)}`} data-x={px(at(s).lon)} data-y={py(at(s).lat)} data-pin-s={s.slug} data-iso={s.iso} data-t={s.title} data-k={s.status === 'live' ? `${s.place} · ${s.years}` : s.status === 'soon' ? `Coming soon · ${s.place}` : `Idea · ${s.place}`} data-href={s.status === 'live' ? s.href : ''} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="lx-panel">
               <span class="pin__dot" aria-hidden="true"></span>
               <span class="pin__l">{s.title}<small>{s.status === 'live' ? `${s.iso === 'TZA' ? '' : `${s.country} · `}${s.years}` : s.status === 'soon' ? 'Coming soon' : 'Idea'}</small></span>
             </button>
@@ -116,6 +116,11 @@ const labels = [
           <p class="lx__hint">Tap a pin on the map to see each story. Tap the Tanzania group to zoom in.</p>
         </div>
       </div>
+      <div class="lx-sheet" data-sheet hidden>
+        <div class="lx-sheet__b"><p class="lx-sheet__k" data-sheet-k></p><p class="lx-sheet__t" data-sheet-t></p></div>
+        <a class="btn lx-sheet__go" data-sheet-go href="#lx-panel">Start <span aria-hidden="true">→</span></a>
+        <button type="button" class="lx-sheet__x" data-sheet-x aria-label="Close">×</button>
+      </div>
     </div>
   </section>
 
@@ -124,11 +129,11 @@ const labels = [
       <div class="section-head"><p class="eyebrow">All stories</p><h2 id="all-t">Ready to explore.</h2></div>
       <ul class="all">
         {live.map((s, i) => (
-          <li><a class="all__a" href={s.href}>
+          <li class="all__c"><a class="all__a" href={s.href}>
             <span class="all__n">{String(i + 1).padStart(2, '0')}</span>
             <span class="all__b"><b>{s.title}, {s.years}</b><span>{s.summary}</span></span>
             <span class="all__go" aria-hidden="true">→</span>
-          </a><a class="all__d" href={s.deeper}>Go deeper: sources and questions</a></li>
+          </a><a class="all__d" href={s.deeper}>Go deeper: sources and questions <span aria-hidden="true">→</span></a></li>
         ))}
       </ul>
     </div>
@@ -195,12 +200,27 @@ const labels = [
       areas.forEach((a) => a.classList.toggle('on', a.dataset.area === slug));
       if (focusCard) root.querySelector<HTMLElement>(`[data-card="${slug}"] .btn, [data-card="${slug}"] a`)?.focus({ preventScroll: true });
     };
+    // on phones the story card sits below the map, so a tap also slides up a short panel with the title and Start
+    const sheet = document.querySelector<HTMLElement>('[data-sheet]')!;
+    const phone = matchMedia('(max-width: 40rem)');
+    const sheetFor = (p: HTMLElement) => {
+      if (!phone.matches) return;
+      sheet.querySelector('[data-sheet-k]')!.textContent = p.dataset.k ?? '';
+      sheet.querySelector('[data-sheet-t]')!.textContent = p.dataset.t ?? '';
+      const go = sheet.querySelector<HTMLAnchorElement>('[data-sheet-go]')!;
+      go.href = p.dataset.href || '#lx-panel'; go.firstChild!.textContent = p.dataset.href ? 'Start ' : 'More ';
+      sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('on'));
+    };
+    const closeSheet = () => { sheet.classList.remove('on'); setTimeout(() => { if (!sheet.classList.contains('on')) sheet.hidden = true; }, 250); };
+    sheet.querySelector('[data-sheet-x]')!.addEventListener('click', closeSheet);
+    sheet.querySelector('[data-sheet-go]')!.addEventListener('click', (e) => { if ((e.currentTarget as HTMLAnchorElement).getAttribute('href') === '#lx-panel') closeSheet(); });
+    new IntersectionObserver(([en]) => { if (!en.isIntersecting) closeSheet(); }).observe(mapBox);
     pins.forEach((p) => {
-      p.addEventListener('click', () => select(p.dataset.pinS!));
+      p.addEventListener('click', () => { select(p.dataset.pinS!); sheetFor(p); });
       p.addEventListener('mouseenter', () => { if (matchMedia('(hover: hover)').matches) select(p.dataset.pinS!); });
     });
     cluster.addEventListener('click', () => { zoomTo('tz'); const first = pins.find((p) => p.dataset.iso === 'TZA'); if (first) { select(first.dataset.pinS!); setTimeout(() => first.focus({ preventScroll: true }), reduce ? 0 : 760); } });
-    backBtn.addEventListener('click', () => { zoomTo('af'); cluster.focus({ preventScroll: true }); });
+    backBtn.addEventListener('click', () => { closeSheet(); zoomTo('af'); cluster.focus({ preventScroll: true }); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && zoom === 'tz') { zoomTo('af'); cluster.focus({ preventScroll: true }); } });
     new ResizeObserver(place).observe(svg);
     root.classList.add('is-ready');
@@ -219,6 +239,8 @@ const labels = [
   .crumbs li + li::before { content: '/'; margin-right: 0.4rem; opacity: 0.6; }
   .crumbs a { text-decoration: none; } .crumbs a:hover { color: var(--brand); } .crumbs [aria-current] { color: var(--paper); }
   .lx__grid { display: grid; gap: 1.5rem; align-items: start; }
+  /* desktop: the heading sits beside the map, so the whole map is on the first screen */
+  @media (min-width: 60rem) { .lx__grid { grid-template-areas: 'map head' 'map panel'; grid-template-rows: auto 1fr; } .lx__head { grid-area: head; } .lx__map { grid-area: map; } .lx__panel { grid-area: panel; } .lx__head h1 { font-size: clamp(2.1rem, 3.2vw, 3rem); } .lx__head .lede { font-size: 1.05rem; } .lx { padding-top: calc(var(--header-h) + 1.5rem); } }
   @media (min-width: 60rem) { .lx__grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 2.5rem; } .lx__panel { position: sticky; top: calc(var(--header-h) + 1rem); } }
 
   .lx__map { position: relative; overflow-x: clip; }
@@ -265,6 +287,8 @@ const labels = [
   .pin--idea .pin__l small { color: var(--gray); }
   .pin:hover .pin__l, .pin:focus-visible .pin__l, .pin[aria-pressed='true'] .pin__l { opacity: 1; }
   .pin[aria-pressed='true'] .pin__l { border-color: var(--brand); }
+  .pin--live { z-index: 1; } /* a live story's pin wins a tap over a coming-soon pin beside it */
+  @media (pointer: coarse) { .pin--soon, .pin--idea { min-width: 1.6rem; min-height: 1.6rem; z-index: 3; } } /* small, so they sit on top without covering a live pin's centre */
   .pin[aria-pressed='true'], .pin:hover, .pin:focus-visible { z-index: 2; } /* its label above neighbouring pins */
   .pin:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 50%; }
   @media (max-width: 40rem) { .pin__l { font-size: 0.72rem; padding: 0.25rem 0.4rem; } .pin--live:not([aria-pressed='true']) .pin__l small { display: none; } .pin--cluster .pin__l { left: auto; right: calc(50% + 1.2rem); text-align: right; } .lx__back { font-size: 0.78rem; padding: 0.4rem 0.7rem; } }
@@ -298,13 +322,21 @@ const labels = [
 
   .list-sec { border-bottom: 1px solid var(--line-dark); }
   .all { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
-  .all li { display: grid; gap: 0.4rem; }
-  .all__a { display: grid; grid-template-columns: auto 1fr auto; gap: 1.2rem; align-items: center; padding: 1.2rem 1.4rem; border: 1px solid var(--line-dark); background: var(--charcoal); text-decoration: none; color: var(--paper); transition: border-color 0.2s; }
-  .all__a:hover, .all__a:focus-visible { border-color: var(--brand); }
+  .all__c { display: grid; border: 1px solid var(--line-dark); background: var(--charcoal); transition: border-color 0.2s; }
+  .all__c:hover, .all__c:focus-within { border-color: var(--brand); }
+  .all__a { display: grid; grid-template-columns: auto 1fr auto; gap: 1.2rem; align-items: center; padding: 1.2rem 1.4rem 0.6rem; text-decoration: none; color: var(--paper); }
   .all__n { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; color: var(--brand); }
   .all__b { display: grid; gap: 0.2rem; } .all__b b { font-family: var(--font-display); font-size: 1.2rem; } .all__b span { color: var(--gray); }
   .all__go { color: var(--brand); font-size: 1.4rem; }
-  .all__d { font-size: 0.88rem; color: var(--brand); justify-self: start; padding: 0.4rem 0; }
+  .all__d { font-size: 0.88rem; color: var(--brand); justify-self: start; margin: 0 1.4rem 1rem 4.7rem; padding: 0.3rem 0; text-decoration: none; border-bottom: 1px solid currentColor; }
+  @media (max-width: 40rem) { .all__d { margin-left: 1.4rem; } }
+  .lx-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 95; display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: center; padding: 0.8rem max(1rem, env(safe-area-inset-right)) max(0.8rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); background: #0d0f10; border-top: 2px solid var(--brand); box-shadow: 0 -12px 30px -10px rgba(0, 0, 0, 0.7); transform: translateY(105%); transition: transform 0.25s var(--ease); }
+  .lx-sheet.on { transform: none; }
+  .lx-sheet__b { min-width: 0; } .lx-sheet__k { margin: 0; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lx-sheet__t { margin: 0.1rem 0 0; font-family: var(--font-display); font-weight: 800; font-size: 1.02rem; line-height: 1.15; color: var(--paper); }
+  .lx-sheet__go { white-space: nowrap; } .lx-sheet__x { appearance: none; border: 0; background: transparent; color: var(--gray); font-size: 1.6rem; min-width: 2.75rem; min-height: 2.75rem; cursor: pointer; }
+  @media (min-width: 40.01rem) { .lx-sheet { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .lx-sheet { transition: none; } }
   .pr { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
   .pr li { display: grid; gap: 0.5rem; align-content: start; padding-top: 1rem; border-top: 2px solid var(--brand); }
   .pr__n { font-family: var(--font-display); font-weight: 800; color: var(--brand-ink); }

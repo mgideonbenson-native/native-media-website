@@ -92,7 +92,7 @@ export const stories: Story[] = [
   },
   {
     slug: 'aksum', status: 'soon', title: 'The Kingdom of Aksum', titleSw: 'Ufalme wa Aksum', years: 'c. 100–940', place: 'Aksum, Ethiopia',
-    lat: 14.13, lon: 38.72, pinAt: [36.4, 12.4], iso: 'ETH', country: 'Ethiopia',
+    lat: 14.13, lon: 38.72, pinAt: [35.9, 10.4], iso: 'ETH', country: 'Ethiopia',
     summary: 'A trading kingdom of northern Ethiopia: its giant stone stelae, its own coins and its trade across the Red Sea.',
   },
   {
