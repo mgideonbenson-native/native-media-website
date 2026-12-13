@@ -1,13 +1,15 @@
 /**
  * The stories in African Intelligence: Learn, as shown on the Africa map at /learn.
- * `status: 'live'` stories link to their pages; `idea` stories are shown as possibilities only (no promises).
+ * `status: 'live'` stories link to their pages; `soon` stories are being made and show as "Coming soon";
+ * `idea` stories are shown as possibilities only (no promises).
+ * `pinAt` [lon, lat] moves only the map pin, when the real place would sit on top of another story's pin.
  * lat/lon place the pin; `area` is a rough circle (degrees) marking where the story happens.
  * `iso` is the country (ISO 3166 alpha-3). Stories in Tanzania (TZA) are grouped on the Africa map; tapping the group zooms in.
  */
 export type Story = {
-  slug: string; status: 'live' | 'idea';
+  slug: string; status: 'live' | 'soon' | 'idea';
   title: string; titleSw: string; years: string; place: string;
-  lat: number; lon: number; area?: number;
+  lat: number; lon: number; area?: number; pinAt?: [number, number];
   summary: string; minutes?: number; does?: string[]; href?: string; deeper?: string;
   iso: string; country: string; tags?: string[];
 };
@@ -69,5 +71,31 @@ export const stories: Story[] = [
     summary: 'Gold, salt, a pilgrimage across the Sahara and a city of scholars. Follow Mansa Musa’s caravan from Mali to Cairo and Mecca in 3D.',
     does: ['Move the salt and gold caravans', 'Test the chroniclers’ claims about Musa’s gold', 'Cross the Sahara with the caravan in 3D'],
     href: '/learn/mansa-musa', deeper: '/learn/mansa-musa/go-deeper',
+  },
+  // coming soon
+  {
+    slug: 'ghana-independence', status: 'soon', title: 'Ghana’s independence', titleSw: 'Uhuru wa Ghana', years: '1948–1957', place: 'Accra, Ghana',
+    lat: 5.55, lon: -0.2, iso: 'GHA', country: 'Ghana', tags: ['3D'],
+    summary: 'How the Gold Coast became Ghana on 6 March 1957, led by Kwame Nkrumah, and why its freedom echoed across Africa. In 3D.',
+  },
+  {
+    slug: 'kenya-mau-mau', status: 'soon', title: 'Mau Mau and Kenya’s independence', titleSw: 'Mau Mau na uhuru wa Kenya', years: '1952–1963', place: 'Central Kenya',
+    lat: -0.42, lon: 36.95, iso: 'KEN', country: 'Kenya',
+    summary: 'The Mau Mau war against British rule, the long state of emergency, and the road to Kenya’s independence in 1963.',
+  },
+  {
+    slug: 'end-of-apartheid', status: 'soon', title: 'The end of apartheid', titleSw: 'Mwisho wa ubaguzi wa rangi', years: '1990–1994', place: 'South Africa',
+    lat: -26.2, lon: 28.05, iso: 'ZAF', country: 'South Africa',
+    summary: 'From Nelson Mandela’s release in 1990 to South Africa’s first election open to all its people in 1994.',
+  },
+  {
+    slug: 'aksum', status: 'soon', title: 'The Kingdom of Aksum', titleSw: 'Ufalme wa Aksum', years: 'c. 100–940', place: 'Aksum, Ethiopia',
+    lat: 14.13, lon: 38.72, pinAt: [36.4, 12.4], iso: 'ETH', country: 'Ethiopia',
+    summary: 'A trading kingdom of northern Ethiopia: its giant stone stelae, its own coins and its trade across the Red Sea.',
+  },
+  {
+    slug: 'kingdom-of-benin', status: 'soon', title: 'The Kingdom of Benin', titleSw: 'Ufalme wa Benin', years: 'to 1897', place: 'Benin City, Nigeria',
+    lat: 6.34, lon: 5.63, iso: 'NGA', country: 'Nigeria',
+    summary: 'Benin City and its great earth walls, its brass plaques, and the British attack of 1897 that carried them away.',
   },
 ];

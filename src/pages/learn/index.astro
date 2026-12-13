@@ -14,6 +14,7 @@ const py = (lat: number) => (B.lat1 - lat) * 100;
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
 const live = stories.filter((s) => s.status === 'live');
 const ideas = stories.filter((s) => s.status === 'idea');
+const soon = stories.filter((s) => s.status === 'soon');
 const principles = [
   { n: '01', t: 'Every point is sourced', x: 'Each fact names the published history it comes from, so you can follow it to the original.' },
   { n: '02', t: 'Disagreements are shown', x: 'Where historians or witnesses disagree, we mark it and show both sides instead of picking one.' },
@@ -22,7 +23,8 @@ const principles = [
 ];
 const beyond: string[] = [];
 const tz = stories.filter((s) => s.iso === 'TZA');
-const liveIso = new Set(live.map((s) => s.iso)); const ideaIso = new Set(ideas.map((s) => s.iso));
+const liveIso = new Set(live.map((s) => s.iso)); const ideaIso = new Set(ideas.map((s) => s.iso)); const soonIso = new Set(soon.map((s) => s.iso));
+const at = (s: (typeof stories)[number]) => ({ lon: s.pinAt?.[0] ?? s.lon, lat: s.pinAt?.[1] ?? s.lat });
 // the two views, as SVG viewBoxes in map units (100 per degree)
 const VIEW_AF = [0, 0, W, H];
 const VIEW_TZ = [px(28.8), py(-0.6), 1240, 1160];
@@ -57,7 +59,7 @@ const labels = [
         <div class="lx__map" data-zoom="af" data-view-af={VIEW_AF.join(' ')} data-view-tz={VIEW_TZ.join(' ')} data-w={W} data-h={H}>
           <svg viewBox={VIEW_AF.join(' ')} preserveAspectRatio="xMidYMid meet" aria-hidden="true" class="tzmap" data-afmap>
             <rect x="-2000" y="-2000" width={W + 4000} height={H + 4000} class="tz-bg"></rect>
-            {map.countries.map((c) => <path d={c.d} class:list={['tz-c', { 'tz-c--tz': c.id === 'TZA', 'tz-c--live': liveIso.has(c.id) && c.id !== 'TZA', 'tz-c--idea': ideaIso.has(c.id) && !liveIso.has(c.id) }]} vector-effect="non-scaling-stroke"></path>)}
+            {map.countries.map((c) => <path d={c.d} class:list={['tz-c', { 'tz-c--tz': c.id === 'TZA', 'tz-c--live': liveIso.has(c.id) && c.id !== 'TZA', 'tz-c--soon': soonIso.has(c.id) && !liveIso.has(c.id), 'tz-c--idea': ideaIso.has(c.id) && !liveIso.has(c.id) && !soonIso.has(c.id) }]} vector-effect="non-scaling-stroke"></path>)}
             {map.lakes.map((l) => <path d={l.d} class="tz-l" vector-effect="non-scaling-stroke"></path>)}
             {map.rivers.map((r) => <path d={r.d} class="tz-r" vector-effect="non-scaling-stroke"></path>)}
             {live.filter((s) => s.iso === 'TZA').map((s) => <circle cx={px(s.lon)} cy={py(s.lat)} r={(s.area ?? 1) * 100} class="tz-area" data-area={s.slug} vector-effect="non-scaling-stroke"></circle>)}
@@ -69,13 +71,13 @@ const labels = [
             <span class="pin__l">Tanzania<small>{tz.length} stories · tap to zoom in</small></span>
           </button>
           {stories.map((s, i) => (
-            <button type="button" class:list={['pin', `pin--${s.status}`, { 'pin--tz': s.iso === 'TZA', 'pin--left': s.iso === 'TZA' ? px(s.lon) - VIEW_TZ[0] > VIEW_TZ[2] * 0.6 : px(s.lon) / W > 0.62 }]} style={`left:${pct(px(s.lon), W)};top:${pct(py(s.lat), H)}`} data-x={px(s.lon)} data-y={py(s.lat)} data-pin-s={s.slug} data-iso={s.iso} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="lx-panel">
+            <button type="button" class:list={['pin', `pin--${s.status}`, { 'pin--tz': s.iso === 'TZA', 'pin--left': s.iso === 'TZA' ? px(s.lon) - VIEW_TZ[0] > VIEW_TZ[2] * 0.6 : px(at(s).lon) / W > 0.62 }]} style={`left:${pct(px(at(s).lon), W)};top:${pct(py(at(s).lat), H)}`} data-x={px(at(s).lon)} data-y={py(at(s).lat)} data-pin-s={s.slug} data-iso={s.iso} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls="lx-panel">
               <span class="pin__dot" aria-hidden="true"></span>
-              <span class="pin__l">{s.title}<small>{s.status === 'live' ? `${s.iso === 'TZA' ? '' : `${s.country} · `}${s.years}` : 'Idea'}</small></span>
+              <span class="pin__l">{s.title}<small>{s.status === 'live' ? `${s.iso === 'TZA' ? '' : `${s.country} · `}${s.years}` : s.status === 'soon' ? 'Coming soon' : 'Idea'}</small></span>
             </button>
           ))}
           <button type="button" class="lx__back" data-back-af hidden>← All of Africa</button>
-          <p class="lx__key"><span><i class="k k--live"></i> Story ready to explore</span><span><i class="k k--cl">{tz.length}</i> Group of stories: tap to zoom in</span>{ideas.length > 0 && <span><i class="k k--idea"></i> Idea we are exploring</span>}</p>
+          <p class="lx__key"><span><i class="k k--live"></i> Story ready to explore</span><span><i class="k k--cl">{tz.length}</i> Group of stories: tap to zoom in</span>{soon.length > 0 && <span><i class="k k--soon"></i> Coming soon</span>}{ideas.length > 0 && <span><i class="k k--idea"></i> Idea we are exploring</span>}</p>
         </div>
 
         <div class="lx__panel" id="lx-panel" aria-live="polite">
@@ -92,6 +94,14 @@ const labels = [
                     <a class="btn" href={s.href}>Start the story <span aria-hidden="true">→</span></a>
                     <a class="btn btn--ghost" href={s.deeper}>Go deeper</a>
                   </div>
+                </>
+              ) : s.status === 'soon' ? (
+                <>
+                  <p class="card__k"><span class="soon">Coming soon</span> {s.place} · {s.years}</p>
+                  <h2 class="card__t">{s.title}<span lang="sw">{s.titleSw}</span></h2>
+                  <p class="card__s">{s.summary}</p>
+                  {s.tags && <ul class="card__tags">{s.tags.map((t) => <li class="tag3">{t}</li>)}</ul>}
+                  <p class="card__idea">We are making this story now. What would you like it to cover? <a href="/contact/general-inquiries">Tell us</a>.</p>
                 </>
               ) : (
                 <>
@@ -135,10 +145,10 @@ const labels = [
   <section class="section theme-dark" aria-labelledby="n-t">
     <div class="wrap next">
       <div>
-        <p class="eyebrow">What could come next</p>
-        <h2 id="n-t">Stories we are exploring.</h2>
-        <p class="lede">These are ideas, not promises. Tell us which you would use, or which story you would like to see.</p>
-        <ul class="ideas">{[...ideas.map((s) => `${s.title}, ${s.years}`), ...beyond].map((i) => <li>{i}</li>)}</ul>
+        <p class="eyebrow">Coming next</p>
+        <h2 id="n-t">Stories on the way.</h2>
+        <p class="lede">We are making these stories now. Tell us which you want first, or which story you would like to see after them.</p>
+        <ul class="ideas">{[...soon.map((s) => `${s.title}, ${s.years}`), ...ideas.map((s) => `${s.title}, ${s.years} (idea)`), ...beyond].map((i) => <li>{i}</li>)}</ul>
       </div>
       <div class="next__cta">
         <h3>Readers and historians</h3>
@@ -216,6 +226,7 @@ const labels = [
   .tz-bg { fill: #0b1a26; }
   .tz-c { fill: #17181a; stroke: #3a3a36; stroke-width: 0.8px; stroke-linejoin: round; }
   .tz-c--tz, .tz-c--live { fill: #2a2420; stroke: #ed7d3e; stroke-width: 1.4px; }
+  .tz-c--soon { fill: #1f1c1a; stroke: #ed7d3e; stroke-width: 1px; stroke-dasharray: 4 3; }
   .tz-c--idea { fill: #1d1d1c; stroke: #8a8a83; stroke-dasharray: 3 3; }
   .tz-l { fill: #0f2536; stroke: #1f4560; stroke-width: 0.8px; }
   .tz-r { fill: none; stroke: #2c5d80; stroke-width: 1px; }
@@ -242,26 +253,31 @@ const labels = [
   .lx__back:hover { background: var(--brand); color: var(--black); }
   .k--cl { flex: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; line-height: 1; background: var(--brand); color: var(--black); font-size: 0.62rem; font-weight: 800; font-style: normal; }
   .tag3 { background: var(--brand); color: var(--black) !important; border-color: var(--brand) !important; font-weight: 800; }
+  .pin--soon .pin__dot { width: 0.85rem; height: 0.85rem; background: #07090a; border: 2px solid var(--brand); box-shadow: 0 0 0 3px rgba(237, 125, 62, 0.15); }
   .pin--idea .pin__dot { width: 0.8rem; height: 0.8rem; background: transparent; border: 2px solid #b9b9b2; box-shadow: none; }
   .pin:hover .pin__dot, .pin[aria-pressed='true'] .pin__dot { transform: scale(1.3); }
   .pin__l { position: absolute; left: calc(50% + 1rem); top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 0.35rem 0.55rem; background: rgba(7, 9, 10, 0.88); border: 1px solid var(--line-dark); font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; line-height: 1.15; text-align: left; pointer-events: none; display: grid; }
   .pin--left .pin__l { left: auto; right: calc(50% + 1rem); text-align: right; }
   .pin[data-pin-s='mali-empire'] .pin__l { transform: translateY(-115%); } /* clear of the Adwa label */
   .pin__l small { font-weight: 600; font-size: 0.7rem; color: var(--brand); letter-spacing: 0.06em; }
-  .pin--idea .pin__l { opacity: 0; transition: opacity 0.2s; }
+  .pin--idea .pin__l, .pin--soon .pin__l { opacity: 0; transition: opacity 0.2s; }
   .pin--idea .pin__l small { color: var(--gray); }
-  .pin--idea:hover .pin__l, .pin--idea:focus-visible .pin__l, .pin--idea[aria-pressed='true'] .pin__l { opacity: 1; }
+  .pin--idea:hover .pin__l, .pin--idea:focus-visible .pin__l, .pin--idea[aria-pressed='true'] .pin__l,
+  .pin--soon:hover .pin__l, .pin--soon:focus-visible .pin__l, .pin--soon[aria-pressed='true'] .pin__l { opacity: 1; }
   .pin[aria-pressed='true'] .pin__l { border-color: var(--brand); }
+  .pin[aria-pressed='true'], .pin:hover, .pin:focus-visible { z-index: 2; } /* its label above neighbouring pins */
   .pin:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 50%; }
   @media (max-width: 40rem) { .pin__l { font-size: 0.72rem; padding: 0.25rem 0.4rem; } .pin--live:not([aria-pressed='true']) .pin__l small { display: none; } .pin--cluster .pin__l { left: auto; right: calc(50% + 1.2rem); text-align: right; } .lx__back { font-size: 0.78rem; padding: 0.4rem 0.7rem; } }
   .lx__key { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0.7rem 0 0; font-size: 0.82rem; color: var(--gray); }
   .lx__key span { display: inline-flex; align-items: center; gap: 0.45rem; }
   .k { flex: none; display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; }
-  .k--live { background: var(--brand); } .k--idea { border: 2px solid #b9b9b2; }
+  .k--live { background: var(--brand); } .k--idea { border: 2px solid #b9b9b2; } .k--soon { border: 2px solid var(--brand); }
 
   .lx__panel { display: grid; gap: 0.8rem; }
   .card { display: grid; gap: 0.9rem; padding: clamp(1.2rem, 3vw, 1.8rem); background: var(--charcoal); border: 1px solid var(--line-dark); border-top: 3px solid var(--brand); }
   .card--idea { border-top-color: #b9b9b2; }
+  .card--soon { border-top-color: var(--brand); border-top-style: dashed; }
+  .soon { display: inline-block; margin-right: 0.4rem; padding: 0.15rem 0.45rem; border: 1px dashed var(--brand); color: var(--brand); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
   .card__k { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
   .card--idea .card__k { color: var(--gray); }
   .card__t { margin: 0; font-weight: 800; font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1; letter-spacing: -0.01em; display: grid; gap: 0.3rem; }
