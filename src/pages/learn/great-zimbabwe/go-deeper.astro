@@ -13,7 +13,7 @@ const initials = (n: string) => n.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).s
 const citation = 'Native Media (2026). “Great Zimbabwe”. African Intelligence: Learn. https://nativemedia.co.tz/learn/great-zimbabwe';
 ---
 <BaseLayout title="Great Zimbabwe: go deeper | African Intelligence: Learn | Native Media"
-  description="A guide to the 3D story of Great Zimbabwe: what is evidence and what is myth, key people, a timeline, how archaeologists disagree, questions for secondary school and university, and every source.">
+  description="A guide to the 3D story of Great Zimbabwe: what is evidence and what is myth, key people, a timeline, how archaeologists disagree, questions to explore and every source.">
   <section class="gd theme-dark" aria-labelledby="gd-h">
     <div class="wrap gd__in">
       <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><a href="/learn/great-zimbabwe">Great Zimbabwe</a></li><li><span aria-current="page">Go deeper</span></li></ol></nav>
@@ -70,11 +70,8 @@ const citation = 'Native Media (2026). “Great Zimbabwe”. African Intelligenc
 
   <section class="section theme-dark gs" id="questions" aria-labelledby="cl-t">
     <div class="wrap">
-      <div class="section-head"><p class="eyebrow">Questions to explore</p><h2 id="cl-t">Questions for secondary school and university.</h2></div>
-      <div class="disc2">
-        <div class="disc"><p class="tag-l">Secondary school</p><ol>{discussion.secondary.map((d) => <li>{d}</li>)}</ol></div>
-        <div class="disc"><p class="tag-l tag-l--u">University</p><ol>{discussion.university.map((d) => <li>{d}</li>)}</ol></div>
-      </div>
+      <div class="section-head"><p class="eyebrow">Think it through</p><h2 id="cl-t">Questions to explore.</h2></div>
+      <div class="disc"><ol>{[...discussion.secondary, ...discussion.university].map((d) => <li>{d}</li>)}</ol></div>
       <div class="cite"><p class="cite__k">Cite this story</p><p>{citation}</p><p class="muted small">For essays and research, cite the original works below, not this page alone.</p></div>
     </div>
   </section>

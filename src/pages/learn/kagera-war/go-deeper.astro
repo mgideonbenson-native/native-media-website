@@ -78,7 +78,7 @@ const stepJson = JSON.stringify(steps.map((s) => ({ places: s.places, arrows: s.
 const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The war', after: 'After the war' };
 ---
 <BaseLayout title="The Kagera War, 1978–1979: go deeper | African Intelligence: Learn | Native Media"
-  description="A guide to the Kagera War (Uganda–Tanzania War) story: causes, competing accounts, a campaign map, timeline, key people, consequences, a quiz and questions for secondary school and university, with every point sourced."
+  description="A guide to the Kagera War (Uganda–Tanzania War) story: causes, competing accounts, a campaign map, timeline, key people, consequences, a quiz and questions to explore, with every point sourced."
   jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: meta.title, learningResourceType: 'Interactive lesson', educationalLevel: ['Secondary school', 'University'], inLanguage: 'en', about: { '@type': 'Event', name: 'Uganda–Tanzania War', alternateName: ['Kagera War', 'Vita vya Kagera', '1979 Liberation War'], startDate: '1978-10-09', endDate: '1979-06-03' }, provider: { '@type': 'Organization', name: 'Native Media' }, isBasedOn: meta.wikipedia.url }}>
 
   <div class="rp kw" data-rp data-learn data-share-text="The Kagera War, 1978–1979: go deeper. A guide from African Intelligence: Learn.">
@@ -105,7 +105,7 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
         <div class="obj">
           <p class="obj__k">By the end of this guide you should be able to</p>
           <ol>{objectives.map((o) => <li>{o}</li>)}</ol>
-          <p class="obj__m">With questions for secondary school and university · About 30–45 minutes · <span class="badge">First edition · historian review in progress</span></p>
+          <p class="obj__m">About 30–45 minutes · <span class="badge">First edition · historian review in progress</span></p>
         </div>
         <div class="op__actions">
           <a class="btn" href="/learn/kagera-war">Watch the story <span aria-hidden="true">→</span></a>
@@ -399,12 +399,9 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
     <!-- 10 QUESTIONS -->
     <section class="sec theme-dark" id="questions" aria-labelledby="cl-t" data-rp-section>
       <div class="wrap">
-        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('questions')}</span><div><p class="eyebrow">Questions to explore</p><h2 id="cl-t">Questions for secondary school and university.</h2>
-          <p class="lede">Think them through on your own, talk them over or write about them. The secondary school questions build understanding; the university questions ask you to weigh evidence and argument.</p></div></header>
-        <div class="grid2">
-          <div class="disc"><p class="tag-l">Secondary school</p><ol>{discussion.secondary.map((d) => <li>{d}</li>)}</ol></div>
-          <div class="disc"><p class="tag-l tag-l--u">University</p><ol>{discussion.university.map((d) => <li>{d}</li>)}</ol></div>
-        </div>
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('questions')}</span><div><p class="eyebrow">Think it through</p><h2 id="cl-t">Questions to explore.</h2>
+          <p class="lede">Think them through on your own, talk them over or write about them.</p></div></header>
+        <div class="disc"><ol>{[...discussion.secondary, ...discussion.university].map((d) => <li>{d}</li>)}</ol></div>
         <div class="cite">
           <p class="cite__k">Cite this guide</p>
           <p class="cite__t" data-cite>{citation}</p>
