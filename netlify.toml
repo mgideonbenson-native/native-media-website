@@ -13,6 +13,8 @@
   SANITY_DATASET = "production"
   # Google Analytics 4 Measurement ID. Public by design (it appears in the page code). Visitors are counted only after they accept the cookie banner.
   PUBLIC_GA_ID = "G-Z9QP99PNEN"
+  # Google AdSense publisher ID. Public by design (it appears in the page code and in public/ads.txt). Ads are kept off the Learn pages.
+  PUBLIC_ADSENSE_CLIENT = "ca-pub-9326755354140237"
 
 # --- Preview builds are hidden from search engines ---
 # Preview links can be opened by anyone who has the address, so every page on a preview or branch build is marked noindex.
@@ -27,11 +29,13 @@
 # IF YOU CONNECT A FORM OR EMAIL SERVICE: add its web address to connect-src below (for example https://formspree.io),
 # otherwise the browser will block the form from sending.
 # Add https://cdn.sanity.io only if you switch the CMS on (already allowed for images).
-# frame-src lists the only outside sites our pages may embed (the HortiLogistica interactive on /creative-data/hortilogistica-africa-2026).
+# Google AdSense needs the googlesyndication, doubleclick, google, gstatic and adtrafficquality addresses below, and ad images can come
+# from many hosts, so img-src allows any https address.
+# frame-src lists the outside sites our pages may embed (the HortiLogistica interactive on /creative-data/hortilogistica-africa-2026).
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw=' https://plausible.io https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://cdn.sanity.io https://*.google-analytics.com https://www.googletagmanager.com; font-src 'self'; connect-src 'self' https://formspree.io https://buttondown.com https://plausible.io https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src https://hortilogistica.ubunix.co.tz; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw=' https://plausible.io https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com https://*.googleadservices.com https://*.adtrafficquality.google; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://formspree.io https://buttondown.com https://plausible.io https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com https://*.googleadservices.com https://*.adtrafficquality.google; frame-src https://hortilogistica.ubunix.co.tz https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"

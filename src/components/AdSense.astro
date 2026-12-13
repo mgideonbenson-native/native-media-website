@@ -1,0 +1,14 @@
+---
+/**
+ * Google AdSense. Loads only when PUBLIC_ADSENSE_CLIENT is set (a "ca-pub-…" publisher ID, public by design), never on
+ * preview builds, and never on the Learn pages (/learn and every story under it), so ads stay out of the stories.
+ * Ad placement (auto ads or units) is managed in the AdSense dashboard. Consent for visitors in the EEA, the UK and
+ * Switzerland is handled by Google's own consent message (AdSense → Privacy & messaging), which must be switched on there.
+ * The addresses AdSense needs are allowed in the Content-Security-Policy in netlify.toml; ads.txt is in public/.
+ */
+const client = import.meta.env.PUBLIC_ADSENSE_CLIENT as string | undefined;
+const preview = import.meta.env.PUBLIC_NOINDEX === 'true';
+const path = Astro.url.pathname;
+const on = Boolean(client) && !preview && !(path === '/learn' || path.startsWith('/learn/'));
+---
+{on && <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`} crossorigin="anonymous"></script>}
