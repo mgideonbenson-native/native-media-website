@@ -263,7 +263,7 @@ export const quiz = [
   { q: 'Which statement about the war’s cost to Tanzania is supported by the sources?', options: ['The OAU paid for most of it', 'It cost very little because it was short', 'Estimates of the direct cost range from US$500 million to US$1 billion, and Tanzania paid alone', 'Uganda paid Tanzania back in 1980'], answer: 2, why: 'Tanzania received no financial help from other OAU members. Uganda repaid its war debt only in 2007.', level: 'Analysis', section: 'consequences' },
 ];
 
-/* ---------------------------------------------------------------- classroom */
+/* ---------------------------------------------------------------- questions */
 export const discussion = {
   secondary: [
     'At first Nyerere fought only to defend Tanzanian territory. Why did he decide to go into Uganda?',

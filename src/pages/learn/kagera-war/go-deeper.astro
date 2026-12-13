@@ -1,6 +1,6 @@
 ---
 /**
- * African Intelligence: Learn — The Kagera War, 1978–1979: Go deeper (teacher's guide to the interactive story at /learn/kagera-war).
+ * African Intelligence: Learn — The Kagera War, 1978–1979: Go deeper (Go deeper guide to the interactive story at /learn/kagera-war).
  * All content lives in src/data/learn/kagera-war.ts, where each point names its published source.
  * Check citations against the bibliography with: node scripts/verify-learn-sources.mjs
  * The base map is built from Natural Earth (public domain) by scripts/build-kagera-map.mjs.
@@ -24,7 +24,7 @@ const sections = [
   { id: 'consequences', label: 'Consequences' },
   { id: 'historians', label: 'How historians see it' },
   { id: 'quiz', label: 'Test yourself' },
-  { id: 'classroom', label: 'For the classroom' },
+  { id: 'questions', label: 'Questions' },
   { id: 'sources', label: 'Sources' },
 ];
 const num = (id: string) => String(sections.findIndex((s) => s.id === id) + 1).padStart(2, '0');
@@ -78,11 +78,11 @@ const stepJson = JSON.stringify(steps.map((s) => ({ places: s.places, arrows: s.
 const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The war', after: 'After the war' };
 ---
 <BaseLayout title="The Kagera War, 1978–1979: go deeper | African Intelligence: Learn | Native Media"
-  description="Teacher’s guide to the Kagera War (Uganda–Tanzania War) story: causes, competing accounts, a campaign map, timeline, key people, consequences, a quiz and classroom questions, with every point sourced."
+  description="A guide to the Kagera War (Uganda–Tanzania War) story: causes, competing accounts, a campaign map, timeline, key people, consequences, a quiz and questions for secondary school and university, with every point sourced."
   jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: meta.title, learningResourceType: 'Interactive lesson', educationalLevel: ['Secondary school', 'University'], inLanguage: 'en', about: { '@type': 'Event', name: 'Uganda–Tanzania War', alternateName: ['Kagera War', 'Vita vya Kagera', '1979 Liberation War'], startDate: '1978-10-09', endDate: '1979-06-03' }, provider: { '@type': 'Organization', name: 'Native Media' }, isBasedOn: meta.wikipedia.url }}>
 
-  <div class="rp kw" data-rp data-learn data-share-text="The Kagera War, 1978–1979: go deeper. A teacher’s guide from African Intelligence: Learn.">
-    <ReportNav sections={sections} shareLabel="Share this lesson" navLabel="Lesson" />
+  <div class="rp kw" data-rp data-learn data-share-text="The Kagera War, 1978–1979: go deeper. A guide from African Intelligence: Learn.">
+    <ReportNav sections={sections} shareLabel="Share this guide" navLabel="Guide" />
 
     <!-- 01 OPENING -->
     <section class="op" id="opening" aria-labelledby="op-t" data-rp-section>
@@ -91,10 +91,10 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
       <div class="wrap op__inner">
         <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><a href="/learn/kagera-war">The Kagera War</a></li><li><span aria-current="page">Go deeper</span></li></ol></nav>
         <div class="op__text">
-          <p class="eyebrow">African Intelligence: Learn · Go deeper · Teacher’s guide</p>
+          <p class="eyebrow">African Intelligence: Learn · Go deeper</p>
           <h1 id="op-t" class="op__h" tabindex="-1"><span>The Kagera</span> <span><em>War</em> 1978–79</span></h1>
           <p class="op__sub">The sources, debates, people and questions behind the story.</p>
-          <p class="op__intro">For teachers, students and anyone who has watched the story and wants more. Use the contents to jump to what you need.</p>
+          <p class="op__intro">For anyone who has watched the story and wants to learn more. Use the contents to jump to what you need.</p>
           <ul class="names" aria-label="Names for the war">
             {meta.names.map((n) => <li><b>{n.name}</b>{n.local && <i lang="sw">{n.local}</i>}<span>{n.where}</span></li>)}
           </ul>
@@ -103,9 +103,9 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
           {stats.map((s) => <Stat value={s.value} prefix={s.prefix} suffix={s.suffix} label={s.label} source={s.src} />)}
         </div>
         <div class="obj">
-          <p class="obj__k">By the end of this lesson you should be able to</p>
+          <p class="obj__k">By the end of this guide you should be able to</p>
           <ol>{objectives.map((o) => <li>{o}</li>)}</ol>
-          <p class="obj__m">For secondary school and university students · About 30–45 minutes · <span class="badge">First edition · historian review in progress</span></p>
+          <p class="obj__m">With questions for secondary school and university · About 30–45 minutes · <span class="badge">First edition · historian review in progress</span></p>
         </div>
         <div class="op__actions">
           <a class="btn" href="/learn/kagera-war">Watch the story <span aria-hidden="true">→</span></a>
@@ -369,7 +369,7 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
     <section class="sec theme-charcoal" id="quiz" aria-labelledby="qz-t" data-rp-section>
       <div class="wrap">
         <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('quiz')}</span><div><p class="eyebrow">Test yourself</p><h2 id="qz-t">{quiz.length} questions. How much do you remember?</h2>
-          <p class="lede">Choose an answer and check it. Each answer explains why, and links back to the part of the lesson that covers it. Nothing you choose is saved or sent anywhere.</p></div></header>
+          <p class="lede">Choose an answer and check it. Each answer explains why, and links back to the part of the guide that covers it. Nothing you choose is saved or sent anywhere.</p></div></header>
         <div class="qz" data-quiz>
           <p class="qz__score" data-score aria-live="polite" hidden>Score: <b data-score-n>0</b> of {quiz.length} · <span data-score-done>0</span> answered</p>
           <ol class="qz__list">
@@ -383,7 +383,7 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
                   <button type="button" class="btn btn--sm qq__check" data-check hidden>Check answer</button>
                   <div class="qq__fb" data-fb role="status" aria-live="polite" hidden></div>
                   <details class="explain qq__nojs" data-nojs><summary>Show the answer</summary><p><b>{q.options[q.answer]}.</b> {q.why} <a href={`#${q.section}`}>Review this</a></p></details>
-                  <template data-why><b>{q.options[q.answer]}.</b> {q.why} <a href={`#${q.section}`}>Review this part of the lesson</a></template>
+                  <template data-why><b>{q.options[q.answer]}.</b> {q.why} <a href={`#${q.section}`}>Review this part of the guide</a></template>
                 </fieldset>
               </li>
             ))}
@@ -396,24 +396,24 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
       </div>
     </section>
 
-    <!-- 10 CLASSROOM -->
-    <section class="sec theme-dark" id="classroom" aria-labelledby="cl-t" data-rp-section>
+    <!-- 10 QUESTIONS -->
+    <section class="sec theme-dark" id="questions" aria-labelledby="cl-t" data-rp-section>
       <div class="wrap">
-        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('classroom')}</span><div><p class="eyebrow">For teachers and students</p><h2 id="cl-t">Questions for discussion and essays.</h2>
-          <p class="lede">Use these in class, for homework or as essay prompts. The secondary questions build understanding; the university questions ask you to evaluate evidence and argument.</p></div></header>
+        <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('questions')}</span><div><p class="eyebrow">Questions to explore</p><h2 id="cl-t">Questions for secondary school and university.</h2>
+          <p class="lede">Think them through on your own, talk them over or write about them. The secondary school questions build understanding; the university questions ask you to weigh evidence and argument.</p></div></header>
         <div class="grid2">
           <div class="disc"><p class="tag-l">Secondary school</p><ol>{discussion.secondary.map((d) => <li>{d}</li>)}</ol></div>
           <div class="disc"><p class="tag-l tag-l--u">University</p><ol>{discussion.university.map((d) => <li>{d}</li>)}</ol></div>
         </div>
         <div class="cite">
-          <p class="cite__k">Cite this lesson</p>
+          <p class="cite__k">Cite this guide</p>
           <p class="cite__t" data-cite>{citation}</p>
           <button type="button" class="btn btn--ghost btn--sm" data-copy-cite>Copy citation</button>
           <span class="cite__msg" data-copy-msg role="status" aria-live="polite"></span>
           <p class="cite__n">For essays and research, cite the original works listed under Sources, not this page alone.</p>
         </div>
         <div class="work">
-          <p>Are you a teacher, a school or a historian? We would like to hear how you use this lesson, and to work with historians who can review it.</p>
+          <p>Found an error, or know a source we should read? We would like to hear from you, and to work with historians who can review this guide.</p>
           <a class="btn" href="/contact/general-inquiries">Get in touch <span aria-hidden="true">→</span></a>
         </div>
       </div>
@@ -424,7 +424,7 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
       <div class="wrap">
         <header class="sec__head"><span class="sec__n" aria-hidden="true">{num('sources')}</span><div><p class="eyebrow">Sources and method</p><h2 id="sr-t">Where every point comes from.</h2></div></header>
         <div class="method">
-          <p><b>How we made this lesson.</b> Native Media built this first edition from the English Wikipedia article “{meta.wikipedia.title}” (<a href={meta.wikipedia.url} target="_blank" rel="noopener noreferrer">revision {meta.wikipedia.revision}<span class="sr-only"> (opens in a new tab)</span></a>, read {meta.wikipedia.read}). Every point on this page names the published work that article cites for it, shown in small print beneath the point. The wording is ours.</p>
+          <p><b>How we made this guide.</b> Native Media built this first edition from the English Wikipedia article “{meta.wikipedia.title}” (<a href={meta.wikipedia.url} target="_blank" rel="noopener noreferrer">revision {meta.wikipedia.revision}<span class="sr-only"> (opens in a new tab)</span></a>, read {meta.wikipedia.read}). Every point on this page names the published work that article cites for it, shown in small print beneath the point. The wording is ours.</p>
           <p><b>What we have not done yet.</b> We have not yet checked each point against the original books and articles. A review by a historian is in progress. If you find an error, please <a href="/contact/general-inquiries">tell us</a>.</p>
           <p><b>Contested points</b> are marked “Sources differ”. Where sources disagree, we show both sides rather than choosing one.</p>
           <p><b>The map</b> uses public-domain data from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth<span class="sr-only"> (opens in a new tab)</span></a>. It shows today’s borders, which match those of 1978–79. The Kagera Salient outline is approximate.</p>
@@ -695,7 +695,7 @@ const eraLabel: Record<string, string> = { before: 'Before the war', war: 'The w
   .qz__res { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--step-2); }
   .btn--sm { padding: 0.6rem 0.9rem; font-size: 0.85rem; }
 
-  /* ---------- classroom ---------- */
+  /* ---------- questions ---------- */
   .disc { padding: 1.3rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
   .disc ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.7rem; }
   .tag-l { display: inline-block; margin: 0 0 1rem; padding: 0.35rem 0.6rem; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; background: var(--brand); color: var(--black); }

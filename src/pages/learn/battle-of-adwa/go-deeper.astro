@@ -1,6 +1,6 @@
 ---
 /**
- * African Intelligence: Learn — The Battle of Adwa, 1896: Go deeper (teacher's guide to the 3D story at /learn/battle-of-adwa).
+ * African Intelligence: Learn — The Battle of Adwa, 1896: Go deeper (Go deeper guide to the 3D story at /learn/battle-of-adwa).
  * Content and sources: src/data/learn/adwa.ts. Check citations: node scripts/verify-learn-sources.mjs src/data/learn/adwa.ts
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
@@ -11,15 +11,15 @@ const initials = (n: string) => n.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).s
 const citation = 'Native Media (2026). “The Battle of Adwa, 1896”. African Intelligence: Learn. https://nativemedia.co.tz/learn/battle-of-adwa';
 ---
 <BaseLayout title="The Battle of Adwa, 1896: go deeper | African Intelligence: Learn | Native Media"
-  description="Teacher’s guide to the 3D story of the Battle of Adwa: the two armies, key people, a timeline, how historians judge the victory, classroom questions and every source.">
+  description="A guide to the 3D story of the Battle of Adwa: the two armies, key people, a timeline, how historians judge the victory, questions for secondary school and university, and every source.">
   <section class="gd theme-dark" aria-labelledby="gd-h">
     <div class="wrap gd__in">
       <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><a href="/learn/battle-of-adwa">The Battle of Adwa</a></li><li><span aria-current="page">Go deeper</span></li></ol></nav>
-      <p class="eyebrow">Go deeper · Teacher’s guide</p>
+      <p class="eyebrow">Go deeper</p>
       <h1 id="gd-h">The Battle of Adwa, 1896</h1>
       <p class="lede">On 1 March 1896 Ethiopia defeated an Italian invasion and kept its independence. Here is what led to the battle, how it was fought, and what it came to mean.</p>
       <div class="gd__a"><a class="btn" href="/learn/battle-of-adwa">Watch the 3D story <span aria-hidden="true">→</span></a><span class="badge">First edition · historian review in progress</span></div>
-      <nav class="toc" aria-label="On this page"><a href="#armies">The two armies</a><a href="#people">Key people</a><a href="#timeline">Timeline</a><a href="#historians">How historians see it</a><a href="#classroom">For the classroom</a><a href="#sources">Sources</a></nav>
+      <nav class="toc" aria-label="On this page"><a href="#armies">The two armies</a><a href="#people">Key people</a><a href="#timeline">Timeline</a><a href="#historians">How historians see it</a><a href="#questions">Questions</a><a href="#sources">Sources</a></nav>
     </div>
   </section>
 
@@ -65,9 +65,9 @@ const citation = 'Native Media (2026). “The Battle of Adwa, 1896”. African I
     </div>
   </section>
 
-  <section class="section theme-dark gs" id="classroom" aria-labelledby="cl-t">
+  <section class="section theme-dark gs" id="questions" aria-labelledby="cl-t">
     <div class="wrap">
-      <div class="section-head"><p class="eyebrow">For the classroom</p><h2 id="cl-t">Questions for discussion and essays.</h2></div>
+      <div class="section-head"><p class="eyebrow">Questions to explore</p><h2 id="cl-t">Questions for secondary school and university.</h2></div>
       <div class="disc2">
         <div class="disc"><p class="tag-l">Secondary school</p><ol>{discussion.secondary.map((d) => <li>{d}</li>)}</ol></div>
         <div class="disc"><p class="tag-l tag-l--u">University</p><ol>{discussion.university.map((d) => <li>{d}</li>)}</ol></div>

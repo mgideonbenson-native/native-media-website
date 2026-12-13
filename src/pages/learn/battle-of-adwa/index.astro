@@ -5,7 +5,7 @@
  * 3D terrain: public/learn/adwa/region.bin and battle.bin (scripts/build-terrain.mjs; AWS Terrain Tiles / Mapzen, sources include NASA SRTM).
  * 3D models: public/learn/adwa/models/*.glb, made in Blender by scripts/adwa-models.py (illustrative, not exact).
  * Behaviour: src/scripts/story.ts (captions, sound, layers, moments) + src/scripts/story3d.ts (three.js terrain, camera, labels, models).
- * Teacher's guide: /learn/battle-of-adwa/go-deeper.
+ * Go deeper guide: /learn/battle-of-adwa/go-deeper.
  */
 import StoryLayout from '../../../layouts/StoryLayout.astro';
 import Bi from '../../../components/Bi.astro';
@@ -208,7 +208,7 @@ const geo = (p: G, h = 0) => `${p[0]} ${p[1]} ${h}`;
     <section class="fin" data-end hidden aria-labelledby="fin-h">
       <p class="ttl__sub">African Intelligence: Learn</p>
       <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
-      <p class="fin__t"><Bi t={{ en: 'The two armies, key people, a timeline, how historians judge the victory, and questions for the classroom.', sw: 'Majeshi mawili, watu muhimu, matukio kwa mpangilio, jinsi wanahistoria wanavyoupima ushindi, na maswali ya darasani.' }} /></p>
+      <p class="fin__t"><Bi t={{ en: 'The two armies, key people, a timeline, how historians judge the victory, and questions for secondary school and university.', sw: 'Majeshi mawili, watu muhimu, matukio kwa mpangilio, jinsi wanahistoria wanavyoupima ushindi, na maswali kwa sekondari na chuo kikuu.' }} /></p>
       <div class="fin__a">
         <a class="btn" href="/learn/battle-of-adwa/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
         <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>

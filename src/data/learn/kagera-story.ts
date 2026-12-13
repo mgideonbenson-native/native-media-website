@@ -33,7 +33,7 @@ export const ui = {
   approx: { en: 'Positions are approximate.', sw: 'Mahali ni kwa makadirio.' },
   // ending
   endTitle: { en: 'Go deeper', sw: 'Jifunze zaidi' },
-  endText: { en: 'Sources, the competing accounts of how the war began, key people, a quiz and classroom questions.', sw: 'Vyanzo, simulizi tofauti za jinsi vita vilivyoanza, watu muhimu, maswali ya kujipima na maswali ya darasani.' },
+  endText: { en: 'Sources, the competing accounts of how the war began, key people, a quiz and questions for secondary school and university.', sw: 'Vyanzo, simulizi tofauti za jinsi vita vilivyoanza, watu muhimu, maswali ya kujipima na maswali kwa sekondari na chuo kikuu.' },
   deeper: { en: 'Go deeper', sw: 'Jifunze zaidi' },
   again: { en: 'Watch again', sw: 'Tazama tena' },
   more: { en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' },

@@ -3,7 +3,7 @@
  * African Intelligence: Learn — Dar es Salaam, capital of African liberation (1961–1994): an interactive story (full screen, tap to advance).
  * Words: src/data/learn/liberation-story.ts (English and Kiswahili; bibliography in liberation.ts).
  * Map: src/data/learn/liberation-map.json (Natural Earth, public domain; scripts/build-story-map.mjs liberation).
- * Behaviour: src/scripts/story.ts; shared styles: src/styles/story.css. Teacher's guide: /learn/dar-es-salaam-capital-of-liberation/go-deeper.
+ * Behaviour: src/scripts/story.ts; shared styles: src/styles/story.css. Go deeper guide: /learn/dar-es-salaam-capital-of-liberation/go-deeper.
  */
 import StoryLayout from '../../../layouts/StoryLayout.astro';
 import Bi from '../../../components/Bi.astro';
@@ -233,7 +233,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
     <section class="fin" data-end hidden aria-labelledby="fin-h">
       <p class="ttl__sub">African Intelligence: Learn</p>
       <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
-      <p class="fin__t"><Bi t={{ en: 'The movements and where they fought, key people, a timeline from 1961 to 1994, how historians judge Tanzania’s role, and questions for the classroom.', sw: 'Vuguvugu na walipopigania, watu muhimu, matukio kuanzia 1961 hadi 1994, jinsi wanahistoria wanavyopima nafasi ya Tanzania, na maswali ya darasani.' }} /></p>
+      <p class="fin__t"><Bi t={{ en: 'The movements and where they fought, key people, a timeline from 1961 to 1994, how historians judge Tanzania’s role, and questions for secondary school and university.', sw: 'Vuguvugu na walipopigania, watu muhimu, matukio kuanzia 1961 hadi 1994, jinsi wanahistoria wanavyopima nafasi ya Tanzania, na maswali kwa sekondari na chuo kikuu.' }} /></p>
       <div class="fin__a">
         <a class="btn" href="/learn/dar-es-salaam-capital-of-liberation/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
         <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>

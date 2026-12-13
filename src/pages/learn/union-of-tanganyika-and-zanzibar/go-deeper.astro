@@ -1,6 +1,6 @@
 ---
 /**
- * African Intelligence: Learn — The Union of Tanganyika and Zanzibar, 1964: Go deeper (teacher's guide to the story at /learn/union-of-tanganyika-and-zanzibar).
+ * African Intelligence: Learn — The Union of Tanganyika and Zanzibar, 1964: Go deeper (Go deeper guide to the story at /learn/union-of-tanganyika-and-zanzibar).
  * Content and sources: src/data/learn/union.ts. Check citations: node scripts/verify-learn-sources.mjs src/data/learn/union.ts
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
@@ -11,15 +11,15 @@ const initials = (n: string) => n.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).s
 const citation = 'Native Media (2026). “The Union of Tanganyika and Zanzibar, 1964”. African Intelligence: Learn. https://nativemedia.co.tz/learn/union-of-tanganyika-and-zanzibar';
 ---
 <BaseLayout title="The Union of Tanganyika and Zanzibar, 1964: go deeper | African Intelligence: Learn | Native Media"
-  description="Teacher’s guide to the Union story: the Articles of Union in their own words, the Union matters then and now, key people, a timeline, how historians explain the Union, classroom questions and every source.">
+  description="A guide to the Union story: the Articles of Union in their own words, the Union matters then and now, key people, a timeline, how historians explain the Union, questions for secondary school and university, and every source.">
   <section class="gd theme-dark" aria-labelledby="gd-h">
     <div class="wrap gd__in">
       <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><a href="/learn/union-of-tanganyika-and-zanzibar">The Union</a></li><li><span aria-current="page">Go deeper</span></li></ol></nav>
-      <p class="eyebrow">Go deeper · Teacher’s guide</p>
+      <p class="eyebrow">Go deeper</p>
       <h1 id="gd-h">The Union of Tanganyika and Zanzibar, 1964</h1>
       <p class="lede">How a revolution, the Cold War and two leaders made one country out of two, what the Articles of Union said, and why their terms are still debated.</p>
       <div class="gd__a"><a class="btn" href="/learn/union-of-tanganyika-and-zanzibar">Watch the story <span aria-hidden="true">→</span></a><span class="badge">First edition · historian review in progress</span></div>
-      <nav class="toc" aria-label="On this page"><a href="#articles">The Articles</a><a href="#matters">Union matters</a><a href="#people">Key people</a><a href="#timeline">Timeline</a><a href="#historians">Why unite?</a><a href="#classroom">For the classroom</a><a href="#sources">Sources</a></nav>
+      <nav class="toc" aria-label="On this page"><a href="#articles">The Articles</a><a href="#matters">Union matters</a><a href="#people">Key people</a><a href="#timeline">Timeline</a><a href="#historians">Why unite?</a><a href="#questions">Questions</a><a href="#sources">Sources</a></nav>
     </div>
   </section>
 
@@ -59,7 +59,7 @@ const citation = 'Native Media (2026). “The Union of Tanganyika and Zanzibar, 
   <section class="section theme-dark gs" id="timeline" aria-labelledby="tl-t">
     <div class="wrap">
       <div class="section-head"><p class="eyebrow">Timeline</p><h2 id="tl-t">From the Sultanate to today.</h2></div>
-      <div class="care"><p><b>A note for teachers.</b> The revolution of January 1964 included mass killings of Arab and South Asian civilians, as well as rapes and looting. Death tolls are disputed: estimates run from hundreds to 20,000, and newspapers at the time gave 2,000–4,000. The story states this plainly without graphic detail. Prepare students before watching.</p></div>
+      <div class="care"><p><b>A note before you read on.</b> The revolution of January 1964 included mass killings of Arab and South Asian civilians, as well as rapes and looting. Death tolls are disputed: estimates run from hundreds to 20,000, and newspapers at the time gave 2,000–4,000. The story states this plainly without graphic detail, but it may be upsetting.</p></div>
       <ol class="tl">
         {timeline.map((t) => <li class:list={['tl__i', `tl__i--${t.era === 'union' ? 'war' : t.era === 'revolution' ? 'after' : t.era}`]}><span class="tl__d">{t.date}</span><div><p>{t.title}</p><small class="src">{eraLabel[t.era]} · {t.src}</small></div></li>)}
       </ol>
@@ -74,9 +74,9 @@ const citation = 'Native Media (2026). “The Union of Tanganyika and Zanzibar, 
     </div>
   </section>
 
-  <section class="section theme-dark gs" id="classroom" aria-labelledby="cl-t">
+  <section class="section theme-dark gs" id="questions" aria-labelledby="cl-t">
     <div class="wrap">
-      <div class="section-head"><p class="eyebrow">For the classroom</p><h2 id="cl-t">Questions for discussion and essays.</h2></div>
+      <div class="section-head"><p class="eyebrow">Questions to explore</p><h2 id="cl-t">Questions for secondary school and university.</h2></div>
       <div class="disc2">
         <div class="disc"><p class="tag-l">Secondary school</p><ol>{discussion.secondary.map((d) => <li>{d}</li>)}</ol></div>
         <div class="disc"><p class="tag-l tag-l--u">University</p><ol>{discussion.university.map((d) => <li>{d}</li>)}</ol></div>

@@ -1,6 +1,6 @@
 ---
 /**
- * African Intelligence: Learn — The Arusha Declaration, 1967: Go deeper (teacher's guide to the story at /learn/arusha-declaration).
+ * African Intelligence: Learn — The Arusha Declaration, 1967: Go deeper (Go deeper guide to the story at /learn/arusha-declaration).
  * Content and sources: src/data/learn/arusha.ts. Check citations: node scripts/verify-learn-sources.mjs src/data/learn/arusha.ts
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
@@ -11,15 +11,15 @@ const initials = (n: string) => n.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).s
 const citation = 'Native Media (2026). “The Arusha Declaration, 1967”. African Intelligence: Learn. https://nativemedia.co.tz/learn/arusha-declaration';
 ---
 <BaseLayout title="The Arusha Declaration, 1967: go deeper | African Intelligence: Learn | Native Media"
-  description="Teacher’s guide to the Arusha Declaration story: its five parts, key people, a timeline, what changed, how historians judge it, classroom questions and every source.">
+  description="A guide to the Arusha Declaration story: its five parts, key people, a timeline, what changed, how historians judge it, questions for secondary school and university, and every source.">
   <section class="gd theme-dark" aria-labelledby="gd-h">
     <div class="wrap gd__in">
       <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><a href="/learn/arusha-declaration">The Arusha Declaration</a></li><li><span aria-current="page">Go deeper</span></li></ol></nav>
-      <p class="eyebrow">Go deeper · Teacher’s guide</p>
+      <p class="eyebrow">Go deeper</p>
       <h1 id="gd-h">The Arusha Declaration, 1967</h1>
-      <p class="lede">What the Declaration said, what followed, and how historians judge it. For teachers, students and anyone who wants more.</p>
+      <p class="lede">What the Declaration said, what followed, and how historians judge it. For anyone who wants to learn more.</p>
       <div class="gd__a"><a class="btn" href="/learn/arusha-declaration">Watch the story <span aria-hidden="true">→</span></a><span class="badge">First edition · historian review in progress</span></div>
-      <nav class="toc" aria-label="On this page"><a href="#parts">The five parts</a><a href="#people">Key people</a><a href="#timeline">Timeline</a><a href="#changed">What changed</a><a href="#historians">How historians see it</a><a href="#classroom">For the classroom</a><a href="#sources">Sources</a></nav>
+      <nav class="toc" aria-label="On this page"><a href="#parts">The five parts</a><a href="#people">Key people</a><a href="#timeline">Timeline</a><a href="#changed">What changed</a><a href="#historians">How historians see it</a><a href="#questions">Questions</a><a href="#sources">Sources</a></nav>
     </div>
   </section>
 
@@ -72,9 +72,9 @@ const citation = 'Native Media (2026). “The Arusha Declaration, 1967”. Afric
     </div>
   </section>
 
-  <section class="section theme-dark gs" id="classroom" aria-labelledby="cl-t">
+  <section class="section theme-dark gs" id="questions" aria-labelledby="cl-t">
     <div class="wrap">
-      <div class="section-head"><p class="eyebrow">For the classroom</p><h2 id="cl-t">Questions for discussion and essays.</h2></div>
+      <div class="section-head"><p class="eyebrow">Questions to explore</p><h2 id="cl-t">Questions for secondary school and university.</h2></div>
       <div class="disc2">
         <div class="disc"><p class="tag-l">Secondary school</p><ol>{discussion.secondary.map((d) => <li>{d}</li>)}</ol></div>
         <div class="disc"><p class="tag-l tag-l--u">University</p><ol>{discussion.university.map((d) => <li>{d}</li>)}</ol></div>

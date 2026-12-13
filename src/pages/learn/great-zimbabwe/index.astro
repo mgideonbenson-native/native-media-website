@@ -10,7 +10,7 @@
  * 3D models: public/learn/great-zimbabwe/models/*.glb, made in Blender by scripts/gz-models.py. The Great Enclosure and the
  * Hill Complex are placed from satellite images at about their real size; their plans are simplified. Everything else is illustrative.
  * Rivers are drawn from approximate points along their courses (Natural Earth, simplified; the Runde by hand). Routes are illustrative.
- * Teacher's guide: /learn/great-zimbabwe/go-deeper.
+ * Go deeper guide: /learn/great-zimbabwe/go-deeper.
  */
 import StoryLayout from '../../../layouts/StoryLayout.astro';
 import Bi from '../../../components/Bi.astro';
@@ -238,7 +238,7 @@ const ll = (p?: G) => (p ? `${p[0]} ${p[1]}` : undefined);
     <section class="fin" data-end hidden aria-labelledby="fin-h">
       <p class="ttl__sub">African Intelligence: Learn</p>
       <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
-      <p class="fin__t"><Bi t={{ en: 'Key people, a timeline, what is evidence and what is myth, how archaeologists disagree, and questions for the classroom.', sw: 'Watu muhimu, matukio kwa mpangilio, kipi ni ushahidi na kipi ni hadithi potofu, jinsi wanaakiolojia wanavyotofautiana, na maswali ya darasani.' }} /></p>
+      <p class="fin__t"><Bi t={{ en: 'Key people, a timeline, what is evidence and what is myth, how archaeologists disagree, and questions for secondary school and university.', sw: 'Watu muhimu, matukio kwa mpangilio, kipi ni ushahidi na kipi ni hadithi potofu, jinsi wanaakiolojia wanavyotofautiana, na maswali kwa sekondari na chuo kikuu.' }} /></p>
       <div class="fin__a">
         <a class="btn" href="/learn/great-zimbabwe/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
         <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>
