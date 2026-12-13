@@ -24,7 +24,7 @@ body.story-body #main { display: block; }
 .sal--ug { fill: url(#h-ug); stroke: #8fc1e3; }
 .sal--tz, .sal--drag { fill: url(#h-tz); stroke: #ed7d3e; }
 .border1 { stroke: #f5f5f0; stroke-width: calc(2px / var(--z)); stroke-dasharray: calc(5px / var(--z)) calc(3px / var(--z)); opacity: 0; transition: opacity 0.6s; }
-.dragline line { stroke: #ed7d3e; stroke-width: calc(3px / var(--z)); }
+.dragline__l { fill: none; stroke: #ed7d3e; stroke-width: calc(3px / var(--z)); stroke-linejoin: round; }
 .dragline__h { cursor: grab; }
 .dragline__h circle { fill: #ed7d3e; stroke: #07090a; stroke-width: 2; }
 .dragline__h path { fill: none; stroke: #07090a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -112,7 +112,7 @@ body.story-body #main { display: block; }
 .ic svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ic svg path:first-child { fill: currentColor; }
 .ic__x { display: none; }
-.ic[aria-pressed='true'] .ic__x { display: inline; } .ic[aria-pressed='true'] .ic__wave { display: none; }
+.ic[data-mute][aria-pressed='false'] .ic__x { display: inline; } .ic[data-mute][aria-pressed='false'] .ic__wave { display: none; }
 .hud__bar { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: rgba(245, 245, 240, 0.08); }
 .hud__bar i { display: block; height: 100%; width: 0; background: #ed7d3e; transition: width 0.5s var(--ease); }
 .srcpop { position: absolute; z-index: 4; top: calc(4.6rem + env(safe-area-inset-top)); right: clamp(1rem, 3vw, 2rem); width: min(22rem, calc(100% - 2rem)); padding: 1rem; background: #121414; border: 1px solid rgba(245, 245, 240, 0.18); font-size: 0.88rem; }
@@ -175,6 +175,9 @@ body.story-body #main { display: block; }
 .ttl__lang button[aria-pressed='true'] { background: #f5f5f0; color: #07090a; border-color: #f5f5f0; }
 .ttl__go { font-size: 1.1rem; padding: 1rem 1.8rem; }
 .ttl__hint { margin: 0; color: #9a9a94; font-size: 0.88rem; }
+/* touch screens get the touch wording, keyboards the key wording */
+.hint-touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .hint-touch { display: inline; } .hint-keys { display: none; } }
 .ttl__by { margin: 1rem 0 0; color: #7c7c76; font-size: 0.8rem; }
 .ttl__nojs a { color: #ed7d3e; }
 .fin__h { margin: 0; font-weight: 800; font-stretch: 75%; font-size: clamp(2.6rem, 8vw, 5.5rem); line-height: 0.9; }
@@ -192,3 +195,15 @@ body.story-body #main { display: block; }
   .ico--blast.on use, .ico.on .ico__wave,
   .stream.on, .arr--dash.on, .boom.on circle, .glow.on, .lk-target.on, .cap__t.in { animation: none; }
 }
+
+/* One counter: the screen count in the caption box, with the progress bar along the top. The chapter count is not shown. */
+.hud__ch { display: none; }
+/* A "do it for me" action, for anyone who can't drag: a quiet text link, not a second big button. */
+.ia__link { appearance: none; border: 0; background: none; padding: 0.5rem 0; min-height: 2.75rem; color: #b9b9b2; font: inherit; font-size: 0.88rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ia__link:hover, .ia__link:focus-visible { color: #ed7d3e; }
+/* A slider kept for keyboards and screen readers: the line on the map is what people drag, so it stays out of sight until it has focus. */
+.ia__lab--kbd:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the first time something can be dragged, a ring pulses on it */
+.unit--drag.on .ico__bg, [data-dragline]:not([data-dragged]) .dragline__h circle { animation: sty-nudge 1.6s ease-out 3; }
+@keyframes sty-nudge { 0% { stroke: #ed7d3e; stroke-width: 2; } 50% { stroke: #f5f5f0; stroke-width: 7; } 100% { stroke: #07090a; stroke-width: 2; } }
+@media (prefers-reduced-motion: reduce) { .unit--drag.on .ico__bg, .dragline__h circle { animation: none; } }

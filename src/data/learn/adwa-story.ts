@@ -58,7 +58,7 @@ export const scenes: Scene[] = [
     on: ['names'], view: 'full', cam: HORN, mood: 0.2, src: 'Wikipedia 2026a; Uhlig 2003, pp. 107–108',
     beats: [
       { text: { en: 'By the 1880s European powers were dividing Africa between them. Italy took the Red Sea coast, which it called Eritrea.', sw: 'Kufikia miaka ya 1880 mataifa ya Ulaya yalikuwa yakigawana Afrika. Italia ilichukua pwani ya Bahari ya Shamu, iliyoiita Eritrea.' }, on: ['eritrea', 'pl-massawa', 'pl-asmara'], cam: NORTH },
-      { text: { en: 'Inland lay the mountains of Ethiopia, ruled by the Emperor Menelik II and the Empress Taytu Betul.', sw: 'Ndani zaidi kulikuwa na milima ya Ethiopia, iliyotawaliwa na Mfalme Menelik II na Malkia Taytu Betul.' }, on: ['pl-addis', 'menelik'], fx: 'chime' },
+      { text: { en: 'Inland lay the mountains of Ethiopia, ruled by the Emperor Menelik II and the Empress Taytu Betul.', sw: 'Ndani zaidi kulikuwa na milima ya Ethiopia, iliyotawaliwa na Mfalme Menelik II na Malkia Taytu Betul.' }, on: ['menelik'], fx: 'chime', cam: { at: [39.0, 10.6], dist: 900, az: 10, tilt: 48 } },
     ],
   },
   {

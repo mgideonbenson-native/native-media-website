@@ -9,7 +9,7 @@
  */
 type T = { en: string; sw: string };
 export type Interact = 'border' | 'radio' | 'lukaya' | 'question';
-export type Beat = { text: T; date?: T; on?: string[]; view?: (string | [number, number])[] | 'full'; fx?: 'boom' | 'booms' | 'static' | 'chime' | 'rise'; interact?: Interact };
+export type Beat = { text: T; date?: T; on?: string[]; view?: (string | [number, number])[] | 'full'; close?: boolean; fx?: 'boom' | 'booms' | 'static' | 'chime' | 'rise'; interact?: Interact };
 export type Scene = { id: string; name: T; date: T; place: T; on: string[]; view: (string | [number, number])[] | 'full'; mood: number; src: string; note?: T; beats: Beat[] };
 
 export const ui = {
@@ -145,7 +145,7 @@ export const scenes: Scene[] = [
     beats: [
       { text: { en: 'At Lukaya, Ugandan and Libyan forces push the Tanzanians back with rockets and tanks.', sw: 'Huko Lukaya, majeshi ya Uganda na Libya yanawasukuma nyuma Watanzania kwa roketi na vifaru.' }, on: ['lk-push'], fx: 'booms' },
       { text: { en: 'Overnight, Tanzania’s 208th Brigade marches round behind them. Drag it into position.', sw: 'Usiku, Brigedi ya 208 ya Tanzania inazunguka nyuma yao. Iburute hadi mahali pake.' }, date: { en: 'Night, 10–11 March 1979', sw: 'Usiku, 10–11 Machi 1979' }, on: ['lk-208', 'lk-target'], interact: 'lukaya' },
-      { text: { en: 'Attacked from the front and from behind, they break. It is the largest battle of the war.', sw: 'Wakishambuliwa mbele na nyuma, wanasambaratika. Haya ndiyo mapigano makubwa zaidi ya vita hivi.' }, date: { en: '11 March 1979', sw: '11 Machi 1979' }, on: ['lk-208-done', 'lk-break'], fx: 'booms' },
+      { text: { en: 'Attacked from the front and from behind, they break. It is the largest battle of the war.', sw: 'Wakishambuliwa mbele na nyuma, wanasambaratika. Haya ndiyo mapigano makubwa zaidi ya vita hivi.' }, date: { en: '11 March 1979', sw: '11 Machi 1979' }, on: ['lk-208-done', 'lk-break'], fx: 'booms', view: ['masaka', 'lukaya', [31.93, -0.02]], close: true },
     ],
   },
   {

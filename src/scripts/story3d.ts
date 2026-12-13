@@ -226,20 +226,33 @@ if (root && host) {
   });
   type R = { el: HTMLElement; line: THREE.Line; n: number; t0: number; was: boolean };
   const routes: R[] = [];
+  /** Points along a lon/lat path, about every 0.4 km, lying just above the terrain. */
+  const drape = (pts: [number, number][]) => {
+    const v: THREE.Vector3[] = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [a, b] = [pts[i], pts[i + 1]]; const km = Math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KZ); const n = Math.max(2, Math.ceil(km / 0.4));
+      for (let k = 0; k < n; k++) { const lon = a[0] + ((b[0] - a[0]) * k) / n, lat = a[1] + ((b[1] - a[1]) * k) / n; v.push(new THREE.Vector3(X(lon), Y(lon, lat) + 0.12 * exAt(lon, lat), Z(lat))); }
+    }
+    const last = pts[pts.length - 1]; v.push(new THREE.Vector3(X(last[0]), Y(last[0], last[1]) + 0.12 * exAt(last[0], last[1]), Z(last[1])));
+    return v;
+  };
   const buildRoutes = () => {
     root.querySelectorAll<HTMLElement>('[data-route]').forEach((el) => {
-      const pts = el.dataset.pts!.split(',').map(pair); const v: THREE.Vector3[] = [];
-      for (let i = 0; i < pts.length - 1; i++) {
-        const [a, b] = [pts[i], pts[i + 1]]; const km = Math.hypot((b[0] - a[0]) * KX, (b[1] - a[1]) * KZ); const n = Math.max(2, Math.ceil(km / 0.4));
-        for (let k = 0; k < n; k++) { const lon = a[0] + ((b[0] - a[0]) * k) / n, lat = a[1] + ((b[1] - a[1]) * k) / n; v.push(new THREE.Vector3(X(lon), Y(lon, lat) + 0.12 * exAt(lon, lat), Z(lat))); }
-      }
-      const last = pts[pts.length - 1]; v.push(new THREE.Vector3(X(last[0]), Y(last[0], last[1]) + 0.12 * exAt(last[0], last[1]), Z(last[1])));
+      const v = drape(el.dataset.pts!.split(',').map(pair));
       const geo = new THREE.BufferGeometry().setFromPoints(v);
       const mat = new THREE.LineBasicMaterial({ color: el.dataset.color || '#ed7d3e', transparent: true, opacity: 0.95, depthTest: false });
       const line = new THREE.Line(geo, mat); line.renderOrder = 5; line.visible = false; geo.setDrawRange(0, 0); scene.add(line);
       routes.push({ el, line, n: v.length, t0: 0, was: false });
     });
+    // hands-on moves (a slider walks a label along a path) leave a trail behind them, so you can see where each one has been
+    labels.filter((l) => l.el.dataset.ga3).forEach((l) => {
+      const pts = l.el.dataset.path ? l.el.dataset.path.split(',').map(pair) : [pair(l.el.dataset.a!), pair(l.el.dataset.b!)];
+      const v = drape(pts); const geo = new THREE.BufferGeometry().setFromPoints(v); geo.setDrawRange(0, 0);
+      const mat = new THREE.LineBasicMaterial({ color: TEAM[l.el.dataset.side || ''] ?? '#f5f5f0', transparent: true, opacity: 0.85, depthTest: false });
+      const line = new THREE.Line(geo, mat); line.renderOrder = 5; scene.add(line); trails.set(l.el, { line, n: v.length });
+    });
   };
+  const trails = new Map<HTMLElement, { line: THREE.Line; n: number }>();
 
   // ---------- 3D models: formations of soldiers, guns, tents and buildings ----------
   const TEAM: Record<string, string> = { et: '#ed7d3e', it: '#5e9fd0', neutral: '#d8c9a3' };
@@ -324,17 +337,21 @@ if (root && host) {
     tStart = performance.now(); tDur = reduce ? 0 : dur;
   };
   const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
-  const safeCentre = () => {
-    // the free part of the screen, beside or above the caption
+  /** The free part of the screen, beside or above the caption, in screen pixels. */
+  const freeArea = () => {
     const W = host.clientWidth, H = host.clientHeight; const cap = root.querySelector<HTMLElement>('[data-cap]');
-    if (!cap || cap.hidden) return [W / 2, H / 2];
-    const r = cap.getBoundingClientRect(); const top = 90;
+    if (!cap || cap.hidden) return { x: 0, y: 0, w: W, h: H };
+    const r = cap.getBoundingClientRect(); const when = root.querySelector<HTMLElement>('[data-hud]:not([hidden]) .hud__when')?.getBoundingClientRect();
+    const top = Math.max(90, when ? when.bottom + 12 : 0); // below the date header, which runs to three lines on a phone
     const right = { x: r.right + 16, w: W - r.right - 32, y: top, h: H - top - 24 }; const above = { x: 16, w: W - 32, y: top, h: r.top - top - 12 };
-    const a = right.w * right.h > above.w * above.h && right.w > 260 ? right : above;
-    return [a.x + a.w / 2, a.y + Math.max(a.h, 80) / 2];
+    return right.w * right.h > above.w * above.h && right.w > 260 ? right : above;
   };
-  // narrow (portrait) screens see less from side to side, so the camera stands further back
-  const viewDist = () => cur.dist * userZoom * (camera.aspect < 0.8 ? 1.7 : 1);
+  const safeCentre = () => { const a = freeArea(); return [a.x + a.w / 2, a.y + Math.max(a.h, 80) / 2]; };
+  // The shots are framed for a wide screen with the caption at the side, where aspect × (free width / width) is about 1.
+  // Narrower free areas (tablets, phones) see less from side to side, so the camera stands back to match.
+  let backOff = 1;
+  const measureBackOff = () => { const a = freeArea(); const W = host.clientWidth || 1; backOff = Math.min(2.6, Math.max(1, 1.0 / (camera.aspect * (a.w / W)))); };
+  const viewDist = () => cur.dist * userZoom * backOff;
   const placeCamera = () => {
     const az = ((cur.az + userAz) * Math.PI) / 180; const tilt = (Math.max(12, Math.min(85, cur.tilt + userTilt)) * Math.PI) / 180; const dist = viewDist();
     camera.position.set(cur.tx + Math.sin(az) * Math.cos(tilt) * dist, cur.ty + Math.sin(tilt) * dist, cur.tz + Math.cos(az) * Math.cos(tilt) * dist);
@@ -342,8 +359,9 @@ if (root && host) {
     const W = host.clientWidth, H = host.clientHeight; const [cx, cy] = safeCentre();
     camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
   };
-  const resize = () => { const W = host.clientWidth, H = host.clientHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); };
+  const resize = () => { const W = host.clientWidth, H = host.clientHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); measureBackOff(); };
   window.addEventListener('resize', resize);
+  { const capEl = root.querySelector<HTMLElement>('[data-cap]'); if (capEl) new ResizeObserver(() => measureBackOff()).observe(capEl); }
 
   // ---------- following the story ----------
   const camOf = (d: { scene: { cam?: Cam }; beat: { cam?: Cam } }) => d.beat.cam ?? d.scene.cam;
@@ -364,6 +382,7 @@ if (root && host) {
         let d = k * total, i = 0; while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; }
         const f = segs[i] ? Math.min(1, d / segs[i]) : 1; const p0 = pts[i], p1 = pts[i + 1] ?? pts[i];
         l.lon = p0[0] + (p1[0] - p0[0]) * f; l.lat = p0[1] + (p1[1] - p0[1]) * f; l.el.classList.toggle('moved', k >= 1);
+        const tr = trails.get(l.el); if (tr) { tr.line.visible = l.el.classList.contains('on'); tr.line.geometry.setDrawRange(0, k > 0 ? Math.max(2, Math.floor(tr.n * k)) : 0); }
       });
     });
   };

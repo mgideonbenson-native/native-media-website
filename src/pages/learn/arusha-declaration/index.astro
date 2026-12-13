@@ -7,6 +7,7 @@
  */
 import StoryLayout from '../../../layouts/StoryLayout.astro';
 import Bi from '../../../components/Bi.astro';
+import NextStory from '../../../components/NextStory.astro';
 import map from '../../../data/learn/arusha-map.json';
 import { scenes, ui, question } from '../../../data/learn/arusha-story';
 
@@ -163,9 +164,9 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
       <div class="hud__ctl">
         <span class="hud__ch" data-chapter aria-hidden="true"></span>
         <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
-        <button type="button" class="ic" data-mute aria-pressed="false"><span class="sr-only"><Bi t={{ en: 'Sound', sw: 'Sauti' }} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic" data-mute aria-pressed="true"><span class="sr-only"><Bi t={{ en: 'Sound', sw: 'Sauti' }} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
         <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></button>
-        <a class="ic" href="/learn" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+        <a class="ic" href="/learn#map" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
       </div>
       <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
     </header>
@@ -223,7 +224,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
         <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
       </div>
       <button type="button" class="btn ttl__go" data-begin><Bi t={{ en: 'Begin', sw: 'Anza' }} /> <span aria-hidden="true">→</span></button>
-      <p class="ttl__hint"><Bi t={{ en: 'Tap or press space to continue. Swipe or press ← to go back.', sw: 'Gusa au bonyeza space kuendelea. Telezesha au bonyeza ← kurudi.' }} /></p>
+      <p class="ttl__hint"><span class="hint-touch"><Bi t={{ en: 'Tap to continue. Swipe to go back.', sw: 'Gusa kuendelea. Telezesha kurudi.' }} /></span><span class="hint-keys"><Bi t={{ en: 'Tap or press space to continue. Swipe or press ← to go back.', sw: 'Gusa au bonyeza space kuendelea. Telezesha au bonyeza ← kurudi.' }} /></span></p>
       <p class="ttl__by">African Intelligence: Learn · Native Media</p>
       <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/arusha-declaration/go-deeper">Read the full guide instead</a>.</p></noscript>
     </section>
@@ -238,7 +239,8 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
         <button type="button" class="btn btn--ghost" data-share><Bi t={{ en: 'Share', sw: 'Shiriki' }} /></button>
       </div>
       <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
-      <a class="fin__more" href="/learn"><Bi t={{ en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' }} /> →</a>
+      <NextStory />
+      <a class="fin__more" href="/learn#map"><Bi t={{ en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' }} /> →</a>
       <details class="fin__tx">
         <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
         <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>

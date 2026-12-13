@@ -7,6 +7,7 @@
  */
 import StoryLayout from '../../../layouts/StoryLayout.astro';
 import Bi from '../../../components/Bi.astro';
+import NextStory from '../../../components/NextStory.astro';
 import map from '../../../data/learn/kagera-story-map.json';
 import { places } from '../../../data/learn/kagera-war';
 import { scenes, ui, radio, question, lukaya } from '../../../data/learn/kagera-story';
@@ -49,6 +50,7 @@ const arrows: { l: string; side: 'tz' | 'ug'; d: string; dash?: boolean }[] = [
   { l: 'amin-flight', side: 'ug', d: curve(LBY, SAU, -260), dash: true },
   { l: 'lk-push', side: 'ug', d: line('lukaya', lukaya.b201) },
   { l: 'lk-route lk-break', side: 'tz', d: line('masaka', 'lukaya') },
+  { l: 'lk-break', side: 'tz', d: line(lukaya.target, 'lukaya') }, // the 208th strikes from behind
   { l: 'to-entebbe', side: 'tz', d: curve('lukaya', 'mpigi', 14) },
   { l: 'to-entebbe', side: 'tz', d: curve('mpigi', 'entebbe', -10) },
   { l: 'to-kampala', side: 'tz', d: curve('entebbe', 'kampala', -10) },
@@ -125,6 +127,10 @@ const labels = [
 ];
 const border1 = { y: py(-1.002), x1: px(30.85), x2: px(31.79) };
 const riverY = py(-1.27);
+// The salient's outline runs along 1°S to the lake, then back west along the river: keep the river part, in order,
+// so the dragged border can bend from the straight line into the river's real course.
+const salPts = [...map.salient.matchAll(/[ML]([\d.]+) ([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+const salTop = salPts.slice(0, 2); const salRiver = salPts.slice(2);
 const sceneJson = JSON.stringify(scenes.map((s) => ({ ...s, beats: s.beats })));
 const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p]) => [k, [p.x, p.y]])));
 ---
@@ -138,7 +144,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
         <pattern id="h-tz" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="rgba(237,125,62,0.2)"></rect><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(237,125,62,0.85)" stroke-width="2.4"></line></pattern>
         <marker id="m-tz" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ed7d3e"></path></marker>
         <marker id="m-ug" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fc1e3"></path></marker>
-        <clipPath id="c-drag"><rect data-drag-clip x={px(30.7)} y={border1.y} width={px(31.9) - px(30.7)} height="0"></rect></clipPath>
+        <clipPath id="c-drag"><path data-drag-clip d=""></path></clipPath>
         <clipPath id="c-river"><rect x={px(30.84)} y={py(-0.98)} width={px(31.8) - px(30.84)} height={py(-1.36) - py(-0.98)}></rect></clipPath>
         <radialGradient id="g-glow"><stop offset="0" stop-color="#ed7d3e" stop-opacity="0.75"></stop><stop offset="1" stop-color="#ed7d3e" stop-opacity="0"></stop></radialGradient>
         <!-- Icon set: 32 × 32, drawn in currentColor -->
@@ -167,8 +173,8 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
       <path d={map.salient} class="sal sal--tz" data-l="sal-tz"></path>
       <path d={map.salient} class="sal sal--drag" data-l="drag" clip-path="url(#c-drag)"></path>
       <line class="border1" data-l="border1" x1={border1.x1} y1={border1.y} x2={border1.x2} y2={border1.y}></line>
-      <g class="dragline" data-l="drag" data-dragline data-y0={border1.y} data-y1={riverY}>
-        <line x1={border1.x1} x2={border1.x2} y1={border1.y} y2={border1.y}></line>
+      <g class="dragline" data-l="drag" data-dragline data-y0={border1.y} data-y1={riverY} data-top={salTop.map((p) => p.join(' ')).join(',')} data-river={salRiver.map((p) => p.join(' ')).join(',')}>
+        <path class="dragline__l" d={`M${salTop[0].join(' ')}L${salTop[1].join(' ')}`}></path>
         <g data-pin={`${(border1.x1 + border1.x2) / 2} ${border1.y}`} transform={`translate(${(border1.x1 + border1.x2) / 2} ${border1.y})`} class="dragline__h"><circle r="13"></circle><path d="M-5 -2L0 4L5 -2"></path></g>
       </g>
 
@@ -216,9 +222,9 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
       <div class="hud__ctl">
         <span class="hud__ch" data-chapter aria-hidden="true"></span>
         <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
-        <button type="button" class="ic" data-mute aria-pressed="false"><span class="sr-only"><Bi t={ui.sound} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic" data-mute aria-pressed="true"><span class="sr-only"><Bi t={ui.sound} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
         <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={ui.source} /></button>
-        <a class="ic" href="/learn" aria-label={ui.close.en}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+        <a class="ic" href="/learn#map" aria-label={ui.close.en}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
       </div>
       <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
     </header>
@@ -230,7 +236,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
       <p class="cap__t" data-text aria-live="polite"></p>
 
       <div class="ia" data-ia="border" hidden>
-        <label class="ia__lab"><span><Bi t={ui.dragBorder} /></span>
+        <label class="ia__lab ia__lab--kbd"><span><Bi t={ui.dragBorder} /></span>
           <input type="range" min="0" max="100" value="0" step="1" data-border-range />
         </label>
         <p class="ia__done" data-border-done hidden><b data-km>0</b> km² <Bi t={ui.borderDone} /></p>
@@ -246,8 +252,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
       </div>
 
       <div class="ia" data-ia="lukaya" hidden>
-        <p class="ia__hint"><Bi t={ui.dragBrigade} /></p>
-        <button type="button" class="btn btn--sm" data-move208><Bi t={ui.moveBrigade} /> →</button>
+        <button type="button" class="ia__link" data-move208><Bi t={ui.moveBrigade} /> →</button>
       </div>
 
       <div class="ia" data-ia="question" hidden>
@@ -274,7 +279,7 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
         <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
       </div>
       <button type="button" class="btn ttl__go" data-begin><Bi t={ui.begin} /> <span aria-hidden="true">→</span></button>
-      <p class="ttl__hint"><Bi t={ui.hint} /></p>
+      <p class="ttl__hint"><span class="hint-touch"><Bi t={{ en: 'Tap to continue. Swipe to go back.', sw: 'Gusa kuendelea. Telezesha kurudi.' }} /></span><span class="hint-keys"><Bi t={ui.hint} /></span></p>
       <p class="ttl__by">African Intelligence: Learn · Native Media</p>
       <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/kagera-war/go-deeper">Read the full guide instead</a>.</p></noscript>
     </section>
@@ -290,7 +295,8 @@ const placeJson = JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, p
         <button type="button" class="btn btn--ghost" data-share><Bi t={ui.share} /></button>
       </div>
       <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
-      <a class="fin__more" href="/learn"><Bi t={ui.more} /> →</a>
+      <NextStory />
+      <a class="fin__more" href="/learn#map"><Bi t={ui.more} /> →</a>
       <details class="fin__tx">
         <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
         <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
