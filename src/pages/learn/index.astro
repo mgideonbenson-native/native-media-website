@@ -260,10 +260,10 @@ const labels = [
   .pin--left .pin__l { left: auto; right: calc(50% + 1rem); text-align: right; }
   .pin[data-pin-s='mali-empire'] .pin__l { transform: translateY(-115%); } /* clear of the Adwa label */
   .pin__l small { font-weight: 600; font-size: 0.7rem; color: var(--brand); letter-spacing: 0.06em; }
-  .pin--idea .pin__l, .pin--soon .pin__l { opacity: 0; transition: opacity 0.2s; }
+  /* only the signals by default: a pin's title shows on hover or keyboard focus, and stays on the selected pin */
+  .pin__l { opacity: 0; transition: opacity 0.2s; }
   .pin--idea .pin__l small { color: var(--gray); }
-  .pin--idea:hover .pin__l, .pin--idea:focus-visible .pin__l, .pin--idea[aria-pressed='true'] .pin__l,
-  .pin--soon:hover .pin__l, .pin--soon:focus-visible .pin__l, .pin--soon[aria-pressed='true'] .pin__l { opacity: 1; }
+  .pin:hover .pin__l, .pin:focus-visible .pin__l, .pin[aria-pressed='true'] .pin__l { opacity: 1; }
   .pin[aria-pressed='true'] .pin__l { border-color: var(--brand); }
   .pin[aria-pressed='true'], .pin:hover, .pin:focus-visible { z-index: 2; } /* its label above neighbouring pins */
   .pin:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 50%; }
