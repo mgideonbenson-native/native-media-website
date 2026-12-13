@@ -1,0 +1,73 @@
+---
+/**
+ * A one-time popup on the home page that introduces African Intelligence: Learn.
+ * Shows once per browser, about 1.5 s after the page loads (localStorage key "nm-learn-promo"); closing it or following
+ * the link remembers that. Add ?learn-promo to the URL to show it again (for checking).
+ * The picture is a real render of the Great Zimbabwe 3D story (public/learn/learn-promo.jpg), not an AI image.
+ */
+import { stories } from '../data/learn/stories';
+const live = stories.filter((s) => s.status === 'live');
+const in3d = live.filter((s) => s.tags?.includes('3D'));
+const newest = live.find((s) => s.slug === 'ghana-independence');
+---
+<dialog class="lp" id="learn-promo" aria-labelledby="lp-h" aria-describedby="lp-t">
+  <div class="lp__img">
+    <img src="/learn/learn-promo.jpg" alt="The Great Enclosure at Great Zimbabwe, from the 3D story" width="1200" height="675" loading="lazy" decoding="async" />
+    <span class="lp__new">New</span>
+  </div>
+  <div class="lp__body">
+    <p class="lp__k">African Intelligence: Learn</p>
+    <h2 id="lp-h" class="lp__h">African history you can explore.</h2>
+    <p id="lp-t" class="lp__t">{live.length} interactive stories, {in3d.length} of them in 3D. Fly over the mountains of Adwa, the walls of Great Zimbabwe and the streets of Accra, then go deeper with sources and questions to explore. In English and Kiswahili.</p>
+    {newest && <p class="lp__latest"><span>Latest</span> <a href={newest.href} data-lp-go>{newest.title}</a></p>}
+    <div class="lp__a">
+      <a class="btn" href="/learn" data-lp-go>Explore Learn <span aria-hidden="true">→</span></a>
+      <button type="button" class="btn btn--ghost" data-lp-close>Maybe later</button>
+    </div>
+  </div>
+  <button type="button" class="lp__x" data-lp-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</dialog>
+
+<style>
+  .lp { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--line-dark, rgba(245, 245, 240, 0.2)); border-top: 3px solid var(--brand); background: var(--charcoal); color: var(--paper); overflow: auto; }
+  .lp::backdrop { background: rgba(7, 9, 10, 0.72); }
+  .lp[open] { animation: lp-in 0.45s var(--ease, ease-out); }
+  .lp[open]::backdrop { animation: lp-fade 0.45s ease-out; }
+  @keyframes lp-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
+  .lp__img { position: relative; aspect-ratio: 16 / 8; overflow: hidden; background: #2a2a22; }
+  .lp__img img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 55%; display: block; }
+  .lp__img::after { content: ''; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(transparent, var(--charcoal)); }
+  .lp__new { position: absolute; left: 1rem; top: 1rem; padding: 0.25rem 0.55rem; background: var(--brand); color: #07090a; font-family: var(--font-display); font-weight: 800; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+  .lp__body { padding: 0.4rem 1.5rem 1.5rem; display: grid; gap: 0.75rem; }
+  .lp__k { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .lp__h { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.5rem, 4.5vw, 2rem); line-height: 1.05; letter-spacing: -0.02em; }
+  .lp__t { margin: 0; color: #d5d5cf; line-height: 1.5; }
+  .lp__latest { margin: 0; font-size: 0.92rem; }
+  .lp__latest span { display: inline-block; margin-right: 0.35rem; padding: 0.05rem 0.4rem; border: 1px solid var(--brand); color: var(--brand); font-family: var(--font-display); font-weight: 700; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; vertical-align: 0.1em; }
+  .lp__latest a { color: var(--paper); text-decoration: underline; text-decoration-color: var(--brand); text-underline-offset: 3px; }
+  .lp__a { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 0.3rem; }
+  .lp__x { position: absolute; right: 0.6rem; top: 0.6rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: rgba(7, 9, 10, 0.7); color: var(--paper); cursor: pointer; }
+  .lp__x svg { width: 1.2rem; height: 1.2rem; stroke: currentColor; stroke-width: 2; fill: none; }
+  .lp__x:hover, .lp__x:focus-visible { background: var(--brand); color: #07090a; }
+  @media (prefers-reduced-motion: reduce) { .lp[open], .lp[open]::backdrop { animation: none; } }
+  @media print { .lp { display: none; } }
+</style>
+
+<script>
+  const dlg = document.getElementById('learn-promo') as HTMLDialogElement | null;
+  const KEY = 'nm-learn-promo';
+  const seen = () => { try { return localStorage.getItem(KEY); } catch { return '1'; } }; // no storage: do not risk showing it on every page load
+  const remember = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch { /* fine */ } };
+  const force = new URLSearchParams(location.search).has('learn-promo');
+  if (dlg && typeof dlg.showModal === 'function' && (force || !seen())) {
+    setTimeout(() => {
+      if (document.querySelector('dialog[open]')) return; // never on top of another dialog
+      dlg.showModal(); remember();
+      (dlg.querySelector('[data-lp-go]') as HTMLElement | null)?.blur();
+    }, 1500);
+    dlg.querySelectorAll('[data-lp-close]').forEach((b) => b.addEventListener('click', () => dlg.close()));
+    // a click on the dark backdrop closes it too
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  }
+</script>
