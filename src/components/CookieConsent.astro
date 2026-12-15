@@ -4,13 +4,15 @@
  * Loads only when PUBLIC_GA_ID is set (a "G-XXXXXXXXXX" Measurement ID), and never on preview builds.
  * Nothing is sent to Google, and no cookie is set, until the visitor presses "Accept".
  * The choice is remembered in this browser (localStorage key "nm-consent").
+ * Google Tag Manager (PUBLIC_GTM_ID, a "GTM-XXXXXXX" container) loads with it, also only after "Accept".
  */
 const gaId = import.meta.env.PUBLIC_GA_ID as string | undefined;
 const preview = import.meta.env.PUBLIC_NOINDEX === 'true';
+const gtmId = import.meta.env.PUBLIC_GTM_ID as string | undefined;
 const on = Boolean(gaId) && !preview;
 ---
 {on && (
-  <section class="consent" id="consent" data-ga={gaId} aria-labelledby="consent-title" hidden>
+  <section class="consent" id="consent" data-ga={gaId} data-gtm={gtmId || undefined} aria-labelledby="consent-title" hidden>
     <h2 id="consent-title" class="consent__title">Can we count your visit?</h2>
     <p>We use Google Analytics, which sets cookies, to see which pages are useful. It is off unless you accept. <a href="/cookies">Cookie Policy</a></p>
     <div class="consent__btns">
@@ -35,7 +37,7 @@ const on = Boolean(gaId) && !preview;
   const write = (v: string) => { try { localStorage.setItem(KEY, v); } catch { /* choice just will not be remembered */ } };
   const w = window as any;
   let loaded = false;
-  const load = (id: string) => {
+  const load = (id: string, gtm?: string) => {
     if (loaded) return; loaded = true;
     w.dataLayer = w.dataLayer || [];
     w.gtag = function () { w.dataLayer.push(arguments); };
@@ -45,14 +47,20 @@ const on = Boolean(gaId) && !preview;
     w.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
     const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
     document.head.appendChild(s);
+    if (gtm) {
+      // Google Tag Manager: its tags fire on the 'gtm.js' event, under the consent settings above
+      w.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      const t = document.createElement('script'); t.async = true; t.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtm)}`;
+      document.head.appendChild(t);
+    }
   };
   if (box) {
-    const id = box.dataset.ga!;
+    const id = box.dataset.ga!; const gtm = box.dataset.gtm;
     const choice = read();
-    if (choice === 'granted') load(id); else if (choice !== 'denied') box.hidden = false;
+    if (choice === 'granted') load(id, gtm); else if (choice !== 'denied') box.hidden = false;
     box.querySelectorAll<HTMLButtonElement>('[data-consent]').forEach((b) => b.addEventListener('click', () => {
       const v = b.dataset.consent!; write(v); box.hidden = true;
-      if (v === 'granted') load(id);
+      if (v === 'granted') load(id, gtm);
       else if (loaded) { w.gtag('consent', 'update', { analytics_storage: 'denied' }); document.cookie.split(';').map((c) => c.split('=')[0].trim()).filter((n) => n === '_ga' || n.startsWith('_ga_')).forEach((n) => { document.cookie = `${n}=; Max-Age=0; path=/`; }); }
     }));
     // "Cookie settings" links reopen the choice.

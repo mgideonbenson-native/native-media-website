@@ -13,6 +13,8 @@
   SANITY_DATASET = "production"
   # Google Analytics 4 Measurement ID. Public by design (it appears in the page code). Visitors are counted only after they accept the cookie banner.
   PUBLIC_GA_ID = "G-Z9QP99PNEN"
+  # Google Tag Manager container. Loads only after a visitor accepts the cookie banner, like Google Analytics.
+  PUBLIC_GTM_ID = "GTM-MK7LDDL6"
   # Google AdSense publisher ID. Public by design (it appears in the page code and in public/ads.txt). Ads are kept off the Learn pages.
   PUBLIC_ADSENSE_CLIENT = "ca-pub-9326755354140237"
 
