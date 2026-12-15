@@ -3,14 +3,16 @@ Builds the low-poly 3D models for the railway story (the old Central Line and th
 and saves each one as a small .glb file.
 Run (Blender 4.2+, no window needed):
     blender --background --factory-startup --python scripts/sgr-models.py -- public/learn/sgr/models
-All models are generic and illustrative: they are not copies of any real train, livery or building.
+All models are simplified and illustrative. The passenger train and the Dar es Salaam station are drawn after photos supplied by
+Native Media; the others are generic.
 Units: 1 unit is about 1 metre for the trains (drawn much larger than life in the story); a person is about 1.8 units tall.
 They stand on the ground at z = 0; +Y is the way a train travels (the engine turns models to face their direction of travel).
 A material called "team" is recoloured in the browser.
   train     an electric passenger train: a cab car, three coaches and a second cab, with pantographs
   freight   an electric locomotive pulling container wagons
   steam     an early steam locomotive with a tender and three small wagons
-  station   a station: a long low building with a canopy over the platform
+  station   a station: a long low building with a canopy over the platform (generic; used at Dodoma)
+  station-dsm  Dar es Salaam SGR station: faceted blue glass, drawn after a photo supplied by Native Media
   stone     a foundation stone on a plinth
   porter    a porter carrying a load on the head (for the caravan route; illustrative)
 """
@@ -80,11 +82,92 @@ def car(y, length=24.0, cab=0):
 def panto(y):
     box((0.3, 0.3, 0.6), (0, y, 4.9), GREY); box((0.12, 1.6, 0.12), (0, y, 5.5), GREY, rot=(0.9, 0, 0)); box((1.8, 0.15, 0.1), (0, y + 0.4, 6.1), GREY)
 
-# ---- electric passenger train: cab, 3 coaches, cab (about 125 units long)
+LIV_RED = mat('liv_red', '#c42a1f', 0.45); WHITE = mat('white', '#f2f1ec', 0.35)
+
+def loft(sections, matfn, caps=(True, True)):
+    """A mesh lofted through cross-sections. sections: list of (y, rings) where rings is a list of (x, z) going round the
+    section. matfn(y, x, z, k) picks the material for each face (k = section index) so colours and windows follow the body."""
+    import bmesh
+    me = bpy.data.meshes.new('loft'); o = bpy.data.objects.new('loft', me); bpy.context.collection.objects.link(o)
+    bm = bmesh.new(); rows = []
+    for y, ring in sections: rows.append([bm.verts.new((x, y, z)) for x, z in ring])
+    mats = []; idx = {}
+    def mi(m):
+        if m.name not in idx: idx[m.name] = len(mats); mats.append(m)
+        return idx[m.name]
+    n = len(rows[0])
+    for k in range(len(rows) - 1):
+        for i in range(n):
+            a, b, c, d = rows[k][i], rows[k][(i + 1) % n], rows[k + 1][(i + 1) % n], rows[k + 1][i]
+            # two triangles per panel, each coloured by its own centre, so the livery's wavy edges step less
+            for tri in ((a, b, c), (a, c, d)):
+                f = bm.faces.new(tri); cy = sum(v.co.y for v in tri) / 3; cx = sum(v.co.x for v in tri) / 3; cz = sum(v.co.z for v in tri) / 3
+                f.material_index = mi(matfn(cy, cx, cz, k))
+    if caps[0]: f = bm.faces.new(list(reversed(rows[0]))); f.material_index = mi(WHITE)
+    if caps[-1]: f = bm.faces.new(rows[-1]); f.material_index = mi(WHITE)
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+    for m in mats: me.materials.append(m)
+    bmesh_fix = bpy.context.view_layer.objects; bmesh_fix.active = o; o.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    return o
+
+def profile(w, b, top):
+    """Round-shouldered train cross-section: sides in many small steps (so the livery can wave), a curved roof, a flat floor."""
+    hs = top - b; c = b + hs * 0.78
+    right = [(w, b + hs * 0.78 * j / 12) for j in range(13)]
+    roof = [(w * math.cos(a), c + hs * 0.22 * math.sin(a)) for a in (math.pi * j / 8 for j in range(1, 8))]
+    left = [(-w, z) for _, z in reversed(right)]
+    return right + roof + left
+
+W, B, TOP = 1.5, 1.05, 4.6
+def livery(y, x, z, nose=0.0, win=False):
+    """White body; a red skirt and an orange band that rise and fall along the side;
+    a row of dark windows. nose = 0..1 along a driver's cab nose (windscreen near the top)."""
+    zr = (z - B) / (TOP - B)
+    if nose > 0:
+        if 0.22 < nose < 0.6 and zr > 0.55: return GLASS
+        w1, w2 = 0.2, 0.42   # on the nose the bands run straight
+    else:
+        if 0.5 < zr < 0.72 and win: return GLASS
+        w1 = 0.2 + 0.09 * math.sin(y * 0.33); w2 = 0.42 + 0.12 * math.sin(y * 0.33 + 1.1)
+    if zr < w1: return LIV_RED
+    if zr < w2: return TEAM
+    return WHITE
+
+def coach(y0, y1):
+    ring = profile(W, B, TOP); n = max(3, round((y1 - y0) / 0.8))
+    secs = [(y0 + (y1 - y0) * k / n, ring) for k in range(n + 1)]
+    loft(secs, lambda y, x, z, k: livery(y, x, z, win=(0 < k < n - 1 and k % 3 != 0)))
+
+def cab_nose(y0, d, L=8.0):
+    """A long pointed nose from y0 out to y0 + d*L: it narrows a little, the roof sweeps down to a low rounded tip."""
+    secs = []; n = 16
+    for k in range(n + 1):
+        t = k / n; w = W * (1 - 0.42 * t ** 2.2); b = B + 0.35 * t ** 3; top = TOP - (TOP - B - 1.0) * t ** 1.4
+        secs.append((y0 + d * L * (t ** 0.9), profile(w, b, top)))
+    if d < 0: secs.reverse()
+    loft(secs, lambda y, x, z, k: livery(y, x, z, nose=abs(y - y0) / L))
+
+def under(y0, y1):
+    box((W * 1.7, y1 - y0 - 3, 0.55), (0, (y0 + y1) / 2, 0.75), DARK)
+    for d in (y0 + 3, y1 - 3): box((2.4, 2.6, 0.8), (0, d, 0.55), GREY)
+    for yy in ((y0 + y1) / 2 - 5, (y0 + y1) / 2 + 3): box((2.2, 3.2, 0.7), (0, yy, 0.9), GREY)   # boxes under the floor
+    for yy in ((y0 + y1) / 2 - 6, (y0 + y1) / 2 + 1): box((1.8, 3.8, 0.55), (0, yy, TOP + 0.2), GREY)   # roof units
+
+def panto(y):
+    box((0.3, 0.3, 0.5), (0, y, TOP + 0.3), GREY); box((0.1, 2.0, 0.1), (0, y - 0.6, TOP + 0.9), GREY, rot=(0.6, 0, 0))
+    box((0.1, 2.0, 0.1), (0, y + 0.3, TOP + 1.5), GREY, rot=(-0.6, 0, 0)); box((1.9, 0.12, 0.08), (0, y + 0.6, TOP + 2.0), GREY)
+
+# ---- electric passenger train: two pointed cab cars and three coaches (about 125 units long; +Y is forward)
+# Shape and colours drawn after a photo supplied by Native Media: white, a long sloping nose, red and orange waves along the side.
 L = 24.6
 ys = [(-2 + i) * L for i in range(5)]
 for i, y in enumerate(ys):
-    car(y, 24.0, cab=(-1 if i == 0 else 1 if i == len(ys) - 1 else 0))
+    a, b = y - 12, y + 12
+    if i == len(ys) - 1: b = y + 4; coach(a, b); cab_nose(b, +1, 8.0)
+    elif i == 0: a = y - 4; coach(a, b); cab_nose(a, -1, 8.0)
+    else: coach(a, b)
+    under(a, b)
 panto(ys[1]); panto(ys[3])
 track(ys[0] - 14, ys[-1] + 14)
 export('train')
@@ -126,6 +209,40 @@ for x in (4, 9.5):
     for y in range(-36, 37, 9): cyl(0.2, 6, (x, y, 3.6), GREY, v=6)
 for x in (6.75 - 0.72, 6.75 + 0.72): box((0.12, 80, 0.16), (x, 0, 0.28), RAIL)
 export('station')
+
+# ---- Dar es Salaam SGR station: a faceted, crystal-like building in dark blue glass with a flat roof, an entrance canopy on
+# the road side (-X) and covered platforms on the track side (+X). Drawn after a photo supplied by Native Media; simplified.
+import bmesh
+GLASSB = mat('glass_blue', '#4a86bd', 0.3); GLASSD = mat('glass_dark', '#2f6497', 0.3); ROOFG = mat('roof_grey', '#d6d7d3', 0.7)
+def crystal(cx, rx, ry):
+    # rings of points round an irregular oval: (scale, height) for base, waist, shoulder, roof edge; a slight twist and
+    # uneven heights per corner make the folded glass facets
+    ang = [0.0, 0.55, 1.05, 1.62, 2.3, 2.95, 3.5, 4.05, 4.7, 5.4]
+    rings = [(0.78, [0.0] * 10, 0.0), (1.0, [9, 12, 10, 13, 9, 11, 13, 10, 12, 9], 0.18), (0.9, [19, 20.5, 19.5, 21, 19, 20, 21, 19.5, 20.5, 19], 0.05), (0.74, [22.5] * 10, 0.12)]
+    me = bpy.data.meshes.new('crystal'); o = bpy.data.objects.new('crystal', me); bpy.context.collection.objects.link(o)
+    bm = bmesh.new(); R = []
+    for s, hz, tw in rings: R.append([bm.verts.new((cx + rx * s * math.cos(a + tw), ry * s * math.sin(a + tw), hz[i])) for i, a in enumerate(ang)])
+    for k in range(len(R) - 1):
+        for i in range(10):
+            a, b, c, d = R[k][i], R[k][(i + 1) % 10], R[k + 1][(i + 1) % 10], R[k + 1][i]
+            for tri in (((a, b, c), (a, c, d)) if (i + k) % 2 else ((a, b, d), (b, c, d))):
+                f = bm.faces.new(tri); f.material_index = (i + k) % 2
+    f = bm.faces.new(R[-1]); f.material_index = 2
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+    for m in (GLASSB, GLASSD, ROOFG): me.materials.append(m)
+    bpy.context.view_layer.objects.active = o; o.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+crystal(-30, 26, 36)
+for (x, y) in ((-36, -8), (-26, 6), (-32, 14), (-24, -14)): box((5, 4, 2), (x, y, 23.5), GREY)       # roof plant
+box((10, 26, 0.5), (-60, -2, 6.5), DARK)                                                              # entrance canopy
+for y in (-12, 8): cyl(0.25, 6.5, (-63, y, 3.25), GREY, v=6)
+box((60, 90, 0.3), (-40, 0, 0.15), STONE)                                                             # forecourt
+for x in (2.5, 11): box((5, 120, 1.0), (x, 0, 0.5), STONE)                                            # platforms
+box((14, 110, 0.4), (6.5, 0, 6.6), ROOF)
+for x in (4, 9.5):
+    for y in range(-54, 55, 12): cyl(0.2, 6, (x, y, 3.6), GREY, v=6)
+for x in (6.75 - 0.72, 6.75 + 0.72): box((0.12, 120, 0.16), (x, 0, 0.28), RAIL)
+export('station-dsm')
 
 # ---- foundation stone on a plinth
 box((3.2, 1.6, 0.6), (0, 0, 0.3), STONE); box((2.4, 0.9, 1.8), (0, 0, 1.5), STONE); box((1.9, 0.05, 1.1), (0, -0.47, 1.6), BRASS)

@@ -7,9 +7,10 @@
  * own website (trc.co.tz), read 15 December 2026. No passenger numbers, travel times, progress percentages or costs, which TRC's site
  * does not give. TRC's pages disagree with themselves in places (see `trcProblems`); those figures are not used.
  * THE 3D MAP: terrain from AWS Terrain Tiles (Mapzen; sources include NASA SRTM), built with scripts/build-terrain.mjs:
- *   region.bin: lon 28.5..41.5, lat −12.5..−0.5, z8, step 0.02°; corridor.bin: lon 34.9..39.7, lat −7.8..−5.4, z10, step 0.005°.
+ *   region.bin: lon 28.5..41.5, lat −12.5..−0.5, z8, step 0.02°; corridor.bin: lon 34.9..39.7, lat −7.8..−5.4, z10, step 0.005°;
+ *   close-ups dar.bin, moro.bin, dodoma.bin: z12, step 0.0005° (see the story page for their bounds).
  * Colour: Sentinel-2 cloudless 2016 by EOX (scripts/build-s2.mjs; CC BY 4.0). Railway lines and stations: OpenStreetMap (ODbL), in
- * src/data/learn/sgr-routes.ts. Models: generic, made in Blender by scripts/sgr-models.py.
+ * src/data/learn/sgr-routes.ts. Models made in Blender by scripts/sgr-models.py (train and Dar station after photos; the rest generic).
  */
 
 export const meta = {

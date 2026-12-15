@@ -2,10 +2,12 @@
 /**
  * African Intelligence: Learn — Two railways: the old line and the new: an interactive 3D story (full screen, tap to advance).
  * Words: src/data/learn/sgr-story.ts (English and Kiswahili; bibliography in sgr.ts). Lines: src/data/learn/sgr-routes.ts (OpenStreetMap).
- * 3D terrain: public/learn/sgr/region.bin (lon 28.5..41.5, lat −12.5..−0.5, z8) and corridor.bin (lon 34.9..39.7, lat −7.8..−5.4, z10),
+ * 3D terrain: public/learn/sgr/region.bin (lon 28.5..41.5, lat −12.5..−0.5, z8), corridor.bin (lon 34.9..39.7, lat −7.8..−5.4, z10) and
+ * three close-ups at z12, step 0.0005°: dar.bin (sea masked by a flood fill from the coast over cells at or below 1 m; land below sea level raised to 1 m), moro.bin, dodoma.bin;
  * built with scripts/build-terrain.mjs from AWS Terrain Tiles (Mapzen; sources include NASA SRTM). The corridor replaces the region
  * when the camera is closer than 160 km, so every close shot stays inside it.
- * Colour: region.jpg and corridor.jpg from Sentinel-2 cloudless 2016 by EOX (scripts/build-s2.mjs; CC BY 4.0).
+ * Colour: region.jpg (z9, 4096 px), corridor.jpg and the close-ups (z15, about 11 m a pixel) from Sentinel-2 cloudless 2016 by EOX
+ * (scripts/build-s2.mjs; CC BY 4.0).
  * 3D models: public/learn/sgr/models/*.glb, made in Blender by scripts/sgr-models.py: generic, drawn larger than life.
  * Hands-on moments (9): four guesses (data-reveal="quiz"), three sliders (lay the old line, load a freight train, drive to Dodoma),
  * the sections (reveal) and the closing question.
@@ -20,6 +22,11 @@ import { sgrDrive, sgrWest, sgrNorth, oldMain, oldMwanza, approxTabIsa, approxTa
 const terrain = [
   { src: '/learn/sgr/region.bin', lon0: 28.5, lon1: 41.5, lat0: -12.5, lat1: -0.5, nx: 651, ny: 601, tex: '/learn/sgr/region.jpg', far: 160 },
   { src: '/learn/sgr/corridor.bin', lon0: 34.9, lon1: 39.7, lat0: -7.8, lat1: -5.4, nx: 961, ny: 481, tex: '/learn/sgr/corridor.jpg', near: 160 },
+  // sharper close-ups for the near shots: Dar es Salaam with Pugu, Morogoro under the Ulugurus, and Dodoma. `ex` (the same ×3) makes
+  // each one cut a hole in the corridor and blend into it at its edges.
+  { src: '/learn/sgr/dar.bin', lon0: 39.0, lon1: 39.36, lat0: -6.98, lat1: -6.74, nx: 721, ny: 481, tex: '/learn/sgr/dar.jpg', ex: 3 },
+  { src: '/learn/sgr/moro.bin', lon0: 37.45, lon1: 37.9, lat0: -7.05, lat1: -6.7, nx: 901, ny: 701, tex: '/learn/sgr/moro.jpg', ex: 3 },
+  { src: '/learn/sgr/dodoma.bin', lon0: 35.55, lon1: 35.95, lat0: -6.35, lat1: -6.03, nx: 801, ny: 641, tex: '/learn/sgr/dodoma.jpg', ex: 3 },
 ];
 type G = [number, number];
 type T = { en: string; sw: string };
@@ -77,7 +84,7 @@ const labs: Lab[] = [
   // the stations, lit as the train passes them (data-gm / data-gt follow the drive slider)
   ...stations.slice(1, -1).map((s, i): Lab => ({ l: 'stations', at: s.at, t: s.t, cls: 'pl3 pl3--st', lp: i % 2 ? 'left' : 'right', gm: 'drive', gt: stationPct[i + 1] })),
   // today
-  { l: 'station-dar', at: DAR, t: NONE, model: 'station', scale: 0.06, spread: 0, face: sgrDrive[6], cls: 'm3' },
+  { l: 'station-dar', at: DAR, t: NONE, model: 'station-dsm', scale: 0.06, spread: 0, face: sgrDrive[6], cls: 'm3' },
   { l: 'station-dodoma', at: DODOMA, t: NONE, model: 'station', scale: 0.06, spread: 0, face: sgrDrive[sgrDrive.length - 6], cls: 'm3' },
   { l: 'train-dar', at: [39.262, -6.829], t: NONE, side: 'et', model: 'train', scale: 0.07, spread: 0, face: sgrDrive[8], cls: 'm3' },
   { l: 'freight', at: [39.235, -6.838], t: NONE, side: 'et', model: 'freight', scale: 0.08, spread: 0, face: sgrDrive[10], cls: 'm3' },
@@ -269,7 +276,7 @@ const quizzes = [
         <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
         <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
       </details>
-      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM; heights exaggerated ×3. Colour: Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016); the images show today’s land. Railway lines and stations © OpenStreetMap contributors (ODbL); the new line from Tabora to Isaka and to Kigoma is drawn along the old line (approximate), and the lines to Burundi and Rwanda are sketches. The caravan road is illustrative. Figures about the new railway are Tanzania Railways Corporation’s own (trc.co.tz). Trains, station, stone and porters are generic models made in Blender, drawn larger than life.</p>
+      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM; heights exaggerated ×3. Colour: Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016); the images show today’s land. Railway lines and stations © OpenStreetMap contributors (ODbL); the new line from Tabora to Isaka and to Kigoma is drawn along the old line (approximate), and the lines to Burundi and Rwanda are sketches. The caravan road is illustrative. Figures about the new railway are Tanzania Railways Corporation’s own (trc.co.tz). Models made in Blender and drawn larger than life: the passenger train and the Dar es Salaam station are simplified after photos; the freight train, steam train, Dodoma station, stone and porters are generic.</p>
     </section>
   </div>
 </StoryLayout>
