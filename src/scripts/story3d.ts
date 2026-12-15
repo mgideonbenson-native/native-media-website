@@ -240,8 +240,11 @@ if (root && host) {
     root.querySelectorAll<HTMLElement>('[data-route]').forEach((el) => {
       const v = drape(el.dataset.pts!.split(',').map(pair));
       const geo = new THREE.BufferGeometry().setFromPoints(v);
-      const mat = new THREE.LineBasicMaterial({ color: el.dataset.color || '#ed7d3e', transparent: true, opacity: 0.95, depthTest: false });
-      const line = new THREE.Line(geo, mat); line.renderOrder = 5; line.visible = false; geo.setDrawRange(0, 0); scene.add(line);
+      // data-dash="<km>" draws a dashed line (for sections that are being built or only planned)
+      const dash = Number(el.dataset.dash || 0);
+      const mat = dash ? new THREE.LineDashedMaterial({ color: el.dataset.color || '#ed7d3e', transparent: true, opacity: 0.95, depthTest: false, dashSize: dash, gapSize: dash * Number(el.dataset.gap || 0.8) })
+        : new THREE.LineBasicMaterial({ color: el.dataset.color || '#ed7d3e', transparent: true, opacity: 0.95, depthTest: false });
+      const line = new THREE.Line(geo, mat); if (dash) line.computeLineDistances(); line.renderOrder = 5; line.visible = false; geo.setDrawRange(0, 0); scene.add(line);
       routes.push({ el, line, n: v.length, t0: 0, was: false });
     });
     // hands-on moves (a slider walks a label along a path) leave a trail behind them, so you can see where each one has been
@@ -256,7 +259,7 @@ if (root && host) {
 
   // ---------- 3D models: formations of soldiers, guns, tents and buildings ----------
   const TEAM: Record<string, string> = { et: '#ed7d3e', it: '#5e9fd0', neutral: '#d8c9a3' };
-  type F = { lab: L; parts: THREE.InstancedMesh[]; n: number; offs: [number, number][]; face?: [number, number]; off?: string; scale: number; lastLon: number; lastLat: number; moving: number; smoke: boolean };
+  type F = { lab: L; parts: THREE.InstancedMesh[]; n: number; offs: [number, number][]; face?: [number, number]; off?: string; scale: number; lastLon: number; lastLat: number; moving: number; smoke: boolean; head?: [number, number] };
   const formations: F[] = [];
   const models: Record<string, THREE.Object3D> = {};
   const UNIT = Number(host.dataset.modelScale || 0.32); // km per model unit (a person is about 1.8 units)
@@ -303,9 +306,14 @@ if (root && host) {
       for (const p of f.parts) p.visible = vis;
       if (!vis) continue;
       const [lon, lat] = posOf(f.lab);
-      if (Math.abs(lon - f.lastLon) + Math.abs(lat - f.lastLat) > 1e-6) f.moving = now; f.lastLon = lon; f.lastLat = lat;
-      const marching = !reduce && now - f.moving < 250;
-      const face = f.face ? [X(f.face[0]) - X(lon), Z(f.face[1]) - Z(lat)] : [0, -1];
+      if (Math.abs(lon - f.lastLon) + Math.abs(lat - f.lastLat) > 1e-6) {
+        f.moving = now;
+        // data-heading="travel": a train or caravan turns to face the way it is going
+        if (f.lab.el.dataset.heading === 'travel') f.head = [X(lon) - X(f.lastLon), Z(lat) - Z(f.lastLat)];
+      }
+      f.lastLon = lon; f.lastLat = lat;
+      const marching = !reduce && now - f.moving < 250 && f.lab.el.dataset.heading !== 'travel';
+      const face = f.face ? [X(f.face[0]) - X(lon), Z(f.face[1]) - Z(lat)] : f.head ?? [0, -1];
       const yaw = Math.atan2(-face[0], -face[1]); q.setFromAxisAngle(up, yaw);
       const cs = Math.cos(yaw), sn = Math.sin(yaw); const sc = UNIT * f.scale * grow; sv.setScalar(sc);
       for (let i = 0; i < f.n; i++) {

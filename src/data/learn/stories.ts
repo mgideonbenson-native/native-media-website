@@ -16,6 +16,13 @@ export type Story = {
 
 export const stories: Story[] = [
   {
+    slug: 'two-railways', status: 'live', title: 'Two railways: the old line and the new', titleSw: 'Reli mbili: ya zamani na mpya', years: '1905–today', place: 'Dar es Salaam to the lakes',
+    lat: -6.4, lon: 36.4, area: 3, iso: 'TZA', country: 'Tanzania', minutes: 9, tags: ['3D'],
+    summary: 'A caravan road, a German railway that took nine years to reach Lake Tanganyika, and a new electric line on a wider track. Guess, load a freight train and drive it to Dodoma.',
+    does: ['Guess which way the first railway went, then lay it yourself', 'Load one freight train and see how many lorries it replaces', 'Drive the new line from Dar es Salaam to Dodoma'],
+    href: '/learn/two-railways', deeper: '/learn/two-railways/go-deeper',
+  },
+  {
     slug: 'kagera-war', status: 'live', title: 'The Kagera War', titleSw: 'Vita vya Kagera', years: '1978–1979', place: 'Kagera, north-west Tanzania',
     iso: 'TZA', country: 'Tanzania', lat: -1.25, lon: 31.42, area: 0.9,
     summary: 'How a border invasion by Idi Amin’s Uganda led to his fall, and changed East Africa.',

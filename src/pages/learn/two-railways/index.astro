@@ -1,0 +1,357 @@
+---
+/**
+ * African Intelligence: Learn — Two railways: the old line and the new: an interactive 3D story (full screen, tap to advance).
+ * Words: src/data/learn/sgr-story.ts (English and Kiswahili; bibliography in sgr.ts). Lines: src/data/learn/sgr-routes.ts (OpenStreetMap).
+ * 3D terrain: public/learn/sgr/region.bin (lon 28.5..41.5, lat −12.5..−0.5, z8) and corridor.bin (lon 34.9..39.7, lat −7.8..−5.4, z10),
+ * built with scripts/build-terrain.mjs from AWS Terrain Tiles (Mapzen; sources include NASA SRTM). The corridor replaces the region
+ * when the camera is closer than 160 km, so every close shot stays inside it.
+ * Colour: region.jpg and corridor.jpg from Sentinel-2 cloudless 2016 by EOX (scripts/build-s2.mjs; CC BY 4.0).
+ * 3D models: public/learn/sgr/models/*.glb, made in Blender by scripts/sgr-models.py: generic, drawn larger than life.
+ * Hands-on moments (9): four guesses (data-reveal="quiz"), three sliders (lay the old line, load a freight train, drive to Dodoma),
+ * the sections (reveal) and the closing question.
+ * Go deeper guide: /learn/two-railways/go-deeper.
+ */
+import StoryLayout from '../../../layouts/StoryLayout.astro';
+import Bi from '../../../components/Bi.astro';
+import NextStory from '../../../components/NextStory.astro';
+import { scenes, ui, question, INTRO, DAR, PUGU, MORO, KILOSA, DODOMA, TABORA, ISAKA, MWANZA, KIGOMA } from '../../../data/learn/sgr-story';
+import { sgrDrive, sgrWest, sgrNorth, oldMain, oldMwanza, approxTabIsa, approxTabKig, planBurundi, planRwanda } from '../../../data/learn/sgr-routes';
+
+const terrain = [
+  { src: '/learn/sgr/region.bin', lon0: 28.5, lon1: 41.5, lat0: -12.5, lat1: -0.5, nx: 651, ny: 601, tex: '/learn/sgr/region.jpg', far: 160 },
+  { src: '/learn/sgr/corridor.bin', lon0: 34.9, lon1: 39.7, lat0: -7.8, lat1: -5.4, nx: 961, ny: 481, tex: '/learn/sgr/corridor.jpg', near: 160 },
+];
+type G = [number, number];
+type T = { en: string; sw: string };
+const NONE = { en: '', sw: '' };
+const same = (s: string): T => ({ en: s, sw: s });
+
+// how far along a line (0–1) a place is: the nearest vertex, measured by length
+const kmOf = (a: G, b: G) => Math.hypot((b[0] - a[0]) * 110.5, (b[1] - a[1]) * 110.6);
+const along = (line: G[], p: G) => {
+  const cum = [0]; for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + kmOf(line[i - 1], line[i]));
+  let best = 0; line.forEach((q, i) => { if (kmOf(q, p) < kmOf(line[best], p)) best = i; });
+  return cum[best] / cum[cum.length - 1];
+};
+// slider labels: one per percent, showing the last stop passed
+const stopLabels = (line: G[], stops: { at: G; t: T }[], lang: 'en' | 'sw') => {
+  const fs = stops.map((s) => ({ f: along(line, s.at), t: s.t[lang] }));
+  return Array.from({ length: 101 }, (_, i) => { const v = i / 100; let lab = fs[0].t; for (const s of fs) if (v + 1e-9 >= s.f) lab = s.t; return lab; }).join('|');
+};
+
+// the old line, 1905–1914 (dates: Wikipedia, Central Line; the slider shows the dates only at the places they name)
+const layStops = [
+  { at: [39.2828, -6.8245] as G, t: { en: '1905 · Dar es Salaam', sw: '1905 · Dar es Salaam' } },
+  { at: [37.6724, -6.8224] as G, t: { en: '1907 · Morogoro', sw: '1907 · Morogoro' } },
+  { at: [36.9844, -6.8314] as G, t: { en: '1909 · Kilosa', sw: '1909 · Kilosa' } },
+  { at: [35.7494, -6.1839] as G, t: { en: 'Dodoma', sw: 'Dodoma' } },
+  { at: TABORA, t: { en: 'Tabora', sw: 'Tabora' } },
+  { at: KIGOMA, t: { en: '1914 · Kigoma', sw: '1914 · Kigoma' } },
+];
+// stations on the new line, Dar es Salaam to Dodoma (TRC and Wikipedia; positions from OpenStreetMap)
+const stations: { at: G; t: T }[] = [
+  { at: DAR, t: same('Dar es Salaam') }, { at: PUGU, t: same('Pugu') }, { at: [38.8621, -6.8363], t: same('Soga') }, { at: [38.6615, -6.8094], t: same('Ruvu') },
+  { at: [38.1351, -6.7781], t: same('Ngerengere') }, { at: MORO, t: same('Morogoro') }, { at: [37.3482, -6.7581], t: same('Mkata') }, { at: KILOSA, t: same('Kilosa') },
+  { at: [36.6909, -6.6347], t: same('Kidete') }, { at: [36.3914, -6.4404], t: same('Gulwe') }, { at: [36.1434, -6.3629], t: same('Igandu') }, { at: DODOMA, t: same('Dodoma') },
+];
+const stationPct = stations.map((s) => Math.round(along(sgrDrive, s.at) * 100));
+
+type Lab = { l: string; at: G; h?: number; icon?: string; side?: string; t: T; lp?: 'left' | 'right'; from?: G; dur?: number; big?: boolean; cls?: string;
+  model?: string; n?: number; face?: G; spread?: number; scale?: number; heading?: boolean; ga?: string; path?: G[]; span?: number; gm?: string; gt?: number };
+const CARAVAN: G[] = [[38.9, -6.44], [37.7, -6.62], [36.49, -6.35], [35.0, -5.9], [33.9, -5.3], [32.8, -5.02], [31.0, -5.0], [29.68, -4.91]];
+const labs: Lab[] = [
+  { l: 'names', at: [35.3, -7.6], t: { en: 'TANZANIA', sw: 'TANZANIA' }, cls: 'nm3 nm3--big' },
+  { l: 'names', at: [40.6, -7.6], t: { en: 'Indian Ocean', sw: 'Bahari ya Hindi' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [33.0, -1.4], t: { en: 'Lake Victoria', sw: 'Ziwa Viktoria' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [29.9, -6.6], t: { en: 'Lake Tanganyika', sw: 'Ziwa Tanganyika' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: [34.6, -11.0], t: { en: 'Lake Nyasa', sw: 'Ziwa Nyasa' }, cls: 'nm3 nm3--w' },
+  { l: 'pl-dar', at: DAR, t: same('Dar es Salaam'), cls: 'pl3' },
+  { l: 'pl-pugu', at: PUGU, t: same('Pugu'), cls: 'pl3', lp: 'left' },
+  { l: 'pl-moro', at: MORO, t: same('Morogoro'), cls: 'pl3' },
+  { l: 'pl-kilosa', at: KILOSA, t: same('Kilosa'), cls: 'pl3', lp: 'left' },
+  { l: 'pl-dodoma', at: DODOMA, t: same('Dodoma'), cls: 'pl3', lp: 'left' },
+  { l: 'pl-tabora', at: TABORA, t: same('Tabora'), cls: 'pl3', lp: 'left' },
+  { l: 'pl-isaka', at: ISAKA, t: same('Isaka'), cls: 'pl3' },
+  { l: 'pl-mwanza', at: MWANZA, t: same('Mwanza'), cls: 'pl3' },
+  { l: 'pl-kigoma', at: KIGOMA, t: same('Kigoma'), cls: 'pl3' },
+  // the stations, lit as the train passes them (data-gm / data-gt follow the drive slider)
+  ...stations.slice(1, -1).map((s, i): Lab => ({ l: 'stations', at: s.at, t: s.t, cls: 'pl3 pl3--st', lp: i % 2 ? 'left' : 'right', gm: 'drive', gt: stationPct[i + 1] })),
+  // today
+  { l: 'station-dar', at: DAR, t: NONE, model: 'station', scale: 0.06, spread: 0, face: sgrDrive[6], cls: 'm3' },
+  { l: 'station-dodoma', at: DODOMA, t: NONE, model: 'station', scale: 0.06, spread: 0, face: sgrDrive[sgrDrive.length - 6], cls: 'm3' },
+  { l: 'train-dar', at: [39.262, -6.829], t: NONE, side: 'et', model: 'train', scale: 0.07, spread: 0, face: sgrDrive[8], cls: 'm3' },
+  { l: 'freight', at: [39.235, -6.838], t: NONE, side: 'et', model: 'freight', scale: 0.08, spread: 0, face: sgrDrive[10], cls: 'm3' },
+  // the caravans (illustrative)
+  { l: 'porters', at: [35.6, -6.1], t: { en: 'A caravan (illustrative)', sw: 'Msafara (mfano)' }, icon: 'load', side: 'neutral', from: [38.9, -6.44], dur: 7000, model: 'porter', n: 9, spread: 2.2, scale: 2.4, heading: true, lp: 'right' },
+  // the old line: the railhead follows the slider
+  { l: 'railhead', at: oldMain[0], t: { en: 'Railhead', sw: 'Mwisho wa reli' }, icon: 'rail', side: 'et', model: 'steam', scale: 1.1, spread: 0, heading: true, ga: 'lay', path: oldMain, span: 1, lp: 'right' },
+  // the ride
+  { l: 'train-drive', at: sgrDrive[0], t: NONE, side: 'et', model: 'train', scale: 0.12, spread: 0, heading: true, ga: 'drive', path: sgrDrive, span: 1, cls: 'm3' },
+  { l: 'stone', at: [39.1262, -6.8838], t: NONE, side: 'neutral', model: 'stone', scale: 0.7, spread: 0, face: [39.126, -6.88], cls: 'm3' },
+  { l: 'stone', at: [39.1262, -6.8838], h: 0.02, icon: 'stone', side: 'et', big: true, t: { en: 'Foundation stone, 12 April 2017', sw: 'Jiwe la msingi, 12 Aprili 2017' }, lp: 'right' },
+  // the network
+  { l: 'sgr-build', at: [34.4, -5.35], t: { en: 'BEING BUILT', sw: 'INAJENGWA' }, cls: 'nm3 nm3--s' },
+  { l: 'sgr-plan', at: [30.6, -4.0], t: { en: 'PLANNED · to Burundi', sw: 'IMEPANGWA · hadi Burundi' }, cls: 'nm3 nm3--s' },
+  { l: 'sgr-plan', at: [31.6, -2.6], t: { en: 'PLANNED · to Rwanda', sw: 'IMEPANGWA · hadi Rwanda' }, cls: 'nm3 nm3--s' },
+];
+const OLD = 'rgba(233,217,166,0.95)'; const NEW = '#f5f5f0';
+const routes = [
+  { l: 'caravan', color: '#d8c9a3', pts: CARAVAN, dash: 9 },
+  { l: 'old', color: OLD, pts: oldMain },
+  { l: 'old-mwanza', color: OLD, pts: oldMwanza },
+  { l: 'sgr', color: NEW, pts: sgrDrive },
+  { l: 'sgr-build', color: NEW, pts: sgrWest, dash: 7 },
+  { l: 'sgr-build', color: NEW, pts: sgrNorth, dash: 7 },
+  { l: 'sgr-build', color: NEW, pts: approxTabIsa, dash: 7 },
+  { l: 'sgr-build', color: NEW, pts: approxTabKig, dash: 7 },
+  { l: 'sgr-plan', color: NEW, pts: planBurundi, dash: 2.5, gap: 2 },
+  { l: 'sgr-plan', color: NEW, pts: planRwanda, dash: 2.5, gap: 2 },
+];
+const loadLabels = { en: Array.from({ length: 11 }, (_, i) => `${(i * 1000).toLocaleString('en-GB')} t`).join('|'), sw: Array.from({ length: 11 }, (_, i) => `tani ${(i * 1000).toLocaleString('en-GB')}`).join('|') };
+const sceneJson = JSON.stringify(scenes);
+const geo = (p: G, h = 0) => `${p[0]} ${p[1]} ${h}`;
+const ll = (p?: G) => (p ? `${p[0]} ${p[1]}` : undefined);
+const quizzes = [
+  { id: 'way', q: ui.wayQ, opts: ui.way, done: ui.wayDone, src: 'Central Line (Tanzania) (Wikipedia)' },
+  { id: 'gauge', q: ui.gaugeQ, opts: ui.gauge, done: ui.gaugeDone, src: 'Central Line (Tanzania) (Wikipedia); Tanzania Standard Gauge Railway (Wikipedia)' },
+  { id: 'speed', q: ui.speedQ, opts: ui.speed, done: ui.speedDone, src: 'TRC: About SGR (trc.co.tz)' },
+  { id: 'next', q: ui.nextQ, opts: ui.next, done: ui.nextDone, src: 'Central Line (Tanzania) (Wikipedia)' },
+];
+---
+<StoryLayout title="Two railways: the old line and the new, an interactive 3D story | African Intelligence: Learn | Native Media"
+  description="A nine-minute interactive 3D story of Tanzania’s two central railways: the German Central Line of 1905–1914 and the new electric standard gauge railway. Guess, lay the old line, load a freight train and drive to Dodoma. In English and Kiswahili."
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: 'Two railways: the old line and the new, an interactive 3D story', learningResourceType: 'Interactive story', educationalLevel: ['Secondary school', 'University'], inLanguage: ['en', 'sw'], timeRequired: 'PT9M', provider: { '@type': 'Organization', name: 'Native Media' } }}>
+  <div class="sty sty--3d" data-story data-lang="en" data-scenes={sceneJson} data-places="{}" data-w="100" data-h="100" data-lon0="0" data-lat1="0">
+    <svg class="sty__ghost" data-map viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div class="sty__3d" data-three data-terrain={JSON.stringify(terrain)} data-exag="3" data-lonc="35" data-latc="-6" data-intro={JSON.stringify(INTRO)} data-models="/learn/sgr/models/" data-grow-max="9" data-model-dist="2200" data-detail-dist="160" aria-hidden="true"></div>
+    <svg class="sprite" aria-hidden="true" width="0" height="0">
+      <symbol id="i-rail" viewBox="0 0 32 32"><path d="M9 3h3l-2 26H7zM20 3h3l2 26h-3z"></path><path d="M6 8h20v2.4H6zM6 15h20v2.4H6zM6 22h20v2.4H6z"></path></symbol>
+      <symbol id="i-load" viewBox="0 0 32 32"><circle cx="16" cy="11" r="3.2"></circle><path d="M10 3h12v5H10zM11 30l1-12a4 4 0 0 1 8 0l1 12z"></path></symbol>
+      <symbol id="i-stone" viewBox="0 0 32 32"><path d="M8 10h16v16H8z"></path><path d="M4 26h24v4H4z"></path><path d="M11 14h10v1.8H11zM11 18h10v1.8H11z" fill="#07090a"></path></symbol>
+      <symbol id="i-lorry" viewBox="0 0 32 20"><path d="M1 2h19v12H1zM21 6h6l4 4v4H21z"></path><circle cx="7" cy="16" r="3"></circle><circle cx="25" cy="16" r="3"></circle></symbol>
+    </svg>
+    <div class="l3s" aria-hidden="true">
+      {labs.map((b) => (
+        <div class:list={['l3', b.cls ?? 'ico3', b.side && `ico3--${b.side}`, { 'ico3--big': b.big, 'l3--left': b.lp === 'left' }]}
+          data-l={b.l} data-geo={geo(b.at, b.h ?? 0)} data-from3={ll(b.from)} data-dur={b.dur}
+          data-model={b.model} data-n={b.n} data-side={b.model ? b.side ?? 'neutral' : undefined} data-face={ll(b.face)} data-spread={b.spread} data-scale={b.scale}
+          data-heading={b.heading ? 'travel' : undefined} data-ga3={b.ga} data-a={ll(b.path?.[0])} data-b={ll(b.path?.[b.path.length - 1])} data-path={b.path?.map((p) => `${p[0]} ${p[1]}`).join(',')} data-t={b.ga ? 0 : undefined} data-span={b.span}
+          data-gm={b.gm} data-gt={b.gt}>
+          <div class="l3__in">
+            {b.icon ? <span class="l3__i"><svg viewBox="0 0 32 32"><use href={`#i-${b.icon}`}></use></svg></span> : b.cls?.startsWith('pl3') ? <span class="l3__dot"></span> : null}
+            {(b.t.en || b.t.sw) && <span class="l3__t"><Bi t={b.t} /></span>}
+          </div>
+        </div>
+      ))}
+      {routes.map((r) => <i class="rt3" data-route data-l={r.l} data-color={r.color} data-dash={r.dash} data-gap={r.gap} data-pts={r.pts.map((p) => `${p[0]} ${p[1]}`).join(',')}></i>)}
+    </div>
+    <div class="dim3" data-l="dim3" aria-hidden="true"></div>
+    <p class="noweb" data-noweb hidden><Bi t={{ en: 'Your browser cannot show the 3D map. The story still works: read on.', sw: 'Kivinjari chako hakiwezi kuonyesha ramani ya 3D. Hadithi bado inafanya kazi: endelea kusoma.' }} /></p>
+    <p class="drag3" aria-hidden="true"><Bi t={ui.drag} /></p>
+    <div class="sty__vig" aria-hidden="true"></div>
+
+    <header class="hud" data-hud hidden>
+      <div class="hud__when"><p class="hud__date" data-date></p><p class="hud__place" data-place></p></div>
+      <div class="hud__ctl">
+        <span class="hud__ch" data-chapter aria-hidden="true"></span>
+        <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
+        <button type="button" class="ic" data-mute aria-pressed="true"><span class="sr-only"><Bi t={{ en: 'Sound', sw: 'Sauti' }} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></button>
+        <a class="ic" href="/learn#map" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+      </div>
+      <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
+    </header>
+    <div class="srcpop" id="src-pop" data-src-pop hidden><p class="srcpop__k"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></p><p data-src></p><p class="srcpop__n" data-note></p><p class="srcpop__n"><Bi t={ui.quoteNote} /></p><p class="srcpop__n" data-sw-note><Bi t={{ en: '', sw: 'Tafsiri ya Kiswahili bado inakaguliwa.' }} /></p><a href="/learn/two-railways/go-deeper#sources"><Bi t={{ en: 'All sources', sw: 'Vyanzo vyote' }} /> →</a></div>
+
+    <section class="cap" data-cap hidden aria-label="Story">
+      <p class="cap__ch" data-cap-ch></p>
+      <p class="cap__t" data-text aria-live="polite"></p>
+
+      {quizzes.map((z) => (
+        <div class="ia rv" data-ia={z.id} data-reveal="quiz" hidden>
+          <p class="ia__lab"><span class="stamp"><Bi t={ui.guess} /></span> <Bi t={z.q} /></p>
+          <div class="rv__list rv__list--q">
+            {z.opts.map((o) => <button type="button" class="art art--q" data-rv data-right={'right' in o ? '' : undefined} aria-pressed="false"><b><Bi t={o.k} /></b></button>)}
+          </div>
+          <p class="ia__no" data-rv-no hidden aria-live="polite"><Bi t={ui.notQuite} /></p>
+          <div class="ia__done" data-rv-done hidden aria-live="polite">
+            <p><Bi t={z.done} /></p>
+            {z.id === 'gauge' && (
+              <svg class="gauge" viewBox="0 0 350 150" role="img" aria-label="The old track, 1,000 mm, and the new track, 1,435 mm, side by side">
+                {[0, 1].map((k) => { const w = k ? 143.5 : 100; const x0 = k ? 190 : 16 + (143.5 - 100) / 2; return (
+                  <g>
+                    {[0, 1, 2, 3, 4, 5].map((i) => <rect x={x0 - 14} y={18 + i * 18} width={w + 28} height="7" class="gauge__sl"></rect>)}
+                    <rect x={x0 - 3} y="10" width="6" height="110" class:list={['gauge__r', { 'gauge__r--new': k }]}></rect>
+                    <rect x={x0 + w - 3} y="10" width="6" height="110" class:list={['gauge__r', { 'gauge__r--new': k }]}></rect>
+                    <path d={`M${x0} 132h${w}`} class="gauge__m"></path>
+                    <text x={x0 + w / 2} y="146" text-anchor="middle" class="gauge__t">{k ? '1,435 mm' : '1,000 mm'}</text>
+                  </g>); })}
+              </svg>
+            )}
+            {z.id === 'gauge' && <p class="gauge__k"><span><Bi t={ui.oldTrack} /></span><span><Bi t={ui.newTrack} /></span></p>}
+            <small>{z.src}</small>
+          </div>
+        </div>
+      ))}
+
+      <div class="ia" data-ia="lay" hidden>
+        <label class="ia__lab"><span><Bi t={ui.layHint} /> <b class="yr" data-gather-year data-labels={stopLabels(oldMain, layStops, 'en')} data-labels-sw={stopLabels(oldMain, layStops, 'sw')}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.layDone} /> <small>Central Line (Tanzania) (Wikipedia)</small></p>
+      </div>
+
+      <div class="ia" data-ia="load" hidden>
+        <label class="ia__lab"><span><Bi t={ui.loadHint} /> <b class="yr" data-gather-year data-labels={loadLabels.en} data-labels-sw={loadLabels.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <div class="lorries" aria-hidden="true">{Array.from({ length: 50 }, (_, i) => <svg viewBox="0 0 32 20" data-gt={(i + 1) * 2}><use href="#i-lorry"></use></svg>)}</div>
+        <p class="ia__note"><Bi t={ui.loadUnit} /></p>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.loadDone} /> <small>TRC: About SGR (trc.co.tz)</small></p>
+      </div>
+
+      <div class="ia" data-ia="drive" hidden>
+        <label class="ia__lab"><span><Bi t={ui.driveHint} /> <b class="yr" data-gather-year data-labels={stopLabels(sgrDrive, stations, 'en')} data-labels-sw={stopLabels(sgrDrive, stations, 'sw')}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><Bi t={ui.driveDone} /> <small>TRC: Dar es Salaam–Morogoro; Tanzania Standard Gauge Railway (Wikipedia)</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="sections" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.secQ} /></p>
+        <div class="rv__list">
+          {ui.sections.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v">{!('noStamp' in a) && <><span class="stamp"><Bi t={{ en: 'TRC figure', sw: 'Takwimu ya TRC' }} /></span> </>}<Bi t={a.v} /></span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><Bi t={ui.secDone} /> <small>TRC project pages (trc.co.tz), read 15 December 2026</small></p>
+      </div>
+
+      <div class="ia" data-ia="question" hidden>
+        <div class="qopts" role="group">
+          {question.options.map((o, i) => <button type="button" class="qopt" data-opt={i} aria-pressed="false"><Bi t={o} /></button>)}
+        </div>
+        <p class="qans" data-qans hidden aria-live="polite"><Bi t={question.answer} /></p>
+      </div>
+
+      <nav class="cap__nav" aria-label="Story navigation">
+        <button type="button" class="nav nav--back" data-back><span aria-hidden="true">←</span><span class="sr-only"><Bi t={{ en: 'Back', sw: 'Rudi' }} /></span></button>
+        <span class="cap__pos" data-pos aria-hidden="true"></span>
+        <button type="button" class="nav nav--next" data-next><Bi t={{ en: 'Next', sw: 'Endelea' }} /> <span aria-hidden="true">→</span></button>
+      </nav>
+    </section>
+
+    <section class="ttl" data-title aria-labelledby="ttl-h">
+      <p class="ttl__sub"><Bi t={ui.sub} /></p>
+      <h1 id="ttl-h" class="ttl__h"><Bi t={ui.title} /></h1>
+      <p class="ttl__tag"><Bi t={ui.tagline} /></p>
+      <div class="ttl__lang" role="group" aria-label="Language / Lugha">
+        <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
+      </div>
+      <button type="button" class="btn ttl__go" data-begin><Bi t={{ en: 'Begin', sw: 'Anza' }} /> <span aria-hidden="true">→</span></button>
+      <p class="ttl__hint"><span class="hint-touch"><Bi t={{ en: 'Tap to continue. Swipe to go back.', sw: 'Gusa kuendelea. Telezesha kurudi.' }} /></span><span class="hint-keys"><Bi t={{ en: 'Tap or press space to continue. Swipe or press ← to go back.', sw: 'Gusa au bonyeza space kuendelea. Telezesha au bonyeza ← kurudi.' }} /></span></p>
+      <p class="ttl__by">African Intelligence: Learn · Native Media</p>
+      <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/two-railways/go-deeper">Read the full guide instead</a>.</p></noscript>
+    </section>
+
+    <section class="fin" data-end hidden aria-labelledby="fin-h">
+      <p class="ttl__sub">African Intelligence: Learn</p>
+      <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
+      <p class="fin__t"><Bi t={{ en: 'A timeline, how solid each claim is, TRC’s own figures (and where they disagree), and questions to explore.', sw: 'Matukio kwa mpangilio, uthabiti wa kila dai, takwimu za TRC yenyewe (na mahali zinapotofautiana), na maswali ya kutafakari.' }} /></p>
+      <div class="fin__a">
+        <a class="btn" href="/learn/two-railways/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>
+        <button type="button" class="btn btn--ghost" data-share><Bi t={{ en: 'Share', sw: 'Shiriki' }} /></button>
+      </div>
+      <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
+      <NextStory />
+      <a class="fin__more" href="/learn#map"><Bi t={{ en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' }} /> →</a>
+      <details class="fin__tx">
+        <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
+        <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
+      </details>
+      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM; heights exaggerated ×3. Colour: Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016); the images show today’s land. Railway lines and stations © OpenStreetMap contributors (ODbL); the new line from Tabora to Isaka and to Kigoma is drawn along the old line (approximate), and the lines to Burundi and Rwanda are sketches. The caravan road is illustrative. Figures about the new railway are Tanzania Railways Corporation’s own (trc.co.tz). Trains, station, stone and porters are generic models made in Blender, drawn larger than life.</p>
+    </section>
+  </div>
+</StoryLayout>
+
+<script>
+  import '../../../scripts/story';
+  import '../../../scripts/story3d';
+</script>
+
+<style>
+  .sty__ghost { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sty__3d { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+  :global(.is-3d-ready) .sty__3d { opacity: 1; }
+  .sty__3d :global(canvas) { display: block; width: 100%; height: 100%; }
+  .l3s { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .l3 { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.6s; will-change: transform; }
+  :global(.l3.on) { opacity: 1; }
+  .l3__in { display: flex; align-items: center; gap: 0.45rem; transform: translate(-1rem, -50%); white-space: nowrap; }
+  .l3--left .l3__in { flex-direction: row-reverse; transform: translate(calc(-100% + 1rem), -50%); }
+  .l3__i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(7, 9, 10, 0.85); border: 1.6px solid currentColor; flex: none; }
+  .ico3--big .l3__i { width: 2.6rem; height: 2.6rem; }
+  .ico3--big .l3__in { transform: translate(-1.3rem, -50%); }
+  .ico3--big.l3--left .l3__in { transform: translate(calc(-100% + 1.3rem), -50%); }
+  .l3__i svg { width: 62%; height: 62%; fill: currentColor; }
+  .l3__t { font-family: var(--font-display); font-weight: 800; font-size: 0.8rem; color: #f5f5f0; text-shadow: 0 0 3px #07090a, 0 0 6px #07090a, 0 1px 2px #07090a; }
+  .ico3 { color: #f5f5f0; }
+  .ico3--et { color: #ed7d3e; } .ico3--neutral .l3__i { color: #e9d9a6; }
+  .pl3 .l3__in { gap: 0.4rem; transform: translate(-0.3rem, -50%); }
+  .pl3.l3--left .l3__in { transform: translate(calc(-100% + 0.3rem), -50%); }
+  .l3__dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #f5f5f0; border: 1.5px solid #07090a; flex: none; }
+  .pl3 .l3__t { font-weight: 700; font-size: 0.78rem; }
+  /* stations on the ride: dim until the train passes, then lit */
+  .pl3--st .l3__t { font-size: 0.7rem; color: rgba(245, 245, 240, 0.55); transition: color 0.3s; }
+  .pl3--st .l3__dot { width: 0.45rem; height: 0.45rem; background: rgba(245, 245, 240, 0.4); transition: background 0.3s, box-shadow 0.3s; }
+  :global(.pl3--st.past) .l3__t { color: #f5f5f0; }
+  /* on small screens the station names would crowd: dots only (the slider names the station) */
+  @media (max-width: 48rem) { .pl3--st .l3__t { display: none; } }
+  :global(.pl3--st.past) .l3__dot { background: #ed7d3e; box-shadow: 0 0 0 3px rgba(237, 125, 62, 0.3); }
+  .nm3 .l3__in { transform: translate(-50%, -50%); }
+  .nm3 .l3__t { font-weight: 800; letter-spacing: 0.22em; font-size: 0.85rem; color: rgba(245, 245, 240, 0.7); }
+  .nm3--big .l3__t { font-size: 1.15rem; letter-spacing: 0.3em; }
+  .nm3--w .l3__t { font-style: italic; letter-spacing: 0.04em; font-weight: 600; color: #7cb2d8; }
+  .nm3--s .l3__t { font-size: 0.68rem; letter-spacing: 0.16em; }
+  .rt3 { display: none; }
+  .dim3 { position: absolute; inset: 0; background: #07090a; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  :global(.dim3.on) { opacity: 0.45; }
+  .noweb { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); max-width: 26rem; text-align: center; color: #c9c9c2; }
+  .drag3 { position: absolute; right: 1rem; bottom: 1rem; margin: 0; font-size: 0.74rem; color: #9a9a94; pointer-events: none; }
+  @media (pointer: coarse) { .drag3 { display: none; } }
+  .fin__credit { margin: 1rem 0 0; font-size: 0.72rem; color: #9a9a94; }
+  .rv__list { display: grid; gap: 0.45rem; margin-top: 0.4rem; }
+  .rv__list--q { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+  .art { appearance: none; cursor: pointer; display: grid; gap: 0.25rem; text-align: left; padding: 0.6rem 0.8rem; min-height: 2.75rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; font-size: 0.92rem; }
+  .art:hover:not(:disabled) { border-color: #ed7d3e; }
+  .art b { font-family: var(--font-display); }
+  .art:not(.art--q) b::after { content: ' ?'; color: #ed7d3e; }
+  .art[aria-pressed='true'] b::after { content: ''; }
+  .art__v { color: #ed7d3e; display: none; }
+  .art[aria-pressed='true'] .art__v { display: block; }
+  /* guesses */
+  .art--q { text-align: center; }
+  .art.is-right { border-color: #ed7d3e; background: rgba(237, 125, 62, 0.16); }
+  .art.is-right b::before { content: '✓ '; color: #ed7d3e; }
+  .art.is-wrong { opacity: 0.45; text-decoration: line-through; cursor: default; }
+  :global(.rv.is-done) .art--q:not(.is-right) { opacity: 0.4; }
+  .ia__no { margin: 0.45rem 0 0; font-size: 0.85rem; color: #e9d9a6; }
+  .ia__done p { margin: 0; }
+  .stamp { display: inline-block; padding: 0.05rem 0.35rem; border: 1px solid currentColor; font-family: var(--font-mono, monospace); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; vertical-align: 0.1em; }
+  .ia__lab .stamp { color: #ed7d3e; }
+  .ia__done small, .ia__note small { display: block; margin-top: 0.3rem; font-weight: 400; font-size: 0.72rem; color: #9a9a94; }
+  .yr { color: #f5f5f0; margin-left: 0.4rem; }
+  .ia__note { margin: 0.4rem 0 0; font-size: 0.76rem; color: #9a9a94; }
+  /* the gauge drawing */
+  .gauge { display: block; width: 100%; max-width: 21rem; margin: 0.6rem 0 0.2rem; }
+  .gauge__sl { fill: #6b6258; }
+  .gauge__r { fill: #c9c4b8; } .gauge__r--new { fill: #ed7d3e; }
+  .gauge__m { stroke: #f5f5f0; stroke-width: 1.2; }
+  .gauge__t { fill: #f5f5f0; font-size: 12px; font-family: var(--font-display); font-weight: 700; }
+  .gauge__k { display: flex; justify-content: space-around; max-width: 21rem; margin: 0; font-size: 0.75rem; color: #9a9a94; }
+  /* lorries the freight train replaces */
+  .lorries { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.25rem 0.35rem; max-width: 20rem; margin: 0.6rem 0 0; }
+  .lorries svg { width: 100%; height: auto; fill: #e9d9a6; transition: opacity 0.25s, transform 0.25s; }
+  .lorries :global(svg.past) { opacity: 0.12; transform: scale(0.8); }
+</style>

@@ -341,8 +341,20 @@ if (root) {
   }
 
   // Reveal (generic): buttons that reveal an answer. data-reveal="any" finishes on the first choice, "all" when every button is opened.
+  // data-reveal="quiz": guess first. The button with data-right is the answer; a wrong guess shows [data-rv-no] and lets you try again.
   $$('[data-ia][data-reveal]').forEach((box) => {
     const name = box.dataset.ia!; const mode = box.dataset.reveal; const btns = [...box.querySelectorAll<HTMLButtonElement>('[data-rv]')]; const rd = box.querySelector<HTMLElement>('[data-rv-done]');
+    if (mode === 'quiz') {
+      const no = box.querySelector<HTMLElement>('[data-rv-no]');
+      btns.forEach((b) => b.addEventListener('click', () => {
+        if (box.classList.contains('is-done')) return;
+        b.setAttribute('aria-pressed', 'true');
+        if ('right' in b.dataset) { b.classList.add('is-right'); if (no) no.hidden = true; if (rd) rd.hidden = false; box.classList.add('is-done'); Snd.fx('chime'); }
+        else { b.classList.add('is-wrong'); b.disabled = true; if (no) no.hidden = false; Snd.fx('drop'); }
+      }));
+      enter[name] = () => { btns.forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.classList.remove('is-right', 'is-wrong'); b.disabled = false; }); if (rd) rd.hidden = true; if (no) no.hidden = true; box.classList.remove('is-done'); };
+      return;
+    }
     btns.forEach((b) => b.addEventListener('click', () => {
       if (mode === 'any' && btns.some((x) => x.getAttribute('aria-pressed') === 'true')) return;
       b.setAttribute('aria-pressed', 'true'); Snd.fx('drop');
@@ -364,6 +376,9 @@ if (root) {
         el.dataset.pin = `${a[0] + (b[0] - a[0]) * k} ${a[1] + (b[1] - a[1]) * k}`; setPin(el); el.classList.toggle('moved', k >= 1);
       });
       if (yr) { const labels = ((lang === 'sw' ? yr.dataset.labelsSw : yr.dataset.labels) || '').split('|'); yr.textContent = labels[Math.min(labels.length - 1, Math.floor(t * labels.length))] || ''; }
+      // [data-gt="<0–100>"] inside the moment: switched to .past once the slider passes that value (e.g. lorries a train replaces)
+      // (or anywhere on the page with data-gm="<moment name>", e.g. stations a train has passed)
+      [...box.querySelectorAll<HTMLElement>('[data-gt]'), ...$$(`[data-gm="${name}"]`)].forEach((el) => el.classList.toggle('past', v >= Number(el.dataset.gt)));
       if (gd && v >= 98 && gd.hidden) { gd.hidden = false; Snd.fx('chime'); }
     };
     range.addEventListener('input', () => set(+range.value));
