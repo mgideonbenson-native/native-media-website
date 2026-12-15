@@ -1,0 +1,148 @@
+---
+/**
+ * African Intelligence: Learn — The dam in the gorge (the Julius Nyerere Hydropower Station): Go deeper (guide to the 3D story at
+ * /learn/nyerere-dam). Content and sources: src/data/learn/nyerere.ts. Check citations:
+ * node scripts/verify-learn-sources.mjs src/data/learn/nyerere-story.ts src/data/learn/nyerere.ts
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { meta, evidence, disagreements, timeline, discussion, bibliography } from '../../../data/learn/nyerere';
+
+const tagLabel: Record<string, [string, string]> = { official: ['Ministry', 'from Tanzania’s Ministry of Energy'], builder: ['Builder’s figure', 'from the builder, Elsewedy Electric'], recorded: ['Evidence', 'from the Wikipedia article and the works it cites'], news: ['News', 'from a named news report'], illustrative: ['Illustrative', 'a model or estimate to help explain, not evidence'] };
+const usedTags = Object.entries(tagLabel).filter(([k]) => evidence.some((e) => e.tag === k));
+const citation = 'Native Media (2026). “The dam in the gorge: the Julius Nyerere Hydropower Station”. African Intelligence: Learn. https://nativemedia.co.tz/learn/nyerere-dam';
+---
+<BaseLayout title="The dam in the gorge, go deeper | African Intelligence: Learn | Native Media"
+  description="A guide to the 3D story of the Julius Nyerere Hydropower Station on the Rufiji River: how solid each claim is, where the Ministry, the builder and Wikipedia disagree, a timeline, questions and every source.">
+  <section class="gd theme-dark" aria-labelledby="gd-h">
+    <div class="wrap gd__in">
+      <nav aria-label="Breadcrumb" class="crumbs"><ol><li><a href="/">Home</a></li><li><a href="/learn">African Intelligence: Learn</a></li><li><a href="/learn/nyerere-dam">The dam in the gorge</a></li><li><span aria-current="page">Go deeper</span></li></ol></nav>
+      <p class="eyebrow">Go deeper</p>
+      <h1 id="gd-h">The dam in the gorge</h1>
+      <p class="lede">Engineers looked at Stiegler’s Gorge on the Rufiji River for nearly a century before a dam was built there. Here is what each source says about the Julius Nyerere Hydropower Station, whose figures the story uses, and where the figures disagree.</p>
+      <div class="gd__a"><a class="btn" href="/learn/nyerere-dam">Watch the 3D story <span aria-hidden="true">→</span></a><span class="badge">First edition · review in progress</span></div>
+      <nav class="toc" aria-label="On this page"><a href="#evidence">How solid is it?</a><a href="#figures">Where figures disagree</a><a href="#timeline">Timeline</a><a href="#questions">Questions</a><a href="#sources">Sources</a></nav>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="evidence" aria-labelledby="ev-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">How solid is it?</p><h2 id="ev-t">How solid is each claim?</h2>
+        <p class="lede">Each claim in the story is tagged by where it comes from. The Ministry of Energy is the official source; the builder’s and Wikipedia’s figures are shown beside it, labelled.</p></div>
+      <ul class="keyl">{usedTags.map(([k, v]) => <li><span class:list={['tg', `tg--${k}`]}>{v[0]}</span> {v[1]}</li>)}</ul>
+      <div class="mvt__w"><table class="mvt">
+        <thead><tr><th scope="col">Claim</th><th scope="col">Evidence</th><th scope="col">Note</th></tr></thead>
+        <tbody>{evidence.map((e) => <tr><td><b>{e.claim}</b></td><td><span class:list={['tg', `tg--${e.tag}`]}>{tagLabel[e.tag][0]}</span></td><td>{e.note}<small class="src">{e.src}</small></td></tr>)}</tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="figures" aria-labelledby="fg-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Where figures disagree</p><h2 id="fg-t">Same dam, different numbers.</h2>
+        <p class="lede">The sources do not always agree. Here is each disagreement we found, and what the story does about it. The story also leaves out the cost.</p></div>
+      <div class="mvt__w"><table class="mvt">
+        <thead><tr><th scope="col">Topic</th><th scope="col">What the sources say</th><th scope="col">In the story</th></tr></thead>
+        <tbody>{disagreements.map((d) => <tr><td><b>{d.topic}</b></td><td>{d.detail}</td><td>{d.used}</td></tr>)}</tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="timeline" aria-labelledby="tl-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Timeline</p><h2 id="tl-t">From a survey to a power station.</h2></div>
+      <ol class="tl">
+        {timeline.map((t) => <li class="tl__i tl__i--new"><span class="tl__d">{t.date}</span><div><p>{t.title}</p><small class="src">{t.src}</small></div></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="questions" aria-labelledby="cl-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Think it through</p><h2 id="cl-t">Questions to explore.</h2></div>
+      <div class="disc"><ol>{[...discussion.secondary, ...discussion.university].map((d) => <li>{d}</li>)}</ol></div>
+      <div class="cite"><p class="cite__k">Cite this story</p><p>{citation}</p><p class="muted small">For essays and research, cite the original works below, not this page alone.</p></div>
+    </div>
+  </section>
+
+  <section class="section theme-dark gs" id="sources" aria-labelledby="sr-t">
+    <div class="wrap">
+      <div class="section-head"><p class="eyebrow">Sources and method</p><h2 id="sr-t">Where every point comes from.</h2></div>
+      <div class="method">
+        <p><b>How we made this story.</b> The history summarises the Wikipedia article {meta.articles.map((a) => <>“{a.title}” (<a href={a.url} target="_blank" rel="noopener noreferrer">revision {a.revision}</a>)</>)}, read {meta.read}. Official figures come from the Ministry of Energy’s website and its project sheet; the builder’s from Elsewedy Electric’s project page; dates of the opening from news reports, each named.</p>
+        <p><b>The 3D map.</b> The terrain is real elevation data from AWS Terrain Tiles (Mapzen), built from sources including NASA’s SRTM, with heights exaggerated one and a half times. The colour comes from Sentinel-2 cloudless 2016 by EOX (CC BY 4.0), taken before the dam, so the ground under the water and around the wall is the valley before it was built on and flooded. The lake outline, the dam line, the power house, the substation and the river are traced from OpenStreetMap (© OpenStreetMap contributors, ODbL). The water level (about 180 m above sea level) and the height of the crest (about 196 m) are our estimates from elevation data, not published figures. The models were made with three.js after the Ministry’s photos and are simplified; the intake towers and surge shafts are placed by eye.</p>
+        <p><b>What we have not done yet.</b> TANESCO’s website could not be reached, so nothing in the story comes from it. A news report said the first power reached the grid in February 2024, but we could not open it to check, so the story leaves it out. The Kiswahili is a first draft for a native speaker to check. If you find an error, please <a href="/contact/general-inquiries">tell us</a>.</p>
+      </div>
+      <details class="biblio" open><summary>Works cited ({bibliography.length})</summary><ol>{bibliography.map((b) => <li><b>{b.key}</b> {b.ref}</li>)}</ol></details>
+      <p><a class="arrow-link" href="/learn">More from African Intelligence: Learn <span aria-hidden="true">→</span></a></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .gd { padding: calc(var(--header-h) + clamp(2.5rem, 6vw, 5rem)) 0 clamp(2.5rem, 5vw, 4rem); background: radial-gradient(50rem 26rem at 90% 0%, rgba(237, 125, 62, 0.14), transparent 60%), var(--black); }
+  .gd__in { display: grid; gap: 1.1rem; justify-items: start; }
+  .gd h1 { margin: 0; font-weight: 800; font-size: var(--step-4); letter-spacing: -0.03em; line-height: 1; max-width: 18ch; }
+  .gd .lede { margin: 0; max-width: 44rem; }
+  .gd__a { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
+  .badge { display: inline-block; padding: 0.25rem 0.55rem; border: 1px solid #d6c26e; color: #d6c26e; font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; color: var(--gray); }
+  .crumbs li + li::before { content: '/'; margin-right: 0.4rem; opacity: 0.6; }
+  .crumbs a { text-decoration: none; } .crumbs a:hover { color: var(--brand); } .crumbs [aria-current] { color: var(--paper); }
+  .toc { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+  .toc a { padding: 0.55rem 0.9rem; min-height: 2.75rem; display: inline-flex; align-items: center; border: 1px solid var(--line-dark); text-decoration: none; font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; }
+  .toc a:hover { border-color: var(--brand); }
+  .gs { border-top: 1px solid var(--line-dark); }
+  .src { display: block; margin-top: 0.5rem; font-size: 0.76rem; color: var(--gray); }
+  .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  .person { display: grid; grid-template-columns: 3.2rem 1fr; gap: 1rem; padding: 1.2rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
+  .person__m { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: #ed7d3e; color: #07090a; font-family: var(--font-display); font-weight: 800; }
+  .person h3 { margin: 0; font-size: 1.15rem; }
+  .person p { margin: 0.3rem 0 0; }
+  .person__r { color: var(--gray); font-size: 0.88rem; }
+  .tl { list-style: none; margin: 0; padding: 0 0 0 1.2rem; border-left: 2px solid var(--line-dark); max-width: 56rem; }
+  .tl__i { position: relative; display: grid; grid-template-columns: 10rem 1fr; gap: 1rem; padding: 0.85rem 0; }
+  .tl__i::before { content: ''; position: absolute; left: calc(-1.2rem - 6px); top: 1.2rem; width: 10px; height: 10px; border-radius: 50%; background: var(--gray); }
+  .tl__i--new::before { background: var(--brand); } .tl__i--struggle::before { background: var(--brand); } .tl__i--free::before { background: #d6c26e; } .tl__i--after::before { background: #8fc1e3; }
+  .tl__d { font-family: var(--font-display); font-weight: 800; }
+  .tl__i--free .tl__d { color: var(--brand); }
+  .tl__i p { margin: 0; }
+  @media (max-width: 36rem) { .tl__i { grid-template-columns: 1fr; gap: 0.2rem; } }
+  .parts { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .parts li { padding: 1.2rem; border: 1px solid var(--line-dark); border-top: 3px solid var(--brand); background: var(--charcoal); }
+  .parts__n { font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .parts h3 { margin: 0.3rem 0 0.4rem; font-size: 1.2rem; }
+  .parts p { margin: 0; }
+  .oc { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+  .views { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .views li { padding: 1.1rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
+  .views p { margin: 0; }
+  .views__w { font-family: var(--font-display); font-weight: 700; color: var(--brand); margin-bottom: 0.4rem !important; }
+  .disc2 { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+  .disc { padding: 1.3rem; border: 1px solid var(--line-dark); background: var(--charcoal); }
+  .disc ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.7rem; }
+  .tag-l { display: inline-block; margin: 0 0 1rem; padding: 0.35rem 0.6rem; font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; background: var(--brand); color: var(--black); }
+  .tag-l--u { background: #8fc1e3; }
+  .cite { margin-top: 1.6rem; padding: 1.2rem; border: 1px solid var(--line-dark); background: var(--charcoal); max-width: 60rem; }
+  .cite p { margin: 0 0 0.4rem; }
+  .cite__k { font-family: var(--font-display); font-weight: 700; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brand); }
+  .method { display: grid; gap: 0.8rem; max-width: 60rem; }
+  .method p { margin: 0; }
+  .method a { color: var(--brand); }
+  .biblio { margin: 1.6rem 0; max-width: 60rem; border-top: 1px solid var(--line-dark); padding-top: 0.6rem; }
+  .biblio summary { cursor: pointer; font-family: var(--font-display); font-weight: 700; min-height: 2.75rem; display: flex; align-items: center; }
+  .biblio ol { margin: 0.6rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.45rem; font-size: 0.9rem; color: var(--gray); }
+  .biblio b { color: var(--paper); margin-right: 0.3rem; }
+  .mx { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+  .mx ol, .mx ul { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.35rem; }
+  .care { max-width: 52rem; padding: 1rem 1.2rem; border-left: 3px solid #d6c26e; background: var(--charcoal); }
+  .care p { margin: 0; } .care ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+  .mvt { width: 100%; max-width: 64rem; border-collapse: collapse; font-size: 0.95rem; }
+  .mvt th, .mvt td { text-align: left; padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--line-dark); vertical-align: top; }
+  .mvt th { font-family: var(--font-display); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gray); }
+  .mvt td b { font-family: var(--font-display); }
+  .mvt__w { overflow-x: auto; }
+  @media (max-width: 40rem) { .mvt thead { display: none; } .mvt, .mvt tbody, .mvt tr, .mvt td { display: block; } .mvt tr { padding: 0.6rem 0; border-bottom: 1px solid var(--line-dark); } .mvt td { border: 0; padding: 0.2rem 0; } }
+.keyl { list-style: none; margin: 0 0 1.2rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; font-size: 0.88rem; color: var(--gray); }
+  .tg { display: inline-block; padding: 0.15rem 0.45rem; border: 1px solid currentColor; font-family: var(--font-display); font-weight: 700; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+  .tg--recorded { color: var(--paper); } .tg--official { color: var(--brand); } .tg--claim { color: #d6c26e; } .tg--debated { color: #8fc1e3; } .tg--myth { color: var(--brand); } .tg--builder { color: #d6c26e; } .tg--news { color: #8fc1e3; } .tg--illustrative { color: var(--gray); border-style: dashed; }
+</style>

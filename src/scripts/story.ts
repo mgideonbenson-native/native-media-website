@@ -355,13 +355,16 @@ if (root) {
       enter[name] = () => { btns.forEach((b) => { b.setAttribute('aria-pressed', 'false'); b.classList.remove('is-right', 'is-wrong'); b.disabled = false; }); if (rd) rd.hidden = true; if (no) no.hidden = true; box.classList.remove('is-done'); };
       return;
     }
+    // a running total: buttons with data-add="<number>" add it to [data-rv-sum] when pressed (e.g. turbines switched on, in MW)
+    const sum = box.querySelector<HTMLElement>('[data-rv-sum]');
+    const total = () => { if (sum) sum.textContent = btns.filter((x) => x.getAttribute('aria-pressed') === 'true').reduce((s, x) => s + Number(x.dataset.add || 0), 0).toLocaleString('en-US'); };
     btns.forEach((b) => b.addEventListener('click', () => {
       if (mode === 'any' && btns.some((x) => x.getAttribute('aria-pressed') === 'true')) return;
-      b.setAttribute('aria-pressed', 'true'); Snd.fx('drop');
+      b.setAttribute('aria-pressed', 'true'); Snd.fx('drop'); total();
       const n = btns.filter((x) => x.getAttribute('aria-pressed') === 'true').length;
       if (rd && rd.hidden && (mode === 'any' || n === btns.length)) { rd.hidden = false; box.classList.add('is-done'); Snd.fx('chime'); }
     }));
-    enter[name] = () => { btns.forEach((b) => b.setAttribute('aria-pressed', 'false')); if (rd) rd.hidden = true; box.classList.remove('is-done'); };
+    enter[name] = () => { btns.forEach((b) => b.setAttribute('aria-pressed', 'false')); if (rd) rd.hidden = true; box.classList.remove('is-done'); total(); };
   });
 
   // Gather (generic): a slider that moves map markers from data-a to data-b (for example, homes into villages).

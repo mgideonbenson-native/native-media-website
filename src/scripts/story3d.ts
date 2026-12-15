@@ -12,6 +12,8 @@
  *    the ground: `data-n` copies, `data-side` (et | it) colours the "team" material, `data-face="lon lat"` sets the facing,
  *    `data-off="<layer>"` hides it while that layer is shown, `data-smoke` adds gun smoke;
  *  - a scene's `sky` (day | dawn | night) changes the light; shadows follow the camera.
+ *  - `data-water` on the host draws a lake inside a mapped shoreline that fills to a level set per beat or by a slider, and a
+ *    model label with `data-rise` grows upwards from its origin (per beat `rise`, or the slider named by `data-rise-ga`).
  *  - a terrain entry may set its own vertical exaggeration `ex` (e.g. 1 for a close-up of one site, inside a ×6 region):
  *    its heights are measured from the grid's mean height, blend into the coarser terrain at the grid's edges, and the
  *    coarser terrain is cut away underneath it while it is shown.
@@ -257,6 +259,25 @@ if (root && host) {
   };
   const trails = new Map<HTMLElement, { line: THREE.Line; n: number }>();
 
+  // ---------- a lake that fills ----------
+  // data-water='{"rings":[[[lon,lat],…]],"lo":78,"hi":180,"ga":"fill"}' on the host: a flat water surface inside the rings
+  // (a mapped shoreline), at a level from lo to hi metres. The ground hides it wherever the land is higher, so as the level
+  // rises the water spreads up the valley. Each beat may set `water` (0 = lo … 1 = hi, default 1); during the beat whose
+  // interact is `ga`, that moment's slider sets it. All terrain grids must use the same exaggeration for the level to match.
+  const WATER = JSON.parse(host.dataset.water || 'null') as { rings: [number, number][][]; lo: number; hi: number; ga?: string; color?: string } | null;
+  let water: THREE.Mesh | null = null; let waterNow = 1, waterTo = 1;
+  const buildWater = () => {
+    if (!WATER) return;
+    const shapes = WATER.rings.map((r) => new THREE.Shape(r.map(([lon, lat]) => new THREE.Vector2(X(lon), -Z(lat)))));
+    const geo = new THREE.ShapeGeometry(shapes); geo.rotateX(-Math.PI / 2);
+    water = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: WATER.color || '#2e5f77', roughness: 0.6, metalness: 0 }));
+    water.receiveShadow = true; scene.add(water);
+  };
+  // a model that rises: data-rise on a model label scales it upwards from its origin; each beat may set `rise` (0…1, default 1),
+  // and during the beat whose interact is the host's data-rise-ga, that moment's slider sets it (e.g. a dam wall going up)
+  const RISE_GA = host.dataset.riseGa; let riseNow = 1, riseTo = 1;
+  let curIa = '';
+
   // ---------- 3D models: formations of soldiers, guns, tents and buildings ----------
   const TEAM: Record<string, string> = { et: '#ed7d3e', it: '#5e9fd0', neutral: '#d8c9a3' };
   type F = { lab: L; parts: THREE.InstancedMesh[]; n: number; offs: [number, number][]; face?: [number, number]; off?: string; scale: number; lastLon: number; lastLat: number; moving: number; smoke: boolean; head?: [number, number] };
@@ -315,7 +336,7 @@ if (root && host) {
       const marching = !reduce && now - f.moving < 250 && f.lab.el.dataset.heading !== 'travel';
       const face = f.face ? [X(f.face[0]) - X(lon), Z(f.face[1]) - Z(lat)] : f.head ?? [0, -1];
       const yaw = Math.atan2(-face[0], -face[1]); q.setFromAxisAngle(up, yaw);
-      const cs = Math.cos(yaw), sn = Math.sin(yaw); const sc = UNIT * f.scale * grow; sv.setScalar(sc);
+      const cs = Math.cos(yaw), sn = Math.sin(yaw); const sc = UNIT * f.scale * grow; sv.setScalar(sc); if (f.lab.el.dataset.rise !== undefined) sv.y = sc * Math.max(0.02, riseNow);
       for (let i = 0; i < f.n; i++) {
         const [ox, oz] = f.offs[i]; const gx = (ox * cs + oz * sn) * grow, gz = (-ox * sn + oz * cs) * grow;
         const wx = X(lon) + gx, wz = Z(lat) + gz; const plon = lon + gx / KX, plat = lat - gz / KZ;
@@ -374,7 +395,10 @@ if (root && host) {
   // ---------- following the story ----------
   const camOf = (d: { scene: { cam?: Cam }; beat: { cam?: Cam } }) => d.beat.cam ?? d.scene.cam;
   const intro = JSON.parse(host.dataset.intro || 'null') as Cam | null;
-  root.addEventListener('story:step', (e) => { const d = (e as CustomEvent).detail; const c = camOf(d); if (c && d.moveCamera) flyTo(c); onSet = new Set(d.on); setSky(d.beat.sky ?? d.scene.sky); syncGather(); });
+  root.addEventListener('story:step', (e) => {
+    const d = (e as CustomEvent).detail; const c = camOf(d); if (c && d.moveCamera) flyTo(c); onSet = new Set(d.on); setSky(d.beat.sky ?? d.scene.sky);
+    curIa = d.beat.interact || ''; waterTo = d.beat.water ?? d.scene.water ?? 1; riseTo = d.beat.rise ?? d.scene.rise ?? 1; syncGather();
+  });
   root.addEventListener('story:end', () => { if (intro) flyTo(intro, 3000); setSky('day'); });
 
   // the hands-on sliders that move 3D labels
@@ -382,6 +406,8 @@ if (root && host) {
     root.querySelectorAll<HTMLElement>('[data-ia]').forEach((box) => {
       const range = box.querySelector<HTMLInputElement>('[data-gather-range]'); if (!range) return;
       const name = box.dataset.ia!; const t = Number(range.value) / 100;
+      if (name === curIa && WATER?.ga === name) waterTo = t;
+      if (name === curIa && RISE_GA === name) riseTo = t;
       labels.filter((l) => l.el.dataset.ga3 === name).forEach((l) => {
         const span = Number(l.el.dataset.span || 0.35); const k = Math.min(1, Math.max(0, (t - Number(l.el.dataset.t || 0)) / span));
         const pts = l.el.dataset.path ? l.el.dataset.path.split(',').map(pair) : [pair(l.el.dataset.a!), pair(l.el.dataset.b!)];
@@ -431,6 +457,9 @@ if (root && host) {
     { const vd = viewDist(); const detail = Number(host.dataset.detailDist || 260);
       meshes.forEach((m, i) => { const G = grids[i]; m.visible = (i === 0 || vd < (G.near ?? detail)) && !(G.far !== undefined && vd < G.far); });
       indexes.forEach(([full, holed], m) => { const want = (overOf.get(m) ?? []).some((j) => meshes[j]?.visible) ? holed : full; if (m.geometry.index !== want) m.geometry.setIndex(want); }); }
+    // the lake's level and a rising model ease towards their targets
+    { const k = reduce ? 1 : Math.min(1, dt * 2.5); waterNow += (waterTo - waterNow) * k; riseNow += (riseTo - riseNow) * k;
+      if (water && WATER) { water.visible = waterNow > 0.003; water.position.y = ((WATER.lo + (WATER.hi - WATER.lo) * waterNow) / 1000) * EX; } }
     const W = host.clientWidth, H = host.clientHeight;
     for (const l of labels) {
       const on = l.el.classList.contains('on');
@@ -458,6 +487,7 @@ if (root && host) {
     grids.forEach((G, i) => heights(G, i));
     grids.forEach((G, i) => buildMesh(G, i));
     buildRoutes();
+    buildWater();
     resize();
     loadModels();
     if (intro) { Object.assign(cur, shot(intro)); to = { ...cur }; }

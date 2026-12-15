@@ -1,0 +1,283 @@
+---
+/**
+ * African Intelligence: Learn — The dam in the gorge: the Julius Nyerere Hydropower Station, an interactive 3D story (full screen, tap to advance).
+ * Words: src/data/learn/nyerere-story.ts (English and Kiswahili; bibliography in nyerere.ts). Shapes: src/data/learn/nyerere-geo.ts (OpenStreetMap).
+ * 3D terrain (AWS Terrain Tiles, built with scripts/build-terrain.mjs): public/learn/nyerere-dam/region.bin (lon 36.9..39.6, lat −8.9..−7.2, z9;
+ * the sea masked by a flood fill from the east), lake.bin (lon 37.4..37.95, lat −8.45..−7.7, z11) and dam.bin (lon 37.8..37.9, lat −7.84..−7.77, z13).
+ * Colour: region.jpg (z10), lake.jpg (z13) and dam.jpg (z15) from Sentinel-2 cloudless 2016 by EOX (scripts/build-s2.mjs; CC BY 4.0), all from
+ * before the dam, so the valley under the lake and around the wall is the old valley; the models and the water show what stands there now.
+ * The lake (data-water) is a flat surface inside the OpenStreetMap shoreline that rises from the river bed (78 m) to about 180 m, an estimate
+ * from the shore's elevation. The dam wall (data-rise) grows from the river bed with the 'build' slider.
+ * 3D models: public/learn/nyerere-dam/models/*.glb, made with three.js by scripts/nyerere-models.mjs after the Ministry's photos, at true size
+ * (×1.5 in height, like the terrain); intake towers and surge shafts placed by eye.
+ * Hands-on moments (6): two guesses (data-reveal="quiz"), two sliders (raise the wall, fill the lake), the progress reveal, the turbines
+ * (a reveal with a running total in MW) and the closing question.
+ * Go deeper guide: /learn/nyerere-dam/go-deeper.
+ */
+import StoryLayout from '../../../layouts/StoryLayout.astro';
+import Bi from '../../../components/Bi.astro';
+import NextStory from '../../../components/NextStory.astro';
+import { scenes, ui, question, INTRO, DAM, POWER, YARD, INTAKE } from '../../../data/learn/nyerere-story';
+import { lake, river } from '../../../data/learn/nyerere-geo';
+
+const terrain = [
+  { src: '/learn/nyerere-dam/region.bin', lon0: 36.9, lon1: 39.6, lat0: -8.9, lat1: -7.2, nx: 271, ny: 171, tex: '/learn/nyerere-dam/region.jpg' },
+  // sharper grids for the lake and the dam: `ex` (the same ×1.5) makes each cut a hole in the coarser one and blend in at its edges
+  { src: '/learn/nyerere-dam/lake.bin', lon0: 37.4, lon1: 37.95, lat0: -8.45, lat1: -7.7, nx: 276, ny: 376, tex: '/learn/nyerere-dam/lake.jpg', ex: 1.5 },
+  { src: '/learn/nyerere-dam/dam.bin', lon0: 37.8, lon1: 37.9, lat0: -7.84, lat1: -7.77, nx: 501, ny: 351, tex: '/learn/nyerere-dam/dam.jpg', ex: 1.5 },
+];
+type G = [number, number];
+type T = { en: string; sw: string };
+const NONE = { en: '', sw: '' };
+const water = { rings: lake, lo: 78, hi: 180, ga: 'fill' };
+// from the dam to the sea (the line upstream of the dam runs through the lake)
+const damAt = river.reduce((bi, p, i) => (Math.hypot(p[0] - DAM[0], p[1] - DAM[1]) < Math.hypot(river[bi][0] - DAM[0], river[bi][1] - DAM[1]) ? i : bi), 0);
+const downstream = river.slice(damAt);
+const RIVER_LAB = downstream[Math.floor(downstream.length * 0.45)];
+
+type Lab = { l: string; at: G; h?: number; icon?: string; side?: string; t: T; lp?: 'left' | 'right'; big?: boolean; cls?: string;
+  model?: string; spread?: number; scale?: number; rise?: boolean };
+const M = 1 / 320; // the models are built in metres ×10 (see scripts/nyerere-models.mjs); this brings them to true size on the map
+const labs: Lab[] = [
+  { l: 'names', at: [39.48, -8.45], t: { en: 'Indian Ocean', sw: 'Bahari ya Hindi' }, cls: 'nm3 nm3--w' },
+  { l: 'names', at: RIVER_LAB, t: { en: 'Rufiji River', sw: 'Mto Rufiji' }, cls: 'nm3 nm3--w' },
+  { l: 'pl-gorge', at: DAM, h: 0.05, t: { en: 'Stiegler’s Gorge', sw: 'Korongo la Stiegler' }, cls: 'pl3' },
+  { l: 'pl-dam', at: DAM, h: 0.24, t: { en: 'Julius Nyerere Dam', sw: 'Bwawa la Julius Nyerere' }, cls: 'pl3', lp: 'left' },
+  { l: 'pl-lake', at: [37.66, -8.06], t: { en: 'The new lake', sw: 'Ziwa jipya' }, cls: 'nm3 nm3--w' },
+  { l: 'pl-spill', at: [37.8508, -7.8042], h: 0.12, t: { en: 'Spillway and plunge pool', sw: 'Njia ya kumwaga maji na dimbwi' }, cls: 'pl3' },
+  { l: 'pl-yard', at: YARD, h: 0.06, t: { en: 'Switchyard · 400 kV', sw: 'Kituo cha kupoza umeme · kV 400' }, cls: 'pl3' },
+  { l: 'parts', at: INTAKE, h: 0.12, t: { en: 'Intake towers', sw: 'Minara ya kuingiza maji' }, cls: 'pl3', lp: 'left' },
+  { l: 'parts', at: POWER, h: 0.08, t: { en: 'Power house', sw: 'Jengo la mitambo' }, cls: 'pl3' },
+  { l: 'parts', at: YARD, h: 0.06, t: { en: 'Switchyard', sw: 'Kituo cha kupoza umeme' }, cls: 'pl3' },
+  // the models (true size; the dam rises with the 'build' slider)
+  { l: 'dam', at: DAM, t: NONE, model: 'dam', scale: M, spread: 0, rise: true, cls: 'm3' },
+  { l: 'jets', at: DAM, t: NONE, model: 'jets', scale: M, spread: 0, cls: 'm3' },
+  { l: 'station', at: POWER, t: NONE, model: 'station', scale: M, spread: 0, cls: 'm3' },
+];
+const routes = [{ l: 'river', color: '#7cb2d8', pts: downstream }];
+const sceneJson = JSON.stringify(scenes);
+const geo = (p: G, h = 0) => `${p[0]} ${p[1]} ${h}`;
+const pct = (f: (i: number) => string) => Array.from({ length: 101 }, (_, i) => f(i)).join('|');
+const buildLabels = { en: pct((i) => `${Math.round(i * 1.34)} m`), sw: pct((i) => `m ${Math.round(i * 1.34)}`) };
+const fillLabels = { en: pct((i) => (i >= 98 ? 'Full' : `${i}%`)), sw: pct((i) => (i >= 98 ? 'Limejaa' : `${i}%`)) };
+const quizzes = [
+  { id: 'where', q: ui.whereQ, opts: ui.where, done: ui.whereDone, stamp: ui.how, src: 'How dams work, in general' },
+  { id: 'height', q: ui.heightQ, opts: ui.height, done: ui.heightDone, stamp: ui.builder, src: 'Elsewedy Electric (the builder); Wikipedia’s infobox agrees' },
+];
+---
+<StoryLayout title="The dam in the gorge: the Julius Nyerere Hydropower Station, an interactive 3D story | African Intelligence: Learn | Native Media"
+  description="A seven-minute interactive 3D story of the Julius Nyerere Hydropower Station on Tanzania’s Rufiji River. Guess where to build a dam, raise the wall, fill the lake and switch on nine turbines. In English and Kiswahili."
+  jsonLd={{ '@context': 'https://schema.org', '@type': 'LearningResource', name: 'The dam in the gorge: the Julius Nyerere Hydropower Station, an interactive 3D story', learningResourceType: 'Interactive story', educationalLevel: ['Secondary school', 'University'], inLanguage: ['en', 'sw'], timeRequired: 'PT7M', provider: { '@type': 'Organization', name: 'Native Media' } }}>
+  <div class="sty sty--3d" data-story data-lang="en" data-scenes={sceneJson} data-places="{}" data-w="100" data-h="100" data-lon0="0" data-lat1="0">
+    <svg class="sty__ghost" data-map viewBox="0 0 100 100" aria-hidden="true"></svg>
+    <div class="sty__3d" data-three data-terrain={JSON.stringify(terrain)} data-exag="1.5" data-lonc="37.9" data-latc="-7.9" data-intro={JSON.stringify(INTRO)} data-models="/learn/nyerere-dam/models/" data-grow-max="1" data-model-dist="400" data-water={JSON.stringify(water)} data-rise-ga="build" aria-hidden="true"></div>
+    <div class="l3s" aria-hidden="true">
+      {labs.map((b) => (
+        <div class:list={['l3', b.cls ?? 'ico3', b.side && `ico3--${b.side}`, { 'ico3--big': b.big, 'l3--left': b.lp === 'left' }]}
+          data-l={b.l} data-geo={geo(b.at, b.h ?? 0)} data-model={b.model} data-side={b.model ? b.side ?? 'neutral' : undefined} data-spread={b.spread} data-scale={b.scale} data-rise={b.rise ? '' : undefined}>
+          <div class="l3__in">
+            {b.cls?.startsWith('pl3') ? <span class="l3__dot"></span> : null}
+            {(b.t.en || b.t.sw) && <span class="l3__t"><Bi t={b.t} /></span>}
+          </div>
+        </div>
+      ))}
+      {routes.map((r) => <i class="rt3" data-route data-l={r.l} data-color={r.color} data-pts={r.pts.map((p) => `${p[0]} ${p[1]}`).join(',')}></i>)}
+    </div>
+    <div class="dim3" data-l="dim3" aria-hidden="true"></div>
+    <p class="noweb" data-noweb hidden><Bi t={{ en: 'Your browser cannot show the 3D map. The story still works: read on.', sw: 'Kivinjari chako hakiwezi kuonyesha ramani ya 3D. Hadithi bado inafanya kazi: endelea kusoma.' }} /></p>
+    <p class="drag3" aria-hidden="true"><Bi t={ui.drag} /></p>
+    <div class="sty__vig" aria-hidden="true"></div>
+
+    <header class="hud" data-hud hidden>
+      <div class="hud__when"><p class="hud__date" data-date></p><p class="hud__place" data-place></p></div>
+      <div class="hud__ctl">
+        <span class="hud__ch" data-chapter aria-hidden="true"></span>
+        <button type="button" class="ic" data-lang-toggle aria-label="Kiswahili / English"><span data-en>SW</span><span data-sw>EN</span></button>
+        <button type="button" class="ic" data-mute aria-pressed="true"><span class="sr-only"><Bi t={{ en: 'Sound', sw: 'Sauti' }} /></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"></path><path class="ic__wave" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.6 3 10.4 0 13"></path><path class="ic__x" d="M16 9l6 6M22 9l-6 6"></path></svg></button>
+        <button type="button" class="ic ic--txt" data-src-toggle aria-expanded="false" aria-controls="src-pop"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></button>
+        <a class="ic" href="/learn#map" aria-label="Close the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+      </div>
+      <div class="hud__bar" aria-hidden="true"><i data-bar></i></div>
+    </header>
+    <div class="srcpop" id="src-pop" data-src-pop hidden><p class="srcpop__k"><Bi t={{ en: 'Source', sw: 'Chanzo' }} /></p><p data-src></p><p class="srcpop__n" data-note></p><p class="srcpop__n"><Bi t={ui.quoteNote} /></p><p class="srcpop__n" data-sw-note><Bi t={{ en: '', sw: 'Tafsiri ya Kiswahili bado inakaguliwa.' }} /></p><a href="/learn/nyerere-dam/go-deeper#sources"><Bi t={{ en: 'All sources', sw: 'Vyanzo vyote' }} /> →</a></div>
+
+    <section class="cap" data-cap hidden aria-label="Story">
+      <p class="cap__ch" data-cap-ch></p>
+      <p class="cap__t" data-text aria-live="polite"></p>
+
+      {quizzes.map((z) => (
+        <div class="ia rv" data-ia={z.id} data-reveal="quiz" hidden>
+          <p class="ia__lab"><span class="stamp"><Bi t={ui.guess} /></span> <Bi t={z.q} /></p>
+          <div class="rv__list rv__list--q">
+            {z.opts.map((o) => <button type="button" class="art art--q" data-rv data-right={'right' in o ? '' : undefined} aria-pressed="false"><b><Bi t={o.k} /></b></button>)}
+          </div>
+          <p class="ia__no" data-rv-no hidden aria-live="polite"><Bi t={ui.notQuite} /></p>
+          <div class="ia__done" data-rv-done hidden aria-live="polite">
+            <p><span class="stamp stamp--s"><Bi t={z.stamp} /></span> <Bi t={z.done} /></p>
+            <small>{z.src}</small>
+          </div>
+        </div>
+      ))}
+
+      <div class="ia" data-ia="build" hidden>
+        <label class="ia__lab"><span><Bi t={ui.buildHint} /> <b class="yr" data-gather-year data-labels={buildLabels.en} data-labels-sw={buildLabels.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><span class="stamp stamp--s"><Bi t={ui.builder} /></span> <Bi t={ui.buildDone} /> <small>Elsewedy Electric (the builder)</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="progress" data-reveal="all" hidden>
+        <p class="ia__lab"><Bi t={ui.progQ} /></p>
+        <div class="rv__list rv__list--2">
+          {ui.progress.map((a) => <button type="button" class="art" data-rv aria-pressed="false"><b><Bi t={a.k} /></b><span class="art__v">{a.v}</span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><span class="stamp stamp--s"><Bi t={ui.ministry} /></span> <Bi t={ui.progDone} /> <small>Ministry of Energy, JNHPP project sheet (posted 30 October 2024)</small></p>
+      </div>
+
+      <div class="ia" data-ia="fill" hidden>
+        <label class="ia__lab"><span><Bi t={ui.fillHint} /> <b class="yr" data-gather-year data-labels={fillLabels.en} data-labels-sw={fillLabels.sw}></b></span>
+          <input type="range" min="0" max="100" value="0" step="1" data-gather-range />
+        </label>
+        <p class="ia__done" data-gather-done hidden><span class="stamp stamp--s"><Bi t={ui.builder} /></span> <Bi t={ui.fillDone} /> <small>34 billion m³: Elsewedy Electric (the builder). About 100 km: Wikipedia.</small></p>
+      </div>
+
+      <div class="ia rv" data-ia="turbines" data-reveal="all" hidden>
+        <p class="ia__lab"><span><Bi t={ui.turbQ} /></span> <b class="mw"><span data-rv-sum>0</span> MW</b></p>
+        <div class="turb">
+          {Array.from({ length: 9 }, (_, i) => <button type="button" class="tb" data-rv data-add="235" aria-pressed="false"><span class="tb__i" aria-hidden="true"></span><span class="tb__n"><Bi t={ui.turbine} /> {i + 1}</span></button>)}
+        </div>
+        <p class="ia__done" data-rv-done hidden><span class="stamp stamp--s"><Bi t={ui.ministry} /></span> <Bi t={ui.turbDone} /> <small>Ministry of Energy, JNHPP project sheet; the builder gives the same</small></p>
+      </div>
+
+      <div class="ia" data-ia="question" hidden>
+        <div class="qopts" role="group">
+          {question.options.map((o, i) => <button type="button" class="qopt" data-opt={i} aria-pressed="false"><Bi t={o} /></button>)}
+        </div>
+        <p class="qans" data-qans hidden aria-live="polite"><Bi t={question.answer} /></p>
+      </div>
+
+      <nav class="cap__nav" aria-label="Story navigation">
+        <button type="button" class="nav nav--back" data-back><span aria-hidden="true">←</span><span class="sr-only"><Bi t={{ en: 'Back', sw: 'Rudi' }} /></span></button>
+        <span class="cap__pos" data-pos aria-hidden="true"></span>
+        <button type="button" class="nav nav--next" data-next><Bi t={{ en: 'Next', sw: 'Endelea' }} /> <span aria-hidden="true">→</span></button>
+      </nav>
+    </section>
+
+    <section class="ttl" data-title aria-labelledby="ttl-h">
+      <p class="ttl__sub"><Bi t={ui.sub} /></p>
+      <h1 id="ttl-h" class="ttl__h"><Bi t={ui.title} /></h1>
+      <p class="ttl__tag"><Bi t={ui.tagline} /></p>
+      <div class="ttl__lang" role="group" aria-label="Language / Lugha">
+        <button type="button" data-set-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-set-lang="sw" aria-pressed="false" lang="sw">Kiswahili</button>
+      </div>
+      <button type="button" class="btn ttl__go" data-begin><Bi t={{ en: 'Begin', sw: 'Anza' }} /> <span aria-hidden="true">→</span></button>
+      <p class="ttl__hint"><span class="hint-touch"><Bi t={{ en: 'Tap to continue. Swipe to go back.', sw: 'Gusa kuendelea. Telezesha kurudi.' }} /></span><span class="hint-keys"><Bi t={{ en: 'Tap or press space to continue. Swipe or press ← to go back.', sw: 'Gusa au bonyeza space kuendelea. Telezesha au bonyeza ← kurudi.' }} /></span></p>
+      <p class="ttl__by">African Intelligence: Learn · Native Media</p>
+      <noscript><p class="ttl__nojs">This story needs JavaScript. <a href="/learn/nyerere-dam/go-deeper">Read the full guide instead</a>.</p></noscript>
+    </section>
+
+    <section class="fin" data-end hidden aria-labelledby="fin-h">
+      <p class="ttl__sub">African Intelligence: Learn</p>
+      <h2 id="fin-h" class="fin__h"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /></h2>
+      <p class="fin__t"><Bi t={{ en: 'A timeline, how solid each claim is, where the Ministry’s, the builder’s and Wikipedia’s figures disagree, and questions to explore.', sw: 'Matukio kwa mpangilio, uthabiti wa kila dai, mahali takwimu za Wizara, za mjenzi na za Wikipedia zinapotofautiana, na maswali ya kutafakari.' }} /></p>
+      <div class="fin__a">
+        <a class="btn" href="/learn/nyerere-dam/go-deeper"><Bi t={{ en: 'Go deeper', sw: 'Jifunze zaidi' }} /> <span aria-hidden="true">→</span></a>
+        <button type="button" class="btn btn--ghost" data-again><Bi t={{ en: 'Watch again', sw: 'Tazama tena' }} /></button>
+        <button type="button" class="btn btn--ghost" data-share><Bi t={{ en: 'Share', sw: 'Shiriki' }} /></button>
+      </div>
+      <p class="fin__msg" data-share-msg role="status" aria-live="polite"></p>
+      <NextStory />
+      <a class="fin__more" href="/learn#map"><Bi t={{ en: 'More from African Intelligence: Learn', sw: 'Zaidi kutoka African Intelligence: Learn' }} /> →</a>
+      <details class="fin__tx">
+        <summary><Bi t={{ en: 'Read the story as text', sw: 'Soma hadithi kama maandishi' }} /></summary>
+        <ol>{scenes.flatMap((s) => s.beats.map((b) => <li><b><Bi t={b.date ?? s.date} /></b> <Bi t={b.text} /></li>))}</ol>
+      </details>
+      <p class="fin__credit">3D terrain: AWS Terrain Tiles (Mapzen), from sources including NASA SRTM; heights exaggerated ×1.5. Colour: Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), from before the dam was built. The lake outline, dam line, power house, substation and river © OpenStreetMap contributors (ODbL). The water level and the crest height are estimated from elevation data. Models made with three.js after photos in the Ministry of Energy’s project sheet, simplified; the intake towers and surge shafts are placed by eye. Figures are labelled by source: the Ministry of Energy, the builder (Elsewedy Electric), Wikipedia or a named news report.</p>
+    </section>
+  </div>
+</StoryLayout>
+
+<script>
+  import '../../../scripts/story';
+  import '../../../scripts/story3d';
+</script>
+
+<style>
+  .sty__ghost { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .sty__3d { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+  :global(.is-3d-ready) .sty__3d { opacity: 1; }
+  .sty__3d :global(canvas) { display: block; width: 100%; height: 100%; }
+  .l3s { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .l3 { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.6s; will-change: transform; }
+  :global(.l3.on) { opacity: 1; }
+  .l3__in { display: flex; align-items: center; gap: 0.45rem; transform: translate(-1rem, -50%); white-space: nowrap; }
+  .l3--left .l3__in { flex-direction: row-reverse; transform: translate(calc(-100% + 1rem), -50%); }
+  .l3__i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(7, 9, 10, 0.85); border: 1.6px solid currentColor; flex: none; }
+  .ico3--big .l3__i { width: 2.6rem; height: 2.6rem; }
+  .ico3--big .l3__in { transform: translate(-1.3rem, -50%); }
+  .ico3--big.l3--left .l3__in { transform: translate(calc(-100% + 1.3rem), -50%); }
+  .l3__i svg { width: 62%; height: 62%; fill: currentColor; }
+  .l3__t { font-family: var(--font-display); font-weight: 800; font-size: 0.8rem; color: #f5f5f0; text-shadow: 0 0 3px #07090a, 0 0 6px #07090a, 0 1px 2px #07090a; }
+  .ico3 { color: #f5f5f0; }
+  .ico3--et { color: #ed7d3e; } .ico3--neutral .l3__i { color: #e9d9a6; }
+  .pl3 .l3__in { gap: 0.4rem; transform: translate(-0.3rem, -50%); }
+  .pl3.l3--left .l3__in { transform: translate(calc(-100% + 0.3rem), -50%); }
+  .l3__dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #f5f5f0; border: 1.5px solid #07090a; flex: none; }
+  .pl3 .l3__t { font-weight: 700; font-size: 0.78rem; }
+  /* stations on the ride: dim until the train passes, then lit */
+  .pl3--st .l3__t { font-size: 0.7rem; color: rgba(245, 245, 240, 0.55); transition: color 0.3s; }
+  .pl3--st .l3__dot { width: 0.45rem; height: 0.45rem; background: rgba(245, 245, 240, 0.4); transition: background 0.3s, box-shadow 0.3s; }
+  :global(.pl3--st.past) .l3__t { color: #f5f5f0; }
+  /* on small screens the station names would crowd: dots only (the slider names the station) */
+  @media (max-width: 48rem) { .pl3--st .l3__t { display: none; } }
+  :global(.pl3--st.past) .l3__dot { background: #ed7d3e; box-shadow: 0 0 0 3px rgba(237, 125, 62, 0.3); }
+  .nm3 .l3__in { transform: translate(-50%, -50%); }
+  .nm3 .l3__t { font-weight: 800; letter-spacing: 0.22em; font-size: 0.85rem; color: rgba(245, 245, 240, 0.7); }
+  .nm3--big .l3__t { font-size: 1.15rem; letter-spacing: 0.3em; }
+  .nm3--w .l3__t { font-style: italic; letter-spacing: 0.04em; font-weight: 600; color: #7cb2d8; }
+  .nm3--s .l3__t { font-size: 0.68rem; letter-spacing: 0.16em; }
+  .rt3 { display: none; }
+  .dim3 { position: absolute; inset: 0; background: #07090a; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+  :global(.dim3.on) { opacity: 0.45; }
+  .noweb { position: absolute; top: 40%; left: 50%; transform: translateX(-50%); max-width: 26rem; text-align: center; color: #c9c9c2; }
+  .drag3 { position: absolute; right: 1rem; bottom: 1rem; margin: 0; font-size: 0.74rem; color: #9a9a94; pointer-events: none; }
+  @media (pointer: coarse) { .drag3 { display: none; } }
+  .fin__credit { margin: 1rem 0 0; font-size: 0.72rem; color: #9a9a94; }
+  .rv__list { display: grid; gap: 0.45rem; margin-top: 0.4rem; }
+  .rv__list--q { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+  .art { appearance: none; cursor: pointer; display: grid; gap: 0.25rem; text-align: left; padding: 0.6rem 0.8rem; min-height: 2.75rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #f5f5f0; font-size: 0.92rem; }
+  .art:hover:not(:disabled) { border-color: #ed7d3e; }
+  .art b { font-family: var(--font-display); }
+  .art:not(.art--q) b::after { content: ' ?'; color: #ed7d3e; }
+  .art[aria-pressed='true'] b::after { content: ''; }
+  .art__v { color: #ed7d3e; display: none; }
+  .art[aria-pressed='true'] .art__v { display: block; }
+  /* guesses */
+  .art--q { text-align: center; }
+  .art.is-right { border-color: #ed7d3e; background: rgba(237, 125, 62, 0.16); }
+  .art.is-right b::before { content: '✓ '; color: #ed7d3e; }
+  .art.is-wrong { opacity: 0.45; text-decoration: line-through; cursor: default; }
+  :global(.rv.is-done) .art--q:not(.is-right) { opacity: 0.4; }
+  .ia__no { margin: 0.45rem 0 0; font-size: 0.85rem; color: #e9d9a6; }
+  .ia__done p { margin: 0; }
+  .stamp { display: inline-block; padding: 0.05rem 0.35rem; border: 1px solid currentColor; font-family: var(--font-mono, monospace); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; vertical-align: 0.1em; }
+  .ia__lab .stamp { color: #ed7d3e; }
+  .ia__done small, .ia__note small { display: block; margin-top: 0.3rem; font-weight: 400; font-size: 0.72rem; color: #9a9a94; }
+  .yr { color: #f5f5f0; margin-left: 0.4rem; }
+  .ia__note { margin: 0.4rem 0 0; font-size: 0.76rem; color: #9a9a94; }
+  .rv__list--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+  .stamp--s { color: #ed7d3e; margin-right: 0.2rem; }
+  /* the turbines: tap to switch on; the total in MW climbs */
+  .mw { float: right; font-family: var(--font-display); font-size: 1.15rem; color: #ed7d3e; }
+  .turb { display: grid; grid-template-columns: repeat(9, 1fr); gap: 0.3rem; margin-top: 0.5rem; }
+  @media (max-width: 36rem) { .turb { grid-template-columns: repeat(5, 1fr); } }
+  .tb { appearance: none; cursor: pointer; display: grid; justify-items: center; gap: 0.25rem; padding: 0.45rem 0.1rem; min-height: 2.75rem; border: 1px solid rgba(245, 245, 240, 0.22); background: transparent; color: #9a9a94; font-size: 0.66rem; }
+  .tb:hover:not(:disabled) { border-color: #ed7d3e; }
+  .tb__i { width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; }
+  .tb[aria-pressed='true'] { color: #ed7d3e; border-color: #ed7d3e; }
+  .tb[aria-pressed='true'] .tb__i { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .tb[aria-pressed='true'] .tb__i { animation: none; border-top-color: currentColor; } }
+</style>

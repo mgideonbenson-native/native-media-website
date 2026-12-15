@@ -16,6 +16,13 @@ export type Story = {
 
 export const stories: Story[] = [
   {
+    slug: 'nyerere-dam', status: 'live', title: 'The dam in the gorge', titleSw: 'Bwawa korongoni', years: '1928–today', place: 'Rufiji River, Tanzania',
+    lat: -7.8, lon: 37.85, area: 0.6, iso: 'TZA', country: 'Tanzania', minutes: 7, tags: ['3D'],
+    summary: 'The Julius Nyerere Hydropower Station: a narrow gorge on the Rufiji, an idea nearly a century old, and nine turbines. Raise the wall, fill the lake and switch on the power.',
+    does: ['Guess where to build the dam, then raise the wall', 'Fill the lake up the valley', 'Switch on nine turbines and watch the megawatts climb'],
+    href: '/learn/nyerere-dam', deeper: '/learn/nyerere-dam/go-deeper',
+  },
+  {
     slug: 'two-railways', status: 'live', title: 'Two railways: the old line and the new', titleSw: 'Reli mbili: ya zamani na mpya', years: '1905–today', place: 'Dar es Salaam to the lakes',
     lat: -6.4, lon: 36.4, area: 3, iso: 'TZA', country: 'Tanzania', minutes: 9, tags: ['3D'],
     summary: 'A caravan road, a German railway that took nine years to reach Lake Tanganyika, and a new electric line on a wider track. Guess, load a freight train and drive it to Dodoma.',
