@@ -3,18 +3,21 @@ import PolicyPage from '../components/PolicyPage.astro';
 const analytics = Boolean(import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN);
 const ga = Boolean(import.meta.env.PUBLIC_GA_ID) && import.meta.env.PUBLIC_NOINDEX !== 'true';
 const gtm = Boolean(import.meta.env.PUBLIC_GTM_ID);
+const meta = gtm && ga && Boolean(import.meta.env.PUBLIC_META_PIXEL_ID); // the Meta Pixel runs inside Tag Manager, after consent
 const ads = Boolean(import.meta.env.PUBLIC_ADSENSE_CLIENT) && import.meta.env.PUBLIC_NOINDEX !== 'true';
 const sections = [['now', 'Cookies today'], ...(ads ? [['ads', 'Advertising']] : []), ['storage', 'Other browser storage'], ['third', 'Other websites'], ['future', 'If this changes']].map(([id, title]) => ({ id, title }));
 ---
-<PolicyPage title="Cookie Policy" lede={ads ? 'Analytics cookies are set only if you accept them. Ads from Google, shown on most pages but not on Learn, may use cookies: see Advertising below.' : ga ? 'This website sets analytics cookies only if you accept them. You can change your choice at any time.' : analytics ? 'This website does not set cookies. Visits are counted without cookies or personal data.' : 'This website does not set cookies and does not use analytics or advertising trackers.'} sections={sections} updated="13 December 2026">
+<PolicyPage title="Cookie Policy" lede={meta ? 'Analytics and Meta Pixel cookies are set only if you accept them. Ads from Google, shown on most pages but not on Learn, may use cookies: see Advertising below.' : ads ? 'Analytics cookies are set only if you accept them. Ads from Google, shown on most pages but not on Learn, may use cookies: see Advertising below.' : ga ? 'This website sets analytics cookies only if you accept them. You can change your choice at any time.' : analytics ? 'This website does not set cookies. Visits are counted without cookies or personal data.' : 'This website does not set cookies and does not use analytics or advertising trackers.'} sections={sections} updated="15 December 2026">
   <h2 id="now">Cookies today</h2>
   {ga ? <>
-    <p>This website uses Google Analytics to count visits. Google Analytics sets cookies, so we ask first: <strong>nothing is sent to Google and no cookie is set unless you press Accept</strong> on the banner.{gtm ? ' Google Analytics is managed through Google Tag Manager, which also loads only after you press Accept.' : ''} {ads ? 'Advertising is covered in the next section; Google Analytics itself has its advertising features turned off.' : 'We do not use advertising trackers, and we turn off Google’s advertising features.'}</p>
+    <p>This website uses Google Analytics to count visits. Google Analytics sets cookies, so we ask first: <strong>nothing is sent to Google and no cookie is set unless you press Accept</strong> on the banner.{gtm ? ' Google Analytics is managed through Google Tag Manager, which also loads only after you press Accept.' : ''}{meta ? ' If you accept, the Meta Pixel also runs, so we can measure our ads on Facebook and Instagram: for example, how many people came to the site from an ad.' : ''} {ads ? 'Advertising is covered in the next section; Google Analytics itself has its advertising features turned off.' : 'We do not use advertising trackers, and we turn off Google’s advertising features.'}</p>
     <table>
       <thead><tr><th>Cookie</th><th>Set by</th><th>What it does</th><th>Lasts</th></tr></thead>
       <tbody>
         <tr><td><code>_ga</code></td><td>Google Analytics</td><td>Tells one visitor’s visits apart, so we can count visitors</td><td>2 years</td></tr>
         <tr><td><code>_ga_*</code></td><td>Google Analytics</td><td>Keeps the state of a visit, such as which pages were viewed in it</td><td>2 years</td></tr>
+        {meta && <tr><td><code>_fbp</code></td><td>Meta Pixel</td><td>Tells one browser’s visits apart, so Meta can measure our ads</td><td>3 months</td></tr>}
+        {meta && <tr><td><code>_fbc</code></td><td>Meta Pixel</td><td>Set only if you arrive by clicking one of our ads on Facebook or Instagram: records that click</td><td>3 months</td></tr>}
       </tbody>
     </table>
     <p>If you decline, or never answer, none of these are set. To change your mind, use <a href="/cookies" data-cookie-settings>Cookie settings</a> (also in the footer), or clear this site’s data in your browser.</p>

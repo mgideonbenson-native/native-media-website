@@ -9,12 +9,18 @@
 const gaId = import.meta.env.PUBLIC_GA_ID as string | undefined;
 const preview = import.meta.env.PUBLIC_NOINDEX === 'true';
 const gtmId = import.meta.env.PUBLIC_GTM_ID as string | undefined;
+const meta = Boolean(import.meta.env.PUBLIC_META_PIXEL_ID) && Boolean(gtmId); // the Meta Pixel runs inside Tag Manager
 const on = Boolean(gaId) && !preview;
 ---
 {on && (
-  <section class="consent" id="consent" data-ga={gaId} data-gtm={gtmId || undefined} aria-labelledby="consent-title" hidden>
-    <h2 id="consent-title" class="consent__title">Can we count your visit?</h2>
-    <p>We use Google Analytics, which sets cookies, to see which pages are useful. It is off unless you accept. <a href="/cookies">Cookie Policy</a></p>
+  <section class="consent" id="consent" data-ga={gaId} data-gtm={gtmId || undefined} data-meta={meta ? '' : undefined} aria-labelledby="consent-title" hidden>
+    {meta ? <>
+      <h2 id="consent-title" class="consent__title">Can we use cookies?</h2>
+      <p>We use Google Analytics to see which pages are useful, and the Meta Pixel to measure our ads on Facebook and Instagram. Both set cookies, and both are off unless you accept. <a href="/cookies">Cookie Policy</a></p>
+    </> : <>
+      <h2 id="consent-title" class="consent__title">Can we count your visit?</h2>
+      <p>We use Google Analytics, which sets cookies, to see which pages are useful. It is off unless you accept. <a href="/cookies">Cookie Policy</a></p>
+    </>}
     <div class="consent__btns">
       <button type="button" class="btn" data-consent="granted">Accept</button>
       <button type="button" class="btn btn--ghost" data-consent="denied">Decline</button>
@@ -42,7 +48,8 @@ const on = Boolean(gaId) && !preview;
     w.dataLayer = w.dataLayer || [];
     w.gtag = function () { w.dataLayer.push(arguments); };
     w.gtag('consent', 'default', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
-    w.gtag('consent', 'update', { analytics_storage: 'granted' });
+    // the banner asks for analytics and, when the Meta Pixel is set up, for ad measurement too
+    w.gtag('consent', 'update', box?.dataset.meta !== undefined ? { analytics_storage: 'granted', ad_storage: 'granted' } : { analytics_storage: 'granted' });
     w.gtag('js', new Date());
     w.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
     const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
@@ -61,7 +68,7 @@ const on = Boolean(gaId) && !preview;
     box.querySelectorAll<HTMLButtonElement>('[data-consent]').forEach((b) => b.addEventListener('click', () => {
       const v = b.dataset.consent!; write(v); box.hidden = true;
       if (v === 'granted') load(id, gtm);
-      else if (loaded) { w.gtag('consent', 'update', { analytics_storage: 'denied' }); document.cookie.split(';').map((c) => c.split('=')[0].trim()).filter((n) => n === '_ga' || n.startsWith('_ga_')).forEach((n) => { document.cookie = `${n}=; Max-Age=0; path=/`; }); }
+      else if (loaded) { w.gtag('consent', 'update', { analytics_storage: 'denied', ad_storage: 'denied' }); document.cookie.split(';').map((c) => c.split('=')[0].trim()).filter((n) => n === '_ga' || n.startsWith('_ga_') || n === '_fbp' || n === '_fbc').forEach((n) => { const d = location.hostname.replace(/^www\./, ''); document.cookie = `${n}=; Max-Age=0; path=/`; document.cookie = `${n}=; Max-Age=0; path=/; domain=.${d}`; }); }
     }));
     // "Cookie settings" links reopen the choice.
     document.querySelectorAll('[data-cookie-settings]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); box.hidden = false; (box.querySelector('button') as HTMLElement)?.focus(); }));

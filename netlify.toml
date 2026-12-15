@@ -15,6 +15,9 @@
   PUBLIC_GA_ID = "G-Z9QP99PNEN"
   # Google Tag Manager container. Loads only after a visitor accepts the cookie banner, like Google Analytics.
   PUBLIC_GTM_ID = "GTM-MK7LDDL6"
+  # Meta Pixel, set up inside Google Tag Manager (so it too loads only after "Accept"). This ID only switches on
+  # the cookie banner wording and the policy text that name Meta; the pixel itself is configured in Tag Manager.
+  PUBLIC_META_PIXEL_ID = "2112438589403386"
   # Google AdSense publisher ID. Public by design (it appears in the page code and in public/ads.txt). Ads are kept off the Learn pages.
   PUBLIC_ADSENSE_CLIENT = "ca-pub-9326755354140237"
 
@@ -33,11 +36,13 @@
 # Add https://cdn.sanity.io only if you switch the CMS on (already allowed for images).
 # Google AdSense needs the googlesyndication, doubleclick, google, gstatic and adtrafficquality addresses below, and ad images can come
 # from many hosts, so img-src allows any https address.
+# The Meta Pixel (loaded by Google Tag Manager after consent) needs connect.facebook.net, www.facebook.com, and the
+# meta-capi-param-builder script on jsDelivr or unpkg.
 # frame-src lists the outside sites our pages may embed (the HortiLogistica interactive on /creative-data/hortilogistica-africa-2026).
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw=' https://plausible.io https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com https://*.googleadservices.com https://*.adtrafficquality.google; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://formspree.io https://buttondown.com https://plausible.io https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com https://*.googleadservices.com https://*.adtrafficquality.google; frame-src https://hortilogistica.ubunix.co.tz https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw=' https://plausible.io https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com https://*.googleadservices.com https://*.adtrafficquality.google https://connect.facebook.net https://cdn.jsdelivr.net/npm/meta-capi-param-builder-clientjs/ https://unpkg.com/meta-capi-param-builder-clientjs/; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://formspree.io https://buttondown.com https://plausible.io https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.gstatic.com https://*.googleadservices.com https://*.adtrafficquality.google https://www.facebook.com https://connect.facebook.net; frame-src https://hortilogistica.ubunix.co.tz https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     X-Content-Type-Options = "nosniff"
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
